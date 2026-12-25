@@ -287,6 +287,11 @@ network speed or the AI limits, say, and they go to the second screen's dock
 while the rest stays on the main one. When that screen is unplugged, all of it
 is on the main one again.
 
+**Fold apps on the second screen** (off at first) makes room there: search and
+the app icons go behind a **>** button right after Start. Put the pointer on it
+and they open like an accordion; they close again once the pointer has left the
+dock.
+
 Right-click PixelPerch's tray icon to switch between the Windows taskbar
 and PixelPerch's dock.
 

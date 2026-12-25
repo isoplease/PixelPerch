@@ -473,6 +473,8 @@ Say Yes when Windows asks	Windows sorduğunda Evet deyin
 Screen	Ekran
 Screen time	Ekran süresi
 On the second screen	İkinci ekranda olsun
+Fold apps on the second screen	İkinci ekranda uygulamaları katla
+A > button beside Start opens them while the pointer is on the dock	Başlat'ın yanındaki > düğmesi, fare dock'un üzerindeyken onları açar
 Screens	Ekranlar
 Screenshot	Ekran görüntüsü
 Screenshot key	Ekran görüntüsü tuşu

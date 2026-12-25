@@ -452,6 +452,8 @@ Say Yes when Windows asks	Windows पूछे तो हाँ चुनें
 Screen	स्क्रीन
 Screen time	स्क्रीन टाइम
 On the second screen	दूसरी स्क्रीन पर
+Fold apps on the second screen	दूसरी स्क्रीन पर ऐप्स समेटें
+A > button beside Start opens them while the pointer is on the dock	Start के पास का > बटन उन्हें तब तक खोलता है जब तक पॉइंटर डॉक पर है
 Screens	स्क्रीन
 Screenshot	स्क्रीनशॉट
 Screenshot key	स्क्रीनशॉट कुंजी

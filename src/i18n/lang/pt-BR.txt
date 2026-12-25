@@ -452,6 +452,8 @@ Say Yes when Windows asks	Diga Sim quando o Windows perguntar
 Screen	Tela
 Screen time	Tempo de tela
 On the second screen	Na segunda tela
+Fold apps on the second screen	Recolher os apps na segunda tela
+A > button beside Start opens them while the pointer is on the dock	Um botão > ao lado de Iniciar os abre enquanto o ponteiro está no dock
 Screens	Telas
 Screenshot	Captura de tela
 Screenshot key	Tecla de captura

@@ -204,6 +204,12 @@ copies ask the newest release for `update-arm64.json`.
   and `BarScene::only` drops what a dock doesn't show. A new `StatusItem` needs its
   line in `only`, `label` and `has`; Settings then lists it by itself. theHUB and
   HORUS aren't among them: they say themselves where they are.
+- **Folded apps on the second screen** (`fold.rs`, `[taskbar] fold`, off at first,
+  the fork's own): search and the apps go behind a ">" after Start, only on the dock
+  `second_bar` names. `layout_dock` works out what fits as if they were open, so
+  opening them sends no widget away; `Contents::fold` only scales their cells. While
+  they are open the window has room for all of them (`lay_out`), or the dock shakes,
+  and Start stays where it is (`geometry::starting_with`).
 - **Where its icons start** (`TaskbarCfg::starts_at_end`): `[taskbar] align` for a
   dock along the bottom or top (the fork's own), `vertical_align` down a side.
   A full-width dock moves only Start and the apps, a fitted one moves whole.

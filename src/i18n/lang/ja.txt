@@ -452,6 +452,8 @@ Say Yes when Windows asks	Windows から確認されたら [はい] を選んで
 Screen	画面
 Screen time	スクリーン タイム
 On the second screen	2 番目の画面に表示
+Fold apps on the second screen	2 番目の画面でアプリを折りたたむ
+A > button beside Start opens them while the pointer is on the dock	スタートの横の > ボタンが、ポインターがドックの上にある間アプリを開きます
 Screens	複数の画面
 Screenshot	スクリーンショット
 Screenshot key	スクリーンショットのキー

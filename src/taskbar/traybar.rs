@@ -145,7 +145,7 @@ impl Host {
     }
 
     /// The second screen's dock: the first one that isn't the main one.
-    fn second_bar(&self) -> Option<usize> {
+    pub(super) fn second_bar(&self) -> Option<usize> {
         second_of(self.main_bar(), self.bars.len())
     }
 
@@ -449,7 +449,8 @@ impl Host {
                 _ => tr("Microphone").into(),
             },
             BarHit::Lang => tr("Keyboard language").into(),
-            BarHit::Battery => String::new(),
+            // The apps are opening beside it.
+            BarHit::Battery | BarHit::Fold => String::new(),
             BarHit::Weather => self.weather.tip(),
             BarHit::Devices => self.devices.tip(),
             BarHit::Codex => self.codex.tip(),

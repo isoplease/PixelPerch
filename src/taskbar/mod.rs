@@ -25,6 +25,7 @@ pub mod gemini;
 pub mod keyed;
 pub mod devices;
 mod drag;
+mod fold;
 mod handle;
 pub mod drop;
 pub mod explorer;
@@ -992,6 +993,7 @@ impl Host {
             search_color: self.cfg.search_color,
             bubbles: self.cfg.bubbles,
             start: self.cfg.start,
+            fold: self.folds(i),
             battery: self.battery,
             weather: self.weather.now(),
             devices: self.devices.now(),
@@ -1589,6 +1591,8 @@ impl Host {
             WM_TIMER if wp.0 == peekbar::TIMER_PEEK => self.on_peek_timer(i),
             WM_TIMER if wp.0 == peekbar::TIMER_AIM => self.on_aim_timer(i),
             WM_TIMER if wp.0 == TIMER_LENS => self.on_lens_timer(i),
+            WM_TIMER if wp.0 == fold::TIMER_FOLD => self.on_fold_timer(i),
+            WM_TIMER if wp.0 == fold::TIMER_FOLD_AWAY => self.on_fold_away_timer(i),
             WM_APP_NUMBER => self.on_number(wp.0, lp.0 != 0),
             WM_APP_PINS => self.on_windows_pins(),
             WM_APP_NET => self.on_net_changed(),
@@ -1742,6 +1746,7 @@ impl Host {
         }
         self.bars[i].show_hover(part, &self.theme);
         self.peek_follows(i, part);
+        self.unfold_at(i, part);
     }
 }
 
@@ -1823,7 +1828,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
         },
-        BarHit::Start | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net => {}
+        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net => {}
     }
 }
 
@@ -1912,7 +1917,7 @@ mod tests {
 
     #[test]
     fn the_dock_timers_never_share_an_id() {
-        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE];
+        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE, fold::TIMER_FOLD, fold::TIMER_FOLD_AWAY, peekbar::TIMER_PEEK, peekbar::TIMER_AIM, tuck::TIMER_EDGE, tuck::TIMER_AWAY];
         let mut seen = std::collections::HashSet::new();
         assert!(ids.iter().all(|i| seen.insert(*i)), "{ids:?}");
         // Win+Space changes it without a reliable word from Windows (#37),

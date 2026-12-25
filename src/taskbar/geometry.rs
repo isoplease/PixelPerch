@@ -79,6 +79,18 @@ pub fn dock_rect(area: RectI, scale: f32, thick_dip: f32, gap_dip: f32, len_dip:
     }
 }
 
+/// `longer` moved along to start where `shorter` does, as far as `area` has
+/// room for it: a dock whose apps open keeps Start under the pointer.
+pub fn starting_with(longer: RectI, shorter: RectI, area: RectI, vertical: bool) -> RectI {
+    if vertical {
+        let top = shorter.top.min(area.bottom - longer.height()).max(area.top);
+        RectI { top, bottom: top + longer.height(), ..longer }
+    } else {
+        let left = shorter.left.min(area.right - longer.width()).max(area.left);
+        RectI { left, right: left + longer.width(), ..longer }
+    }
+}
+
 /// Where a menu opened by a click on the dock itself hangs from: the
 /// pointer (screen px), stretched across the dock's thickness so the menu
 /// opens beside the dock rather than over it.
@@ -158,6 +170,21 @@ pub fn clear_of(panel: RectI, area: RectI, screen: RectI, side: Side, gap: i32) 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_dock_that_opens_starts_where_it_did_while_there_is_room() {
+        use super::{Side, dock_rect, starting_with};
+        use crate::layout::RectI;
+        let area = RectI { left: 1920, top: 1020, right: 3840, bottom: 1080 };
+        let dock = |len| dock_rect(area, 1.0, 48.0, 0.0, len, Side::Bottom, false);
+        let open = starting_with(dock(900.0), dock(500.0), area, false);
+        assert_eq!((open.left, open.width()), (dock(500.0).left, 900));
+        // Too long for that: up to the screen's end, and never past its start.
+        assert_eq!(starting_with(dock(1500.0), dock(500.0), area, false).right, area.right);
+        assert_eq!(starting_with(dock(1920.0), dock(500.0), area, false), RectI { top: 1032, ..area });
+        let side = RectI { left: 0, top: 0, right: 60, bottom: 1000 };
+        let dock = |len| dock_rect(side, 1.0, 48.0, 0.0, len, Side::Left, false);
+        assert_eq!(starting_with(dock(600.0), dock(200.0), side, true).top, 400);
+    }
     #[test]
     fn search_is_lifted_just_clear_of_the_dock_and_left_alone_when_clear() {
         use super::{Side, clear_of};

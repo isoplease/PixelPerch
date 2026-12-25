@@ -29,6 +29,7 @@ use windows::core::{BOOL, PCWSTR, Result, w};
 use super::geometry::{self, Side};
 use super::hide::{self, Hiding, Place};
 use super::drop;
+use super::fold::Fold;
 use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, TRAY_W, layout_dock, stretch};
 use super::lens::{GROWTH, Lens};
 use crate::config::glass::Rim;
@@ -140,6 +141,8 @@ const GLYPH_APP: char = '\u{ECAA}';
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum BarHit {
     Start,
+    /// The ">" button search and the apps are folded behind.
+    Fold,
     Search,
     Task(usize),
     More,
@@ -236,6 +239,8 @@ pub struct BarScene {
     pub bubbles: bool,
     /// With the Start button (#40).
     pub start: bool,
+    /// Search and the apps behind a ">" button (see `fold`).
+    pub fold: bool,
     /// (percent, charging); `None` on a PC without a battery.
     pub battery: Option<(u8, bool)>,
     /// `None` when it is off, or not known yet.
@@ -345,6 +350,8 @@ pub struct Bar {
     pub hits: Vec<(RectF, BarHit)>,
     /// The icons' growth under the pointer.
     pub lens: Lens,
+    /// How far its folded apps are open.
+    pub fold: Fold,
     /// What was last drawn, to draw again as the icons grow.
     scene: Option<BarScene>,
     /// The part the highlight is on, to keep it there as the parts move.
@@ -530,6 +537,7 @@ impl Bar {
             hits: Vec::new(),
             hovered: None, moved: false,
             lens: Lens::default(),
+            fold: Fold::default(),
             scene: None,
             area,
             appbar: None,
@@ -568,16 +576,20 @@ impl Bar {
         self.visual.resize_content(dev, self.area.width() as f32 + mw, self.area.height() as f32 + mh)?;
         if self.dock.is_some() {
             self.lens = Lens::default();
-            let dock = self.dock_for(self.parts.len, rest_swell());
+            let dock = self.dock_for(&self.parts, rest_swell());
             self.rest = Some(dock);
             self.jump_to(dock)?;
         }
         Ok(())
     }
 
-    /// Where a dock with contents `len` long goes, swollen by `swell` (DIP).
-    fn dock_for(&self, len: f32, swell: f32) -> RectI {
-        geometry::dock_rect(self.area, self.monitor.scale, self.thick + swell, self.edge_gap(), self.dock_len(len), self.side, self.from_start)
+    /// Where a dock with `parts` goes, swollen by `swell` (DIP). With its apps
+    /// open it still starts where it does without them.
+    fn dock_for(&self, parts: &DockParts, swell: f32) -> RectI {
+        let vertical = self.side.is_vertical();
+        let of = |len| geometry::dock_rect(self.area, self.monitor.scale, self.thick + swell, self.edge_gap(), self.dock_len(len), self.side, self.from_start);
+        let unfolded = if self.full { 0.0 } else { parts.unfolded(vertical) };
+        geometry::starting_with(of(parts.len), of(parts.len - unfolded), self.area, vertical)
     }
 
     /// Between the dock and the screen's edge (DIP): none while full width.
@@ -693,6 +705,11 @@ impl Bar {
         self.rest
     }
 
+    /// Where its window takes the pointer.
+    pub(super) fn takes_pointer(&self) -> RectI {
+        self.clipped.unwrap_or(self.rect)
+    }
+
     pub(super) fn keep_open_strip(&self) -> RectI {
         hide::keep_open_strip(self.dock.unwrap_or(self.rect), self.monitor.rect, STRIP_PX, self.side)
     }
@@ -727,6 +744,7 @@ impl Bar {
     /// Off to where `hiding` says, coming from `was`.
     pub fn put_away(&mut self, was: Place) -> Result<()> {
         self.lens = Lens::default();
+        self.fold = Fold::default();
         if let Some(rest) = self.rest.filter(|r| self.dock.is_some_and(|d| d != *r)) {
             self.jump_to(rest)?;
         }
@@ -800,13 +818,16 @@ impl Bar {
 
     pub fn draw(&mut self, dev: &RenderDevice, text: &TextCache, theme: &Theme, scene: BarScene) {
         let hover = scene.hover;
+        if !scene.fold {
+            self.fold = Fold::default();
+        }
         self.scene = Some(scene);
         self.lay_out();
         self.repaint(dev, text, theme);
         self.show_hover(hover, theme);
     }
 
-    /// The next frame of the effect under the pointer.
+    /// The next frame of the effect under the pointer, or of its apps opening.
     pub fn draw_lens(&mut self, dev: &RenderDevice, text: &TextCache, theme: &Theme) {
         self.lay_out();
         self.repaint(dev, text, theme);
@@ -823,6 +844,7 @@ impl Bar {
         let span = if vertical { self.area.height() } else { self.area.width() } as f32 / s - 2.0 * self.shoulder();
         let contents = Contents {
             no_start: !scene.start,
+            fold: (scene.fold && (scene.search || !scene.tasks.is_empty())).then(|| self.fold.shown()),
             tasks: scene.tasks.len(),
             tray: scene.tray.len(),
             chevron: scene.chevron.is_some(),
@@ -849,13 +871,28 @@ impl Bar {
             status_order: self.status_order,
         };
         let swell = rest_swell() + bump(&self.lens);
-        let parts = layout_dock(self.thick + swell, span, vertical, contents, BUTTON_W * self.icons);
-        let parts = if self.full { stretch(&parts, span, vertical, self.from_start) } else { parts };
-        let dock = self.dock_for(parts.len, swell);
-        let rest = self.dock_for(parts.len, rest_swell());
+        let lay = |contents: Contents| {
+            let parts = layout_dock(self.thick + swell, span, vertical, contents, BUTTON_W * self.icons);
+            if self.full { stretch(&parts, span, vertical, self.from_start) } else { parts }
+        };
+        let parts = lay(contents);
+        let dock = self.dock_for(&parts, swell);
+        let rest = self.dock_for(&parts, rest_swell());
+        // While its apps open the window already has room for all of them:
+        // moving it with every frame would make the dock shake.
+        let unfolding = parts.unfolded(vertical) > 0.0;
+        let window = if unfolding { lay(Contents { fold: Some(1.0), ..contents }) } else { parts.clone() };
+        let window = self.dock_for(&window, rest_swell() + BUMP);
         self.rest = Some(rest);
-        let swollen = !self.lens.at_rest() || self.dock.is_some_and(|d| across(d, vertical) != across(rest, vertical));
-        let res = if swollen { self.swell_to(dock, parts.len) } else { self.spring_to(dock) };
+        // Its apps have just folded away, or its icons shrunk back: the window is larger than it needs.
+        let settles = self.parts.unfolded(vertical) > 0.0 || self.dock.is_some_and(|d| across(d, vertical) != across(rest, vertical));
+        let res = if unfolding || !self.lens.at_rest() {
+            self.swell_to(dock, window)
+        } else if settles {
+            self.settle(dock)
+        } else {
+            self.spring_to(dock)
+        };
         if let Err(e) = res {
             log::debug(&format!("taskbar resize failed: {e}"));
         }
@@ -867,13 +904,9 @@ impl Bar {
         self.hits = hits_of(&self.parts);
     }
 
-    /// Puts the dock on `dock` at once, in a window with room for all it
-    /// may still swell; back to its own size once it has gone down.
-    fn swell_to(&mut self, dock: RectI, len: f32) -> Result<()> {
-        if self.lens.at_rest() {
-            return self.settle(dock);
-        }
-        let window = self.dock_for(len, rest_swell() + BUMP);
+    /// Puts the dock on `dock` at once, in a `window` with room for all it may
+    /// still swell and open.
+    fn swell_to(&mut self, dock: RectI, window: RectI) -> Result<()> {
         self.dock = Some(dock);
         self.shrinking = false;
         if self.rect != window {
@@ -897,7 +930,7 @@ impl Bar {
             w: dock.width() as f32 / s - 2.0 * dx,
             h: dock.height() as f32 / s - 2.0 * dy,
         };
-        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip() };
+        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip(), open: if self.parts.fold.is_some() { self.fold.shown() } else { 1.0 } };
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, s, |p| paint(p, &self.parts, body, scene, &look));
         if let Err(e) = res {
             log::debug(&format!("taskbar draw failed: {e}"));
@@ -920,7 +953,7 @@ impl Bar {
             let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_));
             let grows = app && full.is_some();
             let r = match hit {
-                BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
+                BarHit::Tray(_) | BarHit::Chevron | BarHit::Fold | BarHit::Mic | BarHit::Sound | BarHit::Quick
                 | BarHit::Battery | BarHit::Weather | BarHit::Devices | BarHit::Codex | BarHit::Claude
                 | BarHit::Gemini | BarHit::OpenCode | BarHit::DeepSeek | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
                 BarHit::Desktop => wide_highlight(without_the_end(cell, self.side), self.side, self.thick - 2.0 * WIDE_INSET),
@@ -1002,6 +1035,12 @@ pub fn chevron_glyph(side: Side, open: bool) -> char {
     if open { back } else { into }
 }
 
+/// The arrow of the button the apps are folded behind: the way they open, and
+/// back again once they have.
+fn fold_glyph(side: Side, open: bool) -> char {
+    chevron_glyph(if side.is_vertical() { Side::Top } else { Side::Left }, open)
+}
+
 /// How thick `r` is, across a dock's length (px).
 fn across(r: RectI, vertical: bool) -> i32 {
     if vertical { r.width() } else { r.height() }
@@ -1059,6 +1098,7 @@ fn without_the_end(hit: RectF, side: Side) -> RectF {
 /// Every clickable part, in DIPs.
 pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     let mut v: Vec<(RectF, BarHit)> = has_room(p.start).then_some((p.start, BarHit::Start)).into_iter().collect();
+    v.extend(p.fold.map(|r| (r, BarHit::Fold)));
     v.extend(p.search.map(|r| (r, BarHit::Search)));
     v.extend(p.tasks.iter().enumerate().map(|(i, r)| (*r, BarHit::Task(i))));
     v.extend(p.more.map(|r| (r, BarHit::More)));
@@ -1135,6 +1175,8 @@ struct Look<'a> {
     icons: f32,
     /// Its corners (DIP): square while it lies flat.
     radius: f32,
+    /// How far its apps are open (1 on a dock that doesn't fold them).
+    open: f32,
 }
 
 impl Look<'_> {
@@ -1162,14 +1204,24 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     if has_room(parts.start) {
         windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.start_color, scene.accent), look.zoom(parts.start));
     }
-    if let Some(cell) = parts.search {
-        p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * look.zoom(cell), scene.search_color.unwrap_or(theme.text));
+    if let Some(cell) = parts.fold {
+        // An app that asks for attention while it is folded away.
+        if look.open <= 0.0 && scene.tasks.iter().any(|t| t.flashing) {
+            let c = scene.accent;
+            p.round_rect(tray_highlight(cell, side), HIGHLIGHT_RADIUS, Rgba(c.0, c.1, c.2, FLASH_ALPHA));
+        }
+        p.icon(fold_glyph(side, look.open > 0.5), cell, CHEVRON, theme.text);
     }
-    for (cell, t) in parts.tasks.iter().zip(&scene.tasks) {
+    // Too narrow yet to hold an icon.
+    let seen = |r: &RectF| if side.is_vertical() { r.h } else { r.w } > HIGHLIGHT_APART;
+    if let Some(cell) = parts.search.filter(seen) {
+        p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * look.zoom(cell) * look.open, scene.search_color.unwrap_or(theme.text));
+    }
+    for (cell, t) in parts.tasks.iter().zip(&scene.tasks).filter(|(r, _)| seen(r)) {
         task(p, *cell, t, scene.accent, look);
     }
-    if let Some(more) = parts.more {
-        p.icon(GLYPH_MORE, more, ICON * 0.75 * look.icons, theme.text);
+    if let Some(more) = parts.more.filter(seen) {
+        p.icon(GLYPH_MORE, more, ICON * 0.75 * look.icons * look.open, theme.text);
     }
     let faint = Rgba(theme.subtext.0, theme.subtext.1, theme.subtext.2, 0x50);
     let d = parts.divider;
@@ -1267,13 +1319,14 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     if let Some(c) = back {
         p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c);
     }
-    let icon = centred(cell, ICON * zoom);
+    let icon = centred(cell, ICON * zoom * look.open);
     match (&t.icon, &t.large) {
         (_, Some(large)) if zoom >= ZOOM_MIN => p.scaled_image(large, icon),
+        (Some(bmp), _) if look.open < 1.0 => p.scaled_image(bmp, icon),
         (Some(bmp), _) => p.crisp_image(bmp, icon),
-        (None, _) => p.icon(GLYPH_APP, icon, ICON * 0.8 * zoom, theme.subtext),
+        (None, _) => p.icon(GLYPH_APP, icon, ICON * 0.8 * zoom * look.open, theme.subtext),
     }
-    if let Some(n) = &t.badge {
+    if let Some(n) = t.badge.as_ref().filter(|_| look.open >= 1.0) {
         let st = TextStyle { size: BADGE_TEXT, weight: 700, color: Rgba(0xFF, 0xFF, 0xFF, 0xFF), align: Align::Center, ..TextStyle::default() };
         let r = badge_rect(icon, p.text_width(n, &st));
         p.round_rect(r, BADGE_H / 2.0, BADGE_COLOR);
@@ -1282,6 +1335,11 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     if t.running {
         let c = if t.active { accent } else { theme.subtext };
         let pill = pill_rect(cell, side, t.active, zoom);
+        let pill = if side.is_vertical() {
+            RectF { y: pill.y + pill.h * (1.0 - look.open) / 2.0, h: pill.h * look.open, ..pill }
+        } else {
+            RectF { x: pill.x + pill.w * (1.0 - look.open) / 2.0, w: pill.w * look.open, ..pill }
+        };
         p.round_rect(pill, PILL_THICK / 2.0, c);
     }
 }
@@ -1651,7 +1709,7 @@ mod tests {
     fn a_secondary_dock_without_a_tray_keeps_only_the_clock_after_apps() {
         let make = || BarScene {
             clock: Some(("16:00".into(), "17/12/2026".into())),
-            accent: Theme::default().accent, hover: None, search: true, start: true, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false,
+            accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
             battery: Some((80, true)), weather: Some(super::super::weather::sample()), devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
@@ -1824,6 +1882,62 @@ mod tests {
         }
     }
 
+    /// Folded apps open and close without the window moving with each frame.
+    /// cargo test live_folded_apps -- --ignored --nocapture
+    #[test]
+    #[ignore = "shows a dock on screen for a moment"]
+    fn live_folded_apps_open_in_a_window_that_stays_put() {
+        let _queue = crate::ui_thread().unwrap();
+        let dev = RenderDevice::new().unwrap();
+        let mon = crate::monitors::enumerate().remove(0);
+        let (text, theme) = (TextCache::default(), Theme::default());
+        for (width, zoom) in [(crate::config::BarWidth::Fit, false), (crate::config::BarWidth::Fit, true), (crate::config::BarWidth::Full, true)] {
+            let cfg = TaskbarCfg { width, ..TaskbarCfg::default() };
+            let mut bar = Bar::new(&dev, &mon, &cfg, Side::Bottom).unwrap();
+            let task = || TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None };
+            let scene = BarScene {
+                clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
+                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None,
+                devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
+                sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
+                tasks: (0..6).map(|_| task()).collect(),
+            };
+            bar.draw(&dev, &text, &theme, scene);
+            let (shut, start) = (bar.dock().unwrap(), bar.part_on_screen(BarHit::Start).unwrap());
+            if zoom {
+                bar.lens = Lens { on: true, ..bar.lens };
+            }
+            // Frame by frame, as the timers do: where the window and Start are.
+            let run = |bar: &mut Bar| {
+                let mut seen = Vec::new();
+                loop {
+                    let (fold, lens) = (bar.fold.step(1.0), bar.lens.step(1.0));
+                    if fold.is_none() && lens.is_none() {
+                        return seen;
+                    }
+                    (bar.fold, bar.lens) = (fold.unwrap_or(bar.fold), lens.unwrap_or(bar.lens));
+                    bar.draw_lens(&dev, &text, &theme);
+                    assert!(contains(bar.rect, bar.dock.unwrap()));
+                    seen.push((bar.rect, bar.part_on_screen(BarHit::Start).unwrap().left));
+                }
+            };
+            bar.fold = bar.fold.opened();
+            let opening = run(&mut bar);
+            assert!(opening.iter().all(|s| *s == opening[0] && s.1 == start.left), "{width:?} {zoom}: {opening:?}");
+            let open = bar.dock().unwrap();
+            assert_eq!(open.left, shut.left);
+            assert_eq!(open.width() > shut.width(), width == crate::config::BarWidth::Fit);
+            assert!(bar.part_on_screen(BarHit::Task(5)).unwrap().width() > 0);
+            bar.fold = bar.fold.look(false).look(false).look(false);
+            bar.lens.on = false;
+            let closing = run(&mut bar);
+            assert!(closing.iter().all(|s| *s == opening[0]), "{width:?} {zoom}: {closing:?}");
+            bar.finish_shrink().unwrap();
+            assert_eq!((bar.dock().unwrap(), bar.takes_pointer()), (shut, shut));
+            println!("{width:?}, zoom {zoom}: {} frames, window {:?}", opening.len() + closing.len(), opening[0].0);
+        }
+    }
+
     #[test]
     fn growing_and_shrinking_tell_apart() {
         let big = RectI { left: 700, top: 1010, right: 1220, bottom: 1070 };
@@ -1845,8 +1959,10 @@ mod tests {
             active,
             flashing: false,
         };
+        // "fold-50": its apps half open.
+        let open = name.split_once("fold-").and_then(|(_, n)| n.parse::<f32>().ok()).map(|n| n / 100.0);
         let contents = Contents {
-            search: true, tasks: 8, chevron: true, mic: true, lang: true, net: true,
+            fold: open, search: true, tasks: 8, chevron: true, mic: true, lang: true, net: true,
             net_speed: true, battery: true, weather: name.contains("weather"), codex: name.contains("codex"), claude: name.contains("claude"),
             gemini: name.contains("gemini"), opencode: name.contains("opencode"), deepseek: name.contains("deepseek"), devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
@@ -1878,6 +1994,7 @@ mod tests {
                 search_color: name.contains("bubbles").then_some(Rgba(0x5B, 0x4B, 0xF0, 0xFF)),
                 bubbles: name.contains("bubbles"),
                 start: true,
+                fold: open.is_some(),
                 battery: Some((84, false)),
                 weather: name.contains("weather").then(super::super::weather::sample),
                 devices: if name.contains("batteries") { super::super::devices::sample() } else { Vec::new() },
@@ -1898,7 +2015,7 @@ mod tests {
                 horus: 0.0,
                 hub: 0.0,
             };
-            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS };
+            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS, open: open.unwrap_or(1.0) };
             paint(p, &parts, RectF { x: 0.0, y: h - thick, w, h: thick }, &scene, &look);
         });
     }
@@ -1925,6 +2042,14 @@ mod tests {
     #[ignore = "a picture to check the bubbles and own colours with"]
     fn picture_dock_bubbles() {
         picture("dock-bubbles-batteries-codex-claude-weather", THICK, |_| Lens::default());
+    }
+
+    #[test]
+    #[ignore = "pictures to check the second screen's folded apps with"]
+    fn picture_dock_fold() {
+        for open in [0, 25, 50, 100] {
+            picture(&format!("dock-fold-{open}"), THICK, |_| Lens::default());
+        }
     }
 
     /// The pointer going along the dock: from 0.08 to 0.68 of it.

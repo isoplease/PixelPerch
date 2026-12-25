@@ -28,6 +28,13 @@ pub(super) struct Press {
     sys: Option<(StatusItem, BarHit)>,
 }
 
+impl Press {
+    /// Whether it is a drag on dock `i`.
+    pub(super) fn drags_on(&self, i: usize) -> bool {
+        self.dragging && self.bar == i
+    }
+}
+
 /// The button a pointer at `pos` (along the dock) is on, the ends reaching
 /// to infinity.
 pub fn slot_at(cells: &[RectF], pos: f32, vertical: bool) -> Option<usize> {

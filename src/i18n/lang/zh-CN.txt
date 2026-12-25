@@ -452,6 +452,8 @@ Say Yes when Windows asks	Windows 询问时，请选择“是”
 Screen	屏幕
 Screen time	屏幕使用时间
 On the second screen	在第二屏幕上
+Fold apps on the second screen	在第二屏幕上折叠应用
+A > button beside Start opens them while the pointer is on the dock	指针在程序坞上时，“开始”旁的 > 按钮会展开它们
 Screens	多个屏幕
 Screenshot	屏幕截图
 Screenshot key	截图快捷键
