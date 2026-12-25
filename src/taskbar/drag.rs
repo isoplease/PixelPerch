@@ -1,4 +1,4 @@
-//! Dragging app buttons, tray icons and the system buttons (network, sound,
+//! Dragging app buttons, spacers, tray icons and the system buttons (network, sound,
 //! battery, clock and so on) along the dock to put them in another order.
 //! The others make way as the pointer passes them. Pinned apps, tray icons
 //! and system buttons keep their new order for good; the rest, until they
@@ -11,6 +11,7 @@ use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXDRAG};
 
 use super::Host;
 use super::bar::BarHit;
+use super::pins;
 use super::tray::order_key;
 use crate::config::StatusItem;
 use crate::layout::RectF;
@@ -172,20 +173,26 @@ impl Host {
             return self.drag_tray_to(i, &key, pos, vertical);
         }
         let groups = self.bar_groups(i);
-        let Some(to) = slot_at(&self.bars[i].parts.tasks, pos, vertical) else { return };
         let Some(from) = groups.iter().position(|g| g.key == key) else { return };
+        // Spacers have lengths of their own.
+        let Some(to) = slot_for(&self.bars[i].parts.tasks, from, pos, vertical) else { return };
         let Some(target) = groups.get(to).filter(|_| to != from).cloned() else { return };
         match (groups[from].pin, target.pin) {
             (Some(a), Some(b)) => {
                 let list = self.cfg.pinned.clone().unwrap_or_default();
                 self.cfg.pinned = Some(moved(&list, a, b));
                 // Pins without an app of their own are told apart by place.
-                if groups.iter().any(|g| g.key.starts_with("pin:")) {
+                if self.has_placed_pins() {
                     self.icons.clear();
                 }
                 // The same pins in another order: nothing to read again, which
                 // could hold up the drag at every step (#183).
                 self.tasks.move_pin(a, b);
+                // Told apart by place, the one held has another key now.
+                let now = self.tasks.groups().iter().find(|g| g.pin == Some(b)).map(|g| g.key.clone());
+                if let (Some(p), Some(now)) = (self.press.as_mut(), now) {
+                    p.key = now;
+                }
             }
             (None, None) => self.tasks.move_group(&key, &target.key),
             // Pinned apps stay in front of the rest.
@@ -193,6 +200,14 @@ impl Host {
         }
         self.redraw_all();
         self.set_hover(i, Some(BarHit::Task(to)));
+    }
+
+    /// Whether a pin's icon is kept by its place: no app of its own is known.
+    /// Spacers have no icon.
+    pub(super) fn has_placed_pins(&self) -> bool {
+        let pinned = self.cfg.pinned.as_deref().unwrap_or_default();
+        let spacer = |slot: usize| pinned.get(slot).is_some_and(|e| pins::spacer_len(e).is_some());
+        self.tasks.groups().iter().any(|g| g.key.starts_with("pin:") && !g.pin.is_some_and(spacer))
     }
 
     fn drag_tray_to(&mut self, i: usize, key: &str, pos: f32, vertical: bool) {
@@ -278,6 +293,19 @@ fn sys_item(h: BarHit) -> Option<StatusItem> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_app_and_a_long_spacer_change_places_once() {
+        let laid = |order: &[f32]| {
+            let mut x = 0.0;
+            order.iter().map(|w| { x += w; RectF { x: x - w, y: 0.0, w: *w, h: 48.0 } }).collect::<Vec<_>>()
+        };
+        // The app (36) is dragged over the spacer (96) and stays past it.
+        let to = slot_for(&laid(&[36.0, 96.0]), 0, 100.0, false);
+        assert_eq!(to, Some(1));
+        assert_eq!(slot_for(&laid(&[96.0, 36.0]), 1, 100.0, false), Some(1));
+        assert_eq!(slot_for(&laid(&[36.0, 96.0]), 0, 50.0, false), Some(0), "not yet");
+    }
 
     #[test]
     fn a_dragged_system_button_takes_the_place_of_the_one_it_is_dropped_on() {

@@ -584,6 +584,13 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Under the record: the apps' icons, without their names	唱片下方：应用的图标，不显示名称
 Unknown title	未知标题
 Unpin from taskbar	从任务栏取消固定
+Add spacer	添加间隔
+Remove spacer	移除间隔
+Narrow	窄
+Medium	中
+Wide	宽
+Very wide	很宽
+Spacer: drag it to move it, Ctrl and the wheel change its size	间隔：拖动可移动，Ctrl 加滚轮可调整大小
 Unread badges	未读徽章
 Until {}	直到 {}
 Untitled window	无标题窗口

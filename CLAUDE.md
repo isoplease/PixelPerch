@@ -259,6 +259,11 @@ copies ask the newest release for `update-arm64.json`.
   Messages that come then are queued (`Deferred`). Keep to that pattern, or it
   panics, and a panic ends the app (`panic = "abort"`).
 - **Pins** are imported from Windows once, then kept in the config.
+- **Spacers** (the fork's own) are pins without an app: `spacer:<DIP>` in
+  `[taskbar] pinned`, so they are ordered, dragged and kept as pins are, on every
+  dock with pins. `Host::spacer_of` tells them apart: whatever opens, lists or
+  counts apps must leave them out. On a short dock they shrink before an app has
+  to go (`task_lens` in `layout.rs`).
 - **Grouping** (`matches_pin`): when a pin and a window both name an app id, the
   id alone decides, as on Windows; else the program does. A browser's profiles
   each name their own, so each gets a button, with the icon, name and command

@@ -584,6 +584,13 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Under the record: the apps' icons, without their names	Unter der Platte: die Symbole der Apps, ohne ihre Namen
 Unknown title	Unbekannter Titel
 Unpin from taskbar	Von Taskleiste lösen
+Add spacer	Abstand hinzufügen
+Remove spacer	Abstand entfernen
+Narrow	Schmal
+Medium	Mittel
+Wide	Breit
+Very wide	Sehr breit
+Spacer: drag it to move it, Ctrl and the wheel change its size	Abstand: zum Verschieben ziehen, Strg und Mausrad ändern die Größe
 Unread badges	Ungelesen-Zähler
 Until {}	Bis {}
 Untitled window	Fenster ohne Titel

@@ -584,6 +584,13 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Under the record: the apps' icons, without their names	रिकॉर्ड के नीचे: ऐप्स के आइकन, उनके नाम के बिना
 Unknown title	अज्ञात शीर्षक
 Unpin from taskbar	टास्कबार से अनपिन करें
+Add spacer	खाली जगह जोड़ें
+Remove spacer	खाली जगह हटाएँ
+Narrow	संकरा
+Medium	मध्यम
+Wide	चौड़ा
+Very wide	बहुत चौड़ा
+Spacer: drag it to move it, Ctrl and the wheel change its size	खाली जगह: जगह बदलने के लिए खींचें, Ctrl और व्हील से आकार बदलें
 Unread badges	अपठित बैज
 Until {}	{} तक
 Untitled window	बिना शीर्षक की विंडो

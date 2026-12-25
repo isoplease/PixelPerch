@@ -96,6 +96,31 @@ pub fn pin_target(entry: &str) -> PinTarget {
     }
 }
 
+/// What a spacer is called among the pins, with its length after it (DIP).
+const SPACER: &str = "spacer:";
+/// The lengths a spacer can have, and a new one's.
+const SPACER_MIN: f32 = 8.0;
+const SPACER_MAX: f32 = 400.0;
+pub const SPACER_NEW: f32 = 24.0;
+
+/// The length of the spacer `entry` is; `None` for an app.
+pub fn spacer_len(entry: &str) -> Option<f32> {
+    let len = entry.strip_prefix(SPACER)?.trim().parse::<f32>().ok().filter(|l| l.is_finite());
+    Some(len.unwrap_or(SPACER_NEW).clamp(SPACER_MIN, SPACER_MAX))
+}
+
+/// The entry of a spacer `len` long.
+pub fn spacer(len: f32) -> String {
+    format!("{SPACER}{}", len.clamp(SPACER_MIN, SPACER_MAX).round())
+}
+
+/// The pins with a new spacer in slot `at`, or at the end.
+pub fn with_spacer(list: &[String], at: Option<usize>) -> Vec<String> {
+    let mut out = list.to_vec();
+    out.insert(at.unwrap_or(list.len()).min(list.len()), spacer(SPACER_NEW));
+    out
+}
+
 /// The pins with `entry` added at the end, unless it's already there (in
 /// any case) or empty.
 pub fn pinned_with(list: &[String], entry: &str) -> Vec<String> {
@@ -340,6 +365,10 @@ fn file_explorer_keys() -> PinKeys {
 
 /// What identifies a pin's windows.
 pub fn keys_for(entry: &str) -> PinKeys {
+    // No window belongs to a spacer.
+    if spacer_len(entry).is_some() {
+        return PinKeys { aumid: None, exe: None };
+    }
     match pin_target(entry) {
         PinTarget::App(id) if id.starts_with('{') => PinKeys { aumid: None, exe: Some(expand_known_folder(&id, known_folder)) },
         PinTarget::App(id) => PinKeys { aumid: Some(id), exe: None },
@@ -657,6 +686,28 @@ mod tests {
         assert_eq!(drop_unpinned(&dock, &all, &all, same), dock);
         assert_eq!(merge_new_pins(&dock, &all, &[], same), dock);
         assert_eq!(reads.get(), 40, "20 pins written two ways");
+    }
+
+    #[test]
+    fn a_spacer_is_a_pin_with_a_length_and_no_app() {
+        assert_eq!(spacer_len(&spacer(40.0)), Some(40.0));
+        assert_eq!((spacer_len(&spacer(1.0)), spacer_len(&spacer(9999.0))), (Some(SPACER_MIN), Some(SPACER_MAX)));
+        // Written by hand, and wrong: still a spacer, not an app.
+        assert_eq!((spacer_len("spacer:wide"), spacer_len("spacer:NaN")), (Some(SPACER_NEW), Some(SPACER_NEW)));
+        assert_eq!(spacer_len("E:\\a.exe"), None);
+        assert_eq!(keys_for("spacer:24"), PinKeys { aumid: None, exe: None });
+        let pins = list(&["a", "b"]);
+        assert_eq!(with_spacer(&pins, Some(1)), list(&["a", "spacer:24", "b"]));
+        assert_eq!(with_spacer(&pins, None), list(&["a", "b", "spacer:24"]));
+    }
+
+    #[test]
+    fn spacers_stay_when_windows_pins_change() {
+        let known = Known::new(|e: &str| if spacer_len(e).is_some() { keys_for(e) } else { PinKeys { aumid: None, exe: Some(e.into()) } });
+        let same = |a: &str, b: &str| known.same_app(a, b);
+        let dock = list(&["a", "spacer:24", "b", "spacer:24"]);
+        let kept = drop_unpinned(&dock, &list(&["a", "c"]), &list(&["a", "b"]), same);
+        assert_eq!(merge_new_pins(&kept, &list(&["a", "c"]), &list(&["a", "b"]), same), list(&["a", "spacer:24", "spacer:24", "c"]));
     }
 
     #[test]

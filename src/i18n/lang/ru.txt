@@ -584,6 +584,13 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Under the record: the apps' icons, without their names	Под пластинкой: значки приложений, без их названий
 Unknown title	Без названия
 Unpin from taskbar	Открепить от панели задач
+Add spacer	Добавить отступ
+Remove spacer	Убрать отступ
+Narrow	Узкий
+Medium	Средний
+Wide	Широкий
+Very wide	Очень широкий
+Spacer: drag it to move it, Ctrl and the wheel change its size	Отступ: перетащите, чтобы переместить; Ctrl и колесо меняют размер
 Unread badges	Значки непрочитанного
 Until {}	До {}
 Untitled window	Окно без названия

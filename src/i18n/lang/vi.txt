@@ -590,6 +590,13 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Under the record: the apps' icons, without their names	Dưới đĩa: biểu tượng của các ứng dụng, không có tên
 Unknown title	Không rõ tiêu đề
 Unpin from taskbar	Bỏ ghim khỏi thanh tác vụ
+Add spacer	Thêm khoảng trống
+Remove spacer	Xóa khoảng trống
+Narrow	Hẹp
+Medium	Vừa
+Wide	Rộng
+Very wide	Rất rộng
+Spacer: drag it to move it, Ctrl and the wheel change its size	Khoảng trống: kéo để di chuyển, Ctrl và con lăn đổi kích thước
 Unread badges	Huy hiệu chưa đọc
 Until {}	Đến {}
 Untitled window	Cửa sổ không có tiêu đề

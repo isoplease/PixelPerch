@@ -150,7 +150,7 @@ impl DockParts {
 
 /// What a dock holds besides Start.
 #[derive(Clone, Copy, Debug)]
-pub struct Contents {
+pub struct Contents<'a> {
     /// Start's button switched off: it takes no room (#40).
     pub no_start: bool,
     /// Search and the apps behind a button: how far they are open (0 to 1).
@@ -158,6 +158,8 @@ pub struct Contents {
     pub fold: Option<f32>,
     pub search: bool,
     pub tasks: usize,
+    /// The spacers among `tasks`: their index and length (DIP), in order.
+    pub spacers: &'a [(usize, f32)],
     pub tray: usize,
     pub chevron: bool,
     pub mic: bool,
@@ -186,9 +188,9 @@ pub struct Contents {
     pub status_order: [StatusItem; STATUS_ITEMS],
 }
 
-impl Contents {
+impl Contents<'_> {
     const EMPTY: Self = Self {
-        no_start: false, fold: None, search: false, tasks: 0, tray: 0, chevron: false,
+        no_start: false, fold: None, search: false, tasks: 0, spacers: &[], tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
         quick: false, battery: false, weather: false, devices: 0, codex: false, claude: false, gemini: false, opencode: false, deepseek: false, clock: false, horus: 0.0, hub: 0.0, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
@@ -198,7 +200,7 @@ impl Contents {
 /// So many apps keep their buttons before the widgets do.
 const APPS_FIRST: usize = 4;
 
-impl Contents {
+impl Contents<'_> {
     /// Without the next widget to go when the dock is too short; `None` once
     /// all are gone.
     fn with_a_widget_less(self) -> Option<Self> {
@@ -217,7 +219,7 @@ impl Contents {
     }
 }
 
-impl Default for Contents {
+impl Default for Contents<'_> {
     fn default() -> Self {
         Self::EMPTY
     }
@@ -226,7 +228,7 @@ impl Default for Contents {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, fold, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
+    let Contents { no_start, fold, search, tasks, spacers, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
@@ -275,18 +277,21 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let fixed = DOCK_PAD + start_len + fold_len + search_len + tail + DOCK_PAD;
 
     // The apps come first: on a short dock the widgets make room for them.
-    if fixed + button * tasks.min(APPS_FIRST) as f32 > max_len
+    let apps = tasks.saturating_sub(spacers.len());
+    if fixed + button * apps.min(APPS_FIRST) as f32 > max_len
         && let Some(less) = contents.with_a_widget_less()
     {
         return layout_dock(thick, max_len, vertical, less, button);
     }
 
     // When the apps don't fit, keep a slot for "more".
-    let (shown, more) = if fixed + button * tasks as f32 <= max_len {
-        (tasks, false)
+    let free = max_len - fixed - button * apps as f32;
+    let (shown, more) = if free >= 0.0 {
+        (apps, false)
     } else {
-        ((((max_len - fixed - button) / button).floor().max(0.0) as usize).min(tasks), true)
+        ((((max_len - fixed - button) / button).floor().max(0.0) as usize).min(apps), true)
     };
+    let lens = task_lens(tasks, spacers, button, free.max(0.0), shown);
 
     let mut at = DOCK_PAD;
     let mut take = |size: f32| {
@@ -298,7 +303,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let fold_cell = fold.map(|_| take(fold_len));
     let open = fold.unwrap_or(1.0);
     let search = search.then(|| take(search_len * open));
-    let task_cells = (0..shown).map(|_| take(button * open)).collect();
+    let task_cells = lens.into_iter().map(|len| take(len * open)).collect();
     let more = more.then(|| take(button * open));
     let divider = take(divider_len);
     let mut parts = DockParts { start, fold: fold_cell, search, tasks: task_cells, more, divider, ..DockParts::default() };
@@ -329,6 +334,30 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     parts.desktop = desktop.then(|| take(desktop_len));
     parts.len = at + DOCK_PAD;
     parts
+}
+
+/// How long each cell among the apps is, up to the last of the `shown` apps
+/// (all of them, and the spacers after it, when every app fits). Spacers share
+/// the room that is `free`: on a short dock they shrink before an app has to go.
+fn task_lens(tasks: usize, spacers: &[(usize, f32)], button: f32, free: f32, shown: usize) -> Vec<f32> {
+    let wanted: f32 = spacers.iter().map(|(_, len)| len).sum();
+    let share = if wanted > free { free / wanted } else { 1.0 };
+    let all = shown + spacers.len() >= tasks;
+    let mut apps = 0;
+    (0..tasks)
+        .map_while(|i| {
+            if !all && apps == shown {
+                return None;
+            }
+            Some(match spacers.iter().find(|(at, _)| *at == i) {
+                Some((_, len)) => (len * share).floor(),
+                None => {
+                    apps += 1;
+                    button
+                }
+            })
+        })
+        .collect()
 }
 
 /// The same dock stretched to `span` (DIP): Start and the apps
@@ -430,11 +459,42 @@ mod tests {
     /// Just the battery and the clock.
     const ENDS: Contents = Contents { battery: true, clock: true, ..Contents::EMPTY };
 
-    fn all_status_items() -> Contents {
+    fn all_status_items() -> Contents<'static> {
         Contents {
             tray: 2, chevron: true, mic: true, lang: true, net: true, net_speed: true,
             sound: true, quick: true, battery: true, clock: true, desktop: true, ..Contents::default()
         }
+    }
+
+    #[test]
+    fn a_spacer_is_as_long_as_it_was_made_and_moves_what_follows() {
+        for vertical in [false, true] {
+            let plain = layout_dock(48.0, 900.0, vertical, Contents { tasks: 3, ..ENDS }, BUTTON_W);
+            let spaced = layout_dock(48.0, 900.0, vertical, Contents { tasks: 4, spacers: &[(1, 24.0)], ..ENDS }, BUTTON_W);
+            let along = |r: &RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
+            assert_eq!(spaced.tasks.len(), 4);
+            assert_eq!(spaced.tasks[0], plain.tasks[0]);
+            assert_eq!(along(&spaced.tasks[1]), (along(&plain.tasks[1]).0, 24.0));
+            assert_eq!(along(&spaced.tasks[2]), (along(&plain.tasks[1]).0 + 24.0, BUTTON_W));
+            assert_eq!(spaced.len, plain.len + 24.0);
+        }
+    }
+
+    #[test]
+    fn on_a_short_dock_spacers_shrink_before_apps_go() {
+        let apps = Contents { tasks: 5, ..ENDS };
+        let spaced = Contents { tasks: 7, spacers: &[(1, 40.0), (4, 80.0)], ..ENDS };
+        let need = layout_dock(48.0, 9000.0, false, apps, BUTTON_W).len;
+        let tight = layout_dock(48.0, need + 60.0, false, spaced, BUTTON_W);
+        assert!(tight.more.is_none() && tight.len <= need + 60.0);
+        assert_eq!((tight.tasks[1].w, tight.tasks[4].w), (20.0, 40.0));
+        let none = layout_dock(48.0, need, false, spaced, BUTTON_W);
+        assert!(none.more.is_none() && none.tasks.len() == 7 && none.len == need);
+        // One app too many: as many show as without spacers.
+        let short = |c| layout_dock(48.0, need - 1.0, false, c, BUTTON_W);
+        let shown = short(spaced).tasks.iter().filter(|r| r.w > 0.0).count();
+        assert_eq!(shown, short(apps).tasks.len());
+        assert!(short(spaced).more.is_some() && short(spaced).len <= need - 1.0);
     }
 
     #[test]
@@ -772,6 +832,14 @@ mod tests {
             assert_eq!((wide(&shut).start, wide(&shut).fold), (wide(&open).start, wide(&open).fold));
             assert_eq!(wide(&shut).divider, wide(&open).divider);
         }
+    }
+
+    #[test]
+    fn spacers_fold_away_and_open_with_the_apps() {
+        let at = |open| layout_dock(48.0, 1536.0, false, Contents { fold: Some(open), tasks: 4, spacers: &[(1, 48.0)], ..ENDS }, BUTTON_W);
+        let widths = |open| at(open).tasks.iter().map(|r| r.w).collect::<Vec<_>>();
+        assert_eq!((widths(0.0), widths(0.5), widths(1.0)), (vec![0.0; 4], vec![18.0, 24.0, 18.0, 18.0], vec![36.0, 48.0, 36.0, 36.0]));
+        assert_eq!(at(1.0).len - at(0.0).len, at(1.0).unfolded(false));
     }
 
     #[test]

@@ -659,6 +659,13 @@ Under the record: the apps' icons, without their names	מתחת לתקליט: ס
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	תחת "Publish a calendar", בחר לוח שנה ואת "Can view all details", ולאחר מכן Publish.
 Unknown title	כותרת לא ידועה
 Unpin from taskbar	בטל הצמדה משורת המשימות
+Add spacer	הוסף רווח
+Remove spacer	הסר רווח
+Narrow	צר
+Medium	בינוני
+Wide	רחב
+Very wide	רחב מאוד
+Spacer: drag it to move it, Ctrl and the wheel change its size	רווח: גרור כדי להזיז, Ctrl והגלגלת משנים את גודלו
 Unread badges	סימוני הודעות שלא נקראו
 Until {}	עד {}
 Untitled window	חלון ללא כותרת

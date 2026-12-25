@@ -584,6 +584,13 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Under the record: the apps' icons, without their names	レコードの下：アプリのアイコンだけ、名前なし
 Unknown title	不明なタイトル
 Unpin from taskbar	タスクバーからピン留めを外す
+Add spacer	スペースを追加
+Remove spacer	スペースを削除
+Narrow	狭い
+Medium	中
+Wide	広い
+Very wide	とても広い
+Spacer: drag it to move it, Ctrl and the wheel change its size	スペース: ドラッグで移動、Ctrl+ホイールでサイズ変更
 Unread badges	未読バッジ
 Until {}	{} まで
 Untitled window	無題のウィンドウ
