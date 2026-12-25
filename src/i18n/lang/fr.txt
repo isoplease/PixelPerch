@@ -452,6 +452,8 @@ Say Yes when Windows asks	Répondez Oui quand Windows le demande
 Screen	Écran
 Screen time	Temps d'écran
 On the second screen	Sur le deuxième écran
+Fold apps on the second screen	Replier les applis sur le deuxième écran
+A > button beside Start opens them while the pointer is on the dock	Un bouton > à côté de Démarrer les déplie tant que le pointeur est sur le dock
 Screens	Écrans
 Screenshot	Capture d'écran
 Screenshot key	Touche de capture

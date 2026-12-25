@@ -537,6 +537,7 @@ pub fn pages() -> Vec<Page> {
                     },
                 ),
                 row(k!("On the second screen"), k!("With a dock on every screen: picked items move to the second one, the rest stay where they are"), Control::SecondScreen),
+                row(k!("Fold apps on the second screen"), k!("A > button beside Start opens them while the pointer is on the dock"), toggle("taskbar", "fold", |c| c.taskbar.fold)),
                 row(k!("Unread badges"), k!("Counts an app's new notifications on its icon"), toggle("taskbar", "badges", |c| c.taskbar.badges)).apart(),
                 row(
                     k!("Start button"),
@@ -913,7 +914,7 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            ["enabled", "shape", "width", "edge", "align", "vertical_align", "autohide", "hide", "handle", "room", "under", "monitors", "apps", "tray", "badges", "start_logo", "start_color", "search_color", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
+            ["enabled", "shape", "width", "edge", "align", "vertical_align", "autohide", "hide", "handle", "room", "under", "monitors", "apps", "tray", "fold", "badges", "start_logo", "start_color", "search_color", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
         );
     }
 

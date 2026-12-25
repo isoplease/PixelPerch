@@ -4,6 +4,7 @@
 1 event
 24 or 12 hours
 7 days
+A > button beside Start opens them while the pointer is on the dock
 A note before events
 A rounded box behind each item beside the dock's clock
 A small tab above the dock's end: one click hides the dock or brings it back
@@ -185,6 +186,7 @@ Fitted to its apps, or along the whole edge like Windows' taskbar
 Floating
 Floating shape only
 Fog
+Fold apps on the second screen
 Folder
 Folder with 1 item
 Folder with 10,000 items or more

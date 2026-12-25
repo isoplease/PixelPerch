@@ -452,6 +452,8 @@ Say Yes when Windows asks	Нажмите «Да», когда Windows спрос
 Screen	Экран
 Screen time	Экранное время
 On the second screen	На втором экране
+Fold apps on the second screen	Сворачивать приложения на втором экране
+A > button beside Start opens them while the pointer is on the dock	Кнопка > рядом с «Пуском» раскрывает их, пока указатель на доке
 Screens	Экраны
 Screenshot	Снимок экрана
 Screenshot key	Клавиши снимка экрана

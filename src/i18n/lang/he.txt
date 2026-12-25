@@ -506,6 +506,8 @@ Screen	מסך
 Screen time	זמן מסך
 Screen {}	מסך {}
 On the second screen	במסך השני
+Fold apps on the second screen	קיפול היישומים במסך השני
+A > button beside Start opens them while the pointer is on the dock	לחצן > ליד 'התחל' פותח אותם כל עוד המצביע על תחנת העגינה
 Screens	מסכים
 Screenshot	צילום מסך
 Screenshot key	מקש צילום מסך

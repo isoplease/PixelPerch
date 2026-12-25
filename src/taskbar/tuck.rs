@@ -192,10 +192,10 @@ impl Host {
 
     /// The pointer is on dock `i` or still at the edge that called it, or a
     /// menu of it is open (its own, or a tray icon's).
-    fn in_use(&self, i: usize) -> bool {
+    pub(super) fn in_use(&self, i: usize) -> bool {
         let b = &self.bars[i];
         let out = b.hiding.place() == Place::Out;
-        (out && pointer_in(b.rect))
+        (out && pointer_in(b.takes_pointer()))
             || b.handle.as_ref().is_some_and(|h| pointer_in(h.rect))
             || (out && pointer_in(b.keep_open_strip()))
             || self.flyout.as_ref().is_some_and(|f| f.bar == i)

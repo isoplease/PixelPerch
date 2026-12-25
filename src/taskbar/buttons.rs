@@ -1250,7 +1250,9 @@ impl Host {
         let Some(bar) = self.bars.first() else { return LRESULT(0) };
         let Some(g) = self.tasks.group_of(hwnd) else { return LRESULT(0) };
         let part = if g < bar.shown_tasks() { BarHit::Task(g) } else { BarHit::More };
-        let Some(r) = bar.part_on_screen(part) else { return LRESULT(0) };
+        // Folded away, the apps are behind their button.
+        let seen = bar.part_on_screen(part).filter(|r| r.width() > 0 && r.height() > 0);
+        let Some(r) = seen.or_else(|| bar.part_on_screen(BarHit::Fold)) else { return LRESULT(0) };
         unsafe {
             (*info).rc = RECT { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
         }

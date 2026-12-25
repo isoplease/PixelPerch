@@ -452,6 +452,8 @@ Say Yes when Windows asks	Windows에서 물으면 예를 선택하세요
 Screen	화면
 Screen time	화면 사용 시간
 On the second screen	두 번째 화면에 표시
+Fold apps on the second screen	두 번째 화면에서 앱 접기
+A > button beside Start opens them while the pointer is on the dock	시작 옆의 > 버튼이 포인터가 독 위에 있는 동안 앱을 펼칩니다
 Screens	화면
 Screenshot	스크린샷
 Screenshot key	스크린샷 키

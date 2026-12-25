@@ -452,6 +452,8 @@ Say Yes when Windows asks	Di Sí cuando Windows pregunte
 Screen	Pantalla
 Screen time	Tiempo de pantalla
 On the second screen	En la segunda pantalla
+Fold apps on the second screen	Plegar las apps en la segunda pantalla
+A > button beside Start opens them while the pointer is on the dock	Un botón > junto a Inicio las despliega mientras el puntero está en el dock
 Screens	Pantallas
 Screenshot	Captura de pantalla
 Screenshot key	Tecla de captura

@@ -452,6 +452,8 @@ Say Yes when Windows asks	Bestätigen Sie mit „Ja“, wenn Windows fragt
 Screen	Bildschirm
 Screen time	Bildschirmzeit
 On the second screen	Auf dem zweiten Bildschirm
+Fold apps on the second screen	Apps auf dem zweiten Bildschirm einklappen
+A > button beside Start opens them while the pointer is on the dock	Eine >-Taste neben Start klappt sie aus, solange der Zeiger auf dem Dock ist
 Screens	Bildschirme
 Screenshot	Screenshot
 Screenshot key	Screenshot-Taste

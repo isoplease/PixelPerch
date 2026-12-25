@@ -25,6 +25,7 @@ pub mod gemini;
 pub mod keyed;
 pub mod devices;
 mod drag;
+mod fold;
 mod handle;
 pub mod drop;
 pub mod explorer;
@@ -132,7 +133,7 @@ const TIMER_TRAY_MENU: usize = 17;
 /// The docks come above other topmost windows once the windows have settled.
 const TIMER_RAISE: usize = 18;
 /// The wheel has rested after changing a spacer's size: saves it.
-const TIMER_SPACER: usize = 19;
+const TIMER_SPACER: usize = 21;
 /// Longer than Windows takes to bring every window back after Win+D.
 const RAISE_MS: u32 = 700;
 const LANG_MS: u32 = 300;
@@ -994,6 +995,7 @@ impl Host {
             search_color: self.cfg.search_color,
             bubbles: self.cfg.bubbles,
             start: self.cfg.start,
+            fold: self.folds(i),
             battery: self.battery,
             weather: self.weather.now(),
             devices: self.devices.now(),
@@ -1591,6 +1593,8 @@ impl Host {
             WM_TIMER if wp.0 == peekbar::TIMER_PEEK => self.on_peek_timer(i),
             WM_TIMER if wp.0 == peekbar::TIMER_AIM => self.on_aim_timer(i),
             WM_TIMER if wp.0 == TIMER_LENS => self.on_lens_timer(i),
+            WM_TIMER if wp.0 == fold::TIMER_FOLD => self.on_fold_timer(i),
+            WM_TIMER if wp.0 == fold::TIMER_FOLD_AWAY => self.on_fold_away_timer(i),
             WM_APP_NUMBER => self.on_number(wp.0, lp.0 != 0),
             WM_APP_PINS => self.on_windows_pins(),
             WM_APP_NET => self.on_net_changed(),
@@ -1755,6 +1759,7 @@ impl Host {
         }
         self.bars[i].show_hover(part, &self.theme);
         self.peek_follows(i, part);
+        self.unfold_at(i, part);
     }
 }
 
@@ -1836,7 +1841,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
         },
-        BarHit::Start | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net => {}
+        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net => {}
     }
 }
 
@@ -1925,7 +1930,7 @@ mod tests {
 
     #[test]
     fn the_dock_timers_never_share_an_id() {
-        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE, TIMER_SPACER];
+        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE, TIMER_SPACER, fold::TIMER_FOLD, fold::TIMER_FOLD_AWAY, peekbar::TIMER_PEEK, peekbar::TIMER_AIM, tuck::TIMER_EDGE, tuck::TIMER_AWAY];
         let mut seen = std::collections::HashSet::new();
         assert!(ids.iter().all(|i| seen.insert(*i)), "{ids:?}");
         // Win+Space changes it without a reliable word from Windows (#37),

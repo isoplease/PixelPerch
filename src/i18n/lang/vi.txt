@@ -454,6 +454,8 @@ Say Yes when Windows asks	Chọn Có khi Windows hỏi
 Screen	Màn hình
 Screen time	Thời gian sử dụng
 On the second screen	Trên màn hình thứ hai
+Fold apps on the second screen	Thu gọn ứng dụng trên màn hình thứ hai
+A > button beside Start opens them while the pointer is on the dock	Nút > cạnh Start mở chúng ra khi con trỏ ở trên dock
 Screens	Màn hình
 Screenshot	Ảnh chụp màn hình
 Screenshot key	Phím chụp màn hình
