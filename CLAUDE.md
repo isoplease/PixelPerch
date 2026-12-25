@@ -168,7 +168,8 @@ copies ask the newest release for `update-arm64.json`.
   tucks for them. Fullscreen still sends it away; `hide = "always"` keeps no
   room. Room and hiding over maximised windows exclude each other, so Settings
   and the dock's menu show Auto-hide by `tucking`, and switching it on there
-  switches `room` off (`needs` in `settings/model.rs`).
+  switches `room` off (`needs` in `settings/model.rs`). `under` keeps no room
+  either: Settings then shows `room` as off, and switching it on ends `under`.
 - **Win+D must leave nothing on top** (#194, #197). Windows brings each window
   back behind the one it was behind before; behind a dock that has just come to
   the front, it stays above everything for good. So a dock keeps its place when
@@ -300,6 +301,19 @@ copies ask the newest release for `update-arm64.json`.
   status line's `rate_limits` was passed over: it needs a script in the user's
   settings and runs in the terminal only. It draws with `codex.rs`.
   `cargo test live_claude -- --ignored --nocapture` asks the real one.
+- **OpenCode Go's limits and DeepSeek's balance** (`keyed.rs`, `[taskbar] opencode`,
+  `deepseek`, off at first): each service's own documented address, asked with a key
+  the user pastes in Settings (`Control::Key`). Never look for a key in other
+  programs' files. Keys are sealed in `data\keys.json`, not in the backup, and sent
+  without following redirects (`Net::new_direct`). When they are due and how long
+  an answer counts is `asked.rs`, for Claude too. OpenCode's pay-as-you-go balance
+  has no such address.
+- **Gemini limits on the dock** (`gemini.rs`, `[taskbar] gemini`, off at first):
+  Google says polling `agy -p /usage` isn't supported for personal accounts, so
+  don't. agy gives its status line the limits: ours is `pixelperch.exe
+  --agy-status`, put into `~\.gemini\antigravity-cli\settings.json` when switched
+  on (never over somebody else's) and taken out when switched off or uninstalled. It
+  can run several times a second, so `main.rs` handles it before anything else.
 - **Weather on the dock** (`weather.rs`, `[taskbar] weather`, off at first): for
   `[widgets] place`, asked by the minute tick once half an hour has passed. The
   answer is the Widgets tab's own `AppEvent::Weather`, so either one's request

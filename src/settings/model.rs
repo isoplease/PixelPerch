@@ -8,6 +8,7 @@ use crate::config::{Align, Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, S
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::PanelId;
+use crate::taskbar::keyed::Service;
 use crate::window::hotkeys::Hotkey;
 
 /// What to say about a tab besides its name.
@@ -63,6 +64,8 @@ pub enum Control {
     /// The items beside the clock as chips, each picked for the second
     /// screen's dock or not.
     SecondScreen,
+    /// The user's key for a service on the dock: pasted, or removed again.
+    Key(Service),
     /// A button that puts `[glass]` back as it comes.
     RestoreGlass,
 }
@@ -490,7 +493,7 @@ pub fn pages() -> Vec<Page> {
                 row(
                     k!("Keep room for the dock"),
                     k!("Maximised windows stop above it; fullscreen apps still get the whole screen"),
-                    toggle("taskbar", "room", |c| c.taskbar.room),
+                    toggle("taskbar", "room", |c| c.taskbar.room && !c.taskbar.under),
                 ),
                 row(k!("Windows go under the dock"), k!("With Auto-hide off: maximised windows fill the screen"), toggle("taskbar", "under", |c| c.taskbar.under)),
                 row(
@@ -612,6 +615,11 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Mouse and headset batteries"), k!("Logitech and SteelSeries devices with their own USB receiver"), toggle("taskbar", "devices", |c| c.taskbar.devices)),
                 row(k!("Codex limits on the dock"), k!("How much of its limits is used, as Codex notes it on this PC; a click opens its page"), toggle("taskbar", "codex", |c| c.taskbar.codex)),
                 row(k!("Claude limits on the dock"), k!("How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page"), toggle("taskbar", "claude", |c| c.taskbar.claude)),
+                row(k!("Gemini limits on the dock"), k!("Told by Antigravity's agy while it runs, through a status line added to its settings"), toggle("taskbar", "gemini", |c| c.taskbar.gemini)),
+                row(k!("OpenCode Go limits on the dock"), k!("How much of its limits is used, asked every five minutes with your key; a click opens its page"), toggle("taskbar", "opencode", |c| c.taskbar.opencode)),
+                row(k!("OpenCode Go key"), "", Control::Key(Service::OpenCode)),
+                row(k!("DeepSeek balance on the dock"), k!("What is left on your account, asked every five minutes with your key; a click opens its page"), toggle("taskbar", "deepseek", |c| c.taskbar.deepseek)),
+                row(k!("DeepSeek key"), "", Control::Key(Service::DeepSeek)),
                 row(k!("Weather on the dock"), k!("The town typed in the Widgets tab, asked every half hour; a click opens that tab"), toggle("taskbar", "weather", |c| c.taskbar.weather)),
                 row(k!("theHUB on the dock"), k!("While theHUB runs in its mini layout, its bar sits at the dock's end"), toggle("taskbar", "thehub", |c| c.taskbar.thehub)),
                 row(k!("HORUS on the dock"), k!("While HORUS' mini bar is locked, it sits beside the dock's clock"), toggle("taskbar", "horus", |c| c.taskbar.horus)),
@@ -791,6 +799,8 @@ pub fn needs(now: &TaskbarCfg, table: &str, key: &str, value: &str) -> Option<(&
         ("hide", "\"maximized\"") if now.autohide && now.room => Some(("room", "false")),
         // It is for a dock that stays, which this one does only for the room.
         ("under", "true") if now.autohide && now.tucking() == BarHide::Off => Some(("autohide", "false")),
+        // Windows that go under the dock leave it no room.
+        ("room", "true") if now.under => Some(("under", "false")),
         _ => None,
     }
 }
@@ -868,6 +878,23 @@ mod tests {
         // Auto-hide shows as off here, so windows go under a dock that stays.
         let under = click("", "under", "true");
         assert!(under.tucking() == BarHide::Off && !under.keeps_room());
+    }
+
+    #[test]
+    fn room_for_the_dock_and_windows_under_it_are_never_both_on() {
+        let room = pages().into_iter().flat_map(|p| p.rows).find_map(|r| match r.control {
+            Control::Toggle { table: "taskbar", key: "room", get } => Some(get),
+            _ => None,
+        });
+        let room = room.expect("its row");
+        let text = "[taskbar]\nautohide = false\nroom = true\nunder = true";
+        let c = crate::config::parse(text).unwrap();
+        assert!(!room(&c) && !c.taskbar.keeps_room());
+        // Switching it on takes the windows out from under the dock.
+        assert_eq!(needs(&c.taskbar, "taskbar", "room", "true"), Some(("under", "false")));
+        let c = crate::config::parse(&set_value(text, "taskbar", "under", "false")).unwrap();
+        assert!(room(&c) && c.taskbar.keeps_room());
+        assert_eq!(needs(&c.taskbar, "taskbar", "room", "true"), None);
     }
 
     #[test]
