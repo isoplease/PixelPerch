@@ -17,6 +17,7 @@ Activation
 Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
+Add spacer
 Add your own
 Airplane mode
 All
@@ -324,6 +325,7 @@ Make them… (one PDF for all)
 Maximised and snapped windows stop below it
 Maximised windows stop above it; fullscreen apps still get the whole screen
 Measuring…
+Medium
 Memory
 Microphone
 Microphone in use
@@ -354,6 +356,7 @@ Muted apps
 NET
 NPU
 Narrator
+Narrow
 Nature
 Nearby sharing
 Needs Office or LibreOffice (free)
@@ -520,6 +523,7 @@ Remote Desktop
 Remove
 Remove PixelPerch
 Remove PixelPerch from this PC?
+Remove spacer
 Removing. Windows may ask for your permission…
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
@@ -585,6 +589,7 @@ Sound on the dock
 Sound output
 Space
 Space between an island dock and the screen edge
+Spacer: drag it to move it, Ctrl and the wheel change its size
 Speakers
 Start
 Start at the top and add below, or centred along the side
@@ -717,6 +722,7 @@ Updates come from the Microsoft Store
 Use PixelPerch's taskbar
 VPN
 Version {}
+Very wide
 Violet
 Voice access
 Volume
@@ -752,6 +758,7 @@ While theHUB runs in its mini layout, its bar sits at the dock's end
 Wi-Fi
 Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is
+Wide
 Wider while music plays, with the title and artist beside the cover
 Widgets
 Windows

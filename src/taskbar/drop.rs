@@ -196,7 +196,7 @@ impl Host {
         let (x, y) = (x - self.bars[i].rect.left, y - self.bars[i].rect.top);
         let part = self.bars[i].hit(x, y);
         self.set_hover(i, part);
-        let Some(BarHit::Task(g)) = part else {
+        let Some(BarHit::Task(g)) = part.filter(|p| !self.is_spacer(i, *p)) else {
             self.over = DragOver::default();
             return if carried.can_pin { DROPEFFECT_LINK } else { DROPEFFECT_NONE };
         };
@@ -231,7 +231,8 @@ impl Host {
         if files.is_empty() {
             return;
         }
-        match self.bars[i].hit(x - self.bars[i].rect.left, y - self.bars[i].rect.top) {
+        let part = self.bars[i].hit(x - self.bars[i].rect.left, y - self.bars[i].rect.top);
+        match part.filter(|p| !self.is_spacer(i, *p)) {
             Some(BarHit::Task(g)) => {
                 if let Some(group) = self.bar_groups(i).get(g).cloned()
                     && !self.open_files(&group, &files)

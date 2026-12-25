@@ -18,7 +18,7 @@ use super::jumplist::{self, JumpAction};
 use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
-use super::{Host, LANG_MS, TIMER_FADE, TIMER_LANG, TIMER_TRAY_MENU, WM_MOUSEHOVER, WM_MOUSELEAVE, badges, icons, lang, point, relaunch, track_leave, winwatch};
+use super::{Host, LANG_MS, TIMER_FADE, TIMER_LANG, TIMER_SPACER, TIMER_TRAY_MENU, WM_MOUSEHOVER, WM_MOUSELEAVE, badges, icons, lang, point, relaunch, track_leave, winwatch};
 use crate::config::{BarApps, BarHide, Rgba};
 use crate::events::AppEvent;
 use crate::layout::{RectF, RectI};
@@ -48,6 +48,13 @@ const MENU_GAP: f32 = 10.0;
 /// Segoe Fluent Icons for the menus.
 const GLYPH_PIN: char = '\u{E718}';
 const GLYPH_UNPIN: char = '\u{E77A}';
+const GLYPH_SPACER: char = '\u{E710}';
+/// The lengths a spacer's menu offers (DIP); Ctrl and the wheel make it any.
+const SPACER_SIZES: [(f32, &str); 4] = [(12.0, k!("Narrow")), (pins::SPACER_NEW, k!("Medium")), (48.0, k!("Wide")), (96.0, k!("Very wide"))];
+/// How much longer a notch of the wheel makes a spacer (DIP).
+const SPACER_STEP: f32 = 4.0;
+/// Saves a spacer's new length once the wheel has come to rest.
+const SPACER_SAVE_MS: u32 = 400;
 const GLYPH_SETTINGS: char = '\u{E713}';
 const GLYPH_OPEN: char = '\u{E8A7}';
 const GLYPH_TASKBAR: char = '\u{E75B}';
@@ -63,6 +70,8 @@ const TASK_MANAGER_EXE: &str = "taskmgr.exe";
 enum TaskLine {
     Pin,
     Unpin,
+    /// Puts a spacer after a pinned app.
+    Spacer,
     CloseOne,
     CloseAll,
     /// Ends the app's programs, as Windows' taskbar can.
@@ -74,6 +83,7 @@ impl TaskLine {
         match self {
             TaskLine::Pin => k!("Pin to taskbar"),
             TaskLine::Unpin => k!("Unpin from taskbar"),
+            TaskLine::Spacer => k!("Add spacer"),
             TaskLine::CloseOne => k!("Close window"),
             TaskLine::CloseAll => k!("Close all windows"),
             TaskLine::EndTask => k!("End task"),
@@ -84,21 +94,22 @@ impl TaskLine {
         match self {
             TaskLine::Pin => GLYPH_PIN,
             TaskLine::Unpin => GLYPH_UNPIN,
+            TaskLine::Spacer => GLYPH_SPACER,
             TaskLine::CloseOne | TaskLine::CloseAll => GLYPH_CLOSE,
             TaskLine::EndTask => GLYPH_END,
         }
     }
 }
 
-/// An app's menu: pin or unpin, and close what is open; with `end_task`
+/// An app's menu: pin or unpin, a spacer after a pinned one, and close what is open; with `end_task`
 /// (Windows' own switch for it), end it too.
 fn task_lines(pinned: bool, windows: usize, end_task: bool) -> Vec<TaskLine> {
-    let pin = if pinned { TaskLine::Unpin } else { TaskLine::Pin };
-    let mut v = match windows {
-        0 => vec![pin],
-        1 => vec![pin, TaskLine::CloseOne],
-        _ => vec![pin, TaskLine::CloseAll],
-    };
+    let mut v = if pinned { vec![TaskLine::Unpin, TaskLine::Spacer] } else { vec![TaskLine::Pin] };
+    match windows {
+        0 => {}
+        1 => v.push(TaskLine::CloseOne),
+        _ => v.push(TaskLine::CloseAll),
+    }
     if windows > 0 && end_task {
         v.push(TaskLine::EndTask);
     }
@@ -118,6 +129,8 @@ enum DockLine {
     Pause(bool),
     /// Turn the dock's auto-hide on or off.
     Autohide(bool),
+    /// Puts a spacer after the pinned apps.
+    Spacer,
     WindowsTaskbar,
     Restart,
     Quit,
@@ -131,6 +144,7 @@ impl DockLine {
             DockLine::Settings => k!("Settings"),
             DockLine::Pause(paused) => if paused { k!("Show notch") } else { k!("Pause notch") },
             DockLine::Autohide(on) => if on { k!("Turn auto-hide on") } else { k!("Turn auto-hide off") },
+            DockLine::Spacer => k!("Add spacer"),
             DockLine::WindowsTaskbar => k!("Show Windows' taskbar"),
             DockLine::Restart => k!("Restart"),
             DockLine::Quit => k!("Quit"),
@@ -144,6 +158,7 @@ impl DockLine {
             DockLine::Settings => Some(GLYPH_SETTINGS),
             DockLine::Pause(paused) => Some(if paused { GLYPH_PLAY } else { GLYPH_PAUSE }),
             DockLine::Autohide(on) => Some(if on { GLYPH_UNPIN } else { GLYPH_PIN }),
+            DockLine::Spacer => Some(GLYPH_SPACER),
             DockLine::WindowsTaskbar => Some(GLYPH_TASKBAR),
             DockLine::Restart => Some(GLYPH_REFRESH),
             DockLine::Quit => Some(GLYPH_CLOSE),
@@ -157,6 +172,7 @@ impl DockLine {
             DockLine::Settings => MenuCmd::Run(TrayCommand::OpenSettings),
             DockLine::Pause(_) => MenuCmd::Run(TrayCommand::TogglePause),
             DockLine::Autohide(on) => MenuCmd::SetAutohide(on),
+            DockLine::Spacer => MenuCmd::AddSpacer(None),
             DockLine::WindowsTaskbar => MenuCmd::Run(TrayCommand::ShowWindowsTaskbar),
             DockLine::Restart => MenuCmd::Run(TrayCommand::Restart),
             DockLine::Quit => MenuCmd::Run(TrayCommand::Quit),
@@ -165,7 +181,7 @@ impl DockLine {
 }
 
 /// The dock menu's lines, top to bottom: a ready update first, Task Manager,
-/// then Settings and Pause, auto-hide, Windows' taskbar back while ours replaces
+/// then Settings and Pause, auto-hide, a new spacer, Windows' taskbar back while ours replaces
 /// it, and Restart and Quit last.
 fn dock_lines(paused: bool, hides: bool, windows_taskbar: bool, update: bool) -> Vec<DockLine> {
     let mut v = Vec::new();
@@ -176,6 +192,7 @@ fn dock_lines(paused: bool, hides: bool, windows_taskbar: bool, update: bool) ->
     v.push(DockLine::Settings);
     v.push(DockLine::Pause(paused));
     v.push(DockLine::Autohide(!hides));
+    v.push(DockLine::Spacer);
     if windows_taskbar {
         v.push(DockLine::WindowsTaskbar);
     }
@@ -272,6 +289,11 @@ fn window_launch(w: &TaskWindow) -> Option<String> {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum MenuCmd {
     TogglePin(String),
+    /// After the pin in this slot, or after them all.
+    AddSpacer(Option<usize>),
+    /// The spacer in this slot of the pins, and its new length; `None` takes
+    /// it away.
+    Spacer(usize, Option<f32>),
     CloseAll(String),
     EndTask(String),
     Launch(String),
@@ -307,6 +329,13 @@ impl MenuItem {
     fn separator() -> Self {
         Self { kind: MenuRowKind::Separator, label: String::new(), glyph: None, icon: None, bold: false, cmd: None }
     }
+}
+
+/// A spacer's length after the wheel turned by `delta`; a touchpad's small
+/// steps count too.
+fn spacer_after_wheel(len: f32, delta: i16) -> f32 {
+    let by = f32::from(delta) / 120.0 * SPACER_STEP;
+    len + by.abs().max(1.0).copysign(by)
 }
 
 fn section_title(raw: &str) -> String {
@@ -384,11 +413,16 @@ impl Host {
         let groups = self.bar_groups(i);
         let mut out = Vec::with_capacity(groups.len());
         for g in &groups {
+            if let Some(len) = self.spacer_of(g) {
+                out.push(TaskCell { spacer: Some(len), ..TaskCell::default() });
+                continue;
+            }
             let sources = self.icon_sources(g);
             let icon = self.icons.get(&self.dev, &g.key, &sources, px);
             let large = if self.cfg.zoom { self.icons.get_zoom(&self.dev, &g.key, &sources, px, large_px) } else { None };
             let unread = if self.cfg.badges { self.badges.count(&self.app_ids(g)) } else { 0 };
             out.push(TaskCell {
+                spacer: None,
                 icon,
                 large,
                 badge: badges::label(unread),
@@ -437,7 +471,7 @@ impl Host {
     /// Win and a digit: app `n`, on the main dock.
     pub(super) fn on_number(&mut self, n: usize, new_window: bool) {
         let Some(i) = self.main_bar() else { return };
-        let Some(g) = self.bar_groups(i).get(n).cloned() else { return };
+        let Some(g) = self.bar_groups(i).into_iter().filter(|g| self.spacer_of(g).is_none()).nth(n) else { return };
         self.close_peek();
         match tasks::number_action(&g, self.tasks.active()) {
             _ if new_window => self.launch_group(&g),
@@ -450,6 +484,34 @@ impl Host {
     fn pin_entry(&self, g: &Group) -> Option<String> {
         let slot = g.pin?;
         self.cfg.pinned.as_ref()?.get(slot).cloned()
+    }
+
+    /// The length of the spacer `g` is; `None` for an app.
+    pub(super) fn spacer_of(&self, g: &Group) -> Option<f32> {
+        pins::spacer_len(self.cfg.pinned.as_ref()?.get(g.pin?)?)
+    }
+
+    pub(super) fn is_spacer(&self, i: usize, part: BarHit) -> bool {
+        matches!(part, BarHit::Task(g) if self.bar_groups(i).get(g).is_some_and(|g| self.spacer_of(g).is_some()))
+    }
+
+    /// Ctrl and the wheel over spacer `g` of dock `i` make it longer or shorter.
+    pub(super) fn resize_spacer(&mut self, i: usize, g: usize, delta: i16) {
+        let Some(group) = self.bar_groups(i).get(g).cloned() else { return };
+        let (Some(slot), Some(len)) = (group.pin, self.spacer_of(&group)) else { return };
+        let Some(entry) = self.cfg.pinned.as_mut().and_then(|l| l.get_mut(slot)) else { return };
+        *entry = pins::spacer(spacer_after_wheel(len, delta));
+        self.tip.hide();
+        self.redraw_all();
+        unsafe {
+            SetTimer(Some(self.bars[i].hwnd), TIMER_SPACER, SPACER_SAVE_MS, None);
+        }
+    }
+
+    pub(super) fn save_spacers(&self) {
+        if let Some(list) = &self.cfg.pinned {
+            self.save("pinned", &toml_array(list));
+        }
     }
 
     pub(super) fn first_window(&self, g: &Group) -> Option<&TaskWindow> {
@@ -567,6 +629,9 @@ impl Host {
     /// Opens the app (a new window when it's running), or opens Settings
     /// when the button belongs to PixelPerch itself (#223).
     pub(super) fn launch_group(&self, g: &Group) {
+        if self.spacer_of(g).is_some() {
+            return;
+        }
         let (own_exe, own_aumid) = own_identity();
         let pin_keys = self.pin_entry(g).map(|e| pins::keys_for(&e));
         if is_own_group(pin_keys.as_ref(), self.first_window(g), own_exe, own_aumid.as_deref()) {
@@ -589,11 +654,24 @@ impl Host {
         }
     }
 
+    /// Right click on a spacer: its size, and taking it away.
+    fn spacer_menu(&mut self, i: usize, g: usize, key: String, slot: usize, len: f32) {
+        let mut items = vec![MenuItem::header(tr("Size").to_string())];
+        items.extend(SPACER_SIZES.map(|(size, name)| MenuItem::item(tr(name).to_string(), None, None, size == len, MenuCmd::Spacer(slot, Some(size)))));
+        items.push(MenuItem::separator());
+        items.push(MenuItem::item(tr("Remove spacer").to_string(), Some(GLYPH_CLOSE), None, false, MenuCmd::Spacer(slot, None)));
+        let anchor = self.bars[i].part_on_screen(BarHit::Task(g));
+        self.toggle_menu(i, MenuOf::Task(key), items, anchor, flyout::MENU_W);
+    }
+
     /// Right click on app `g`: Jump List (if any), launch new window, pin or
     /// unpin, and close its windows.
     pub(super) fn task_menu(&mut self, i: usize, g: usize) {
         let Some(group) = self.bar_groups(i).get(g).cloned() else { return };
         let key = group.key.clone();
+        if let (Some(slot), Some(len)) = (group.pin, self.spacer_of(&group)) {
+            return self.spacer_menu(i, g, key, slot, len);
+        }
         let jl = jumplist::load_for_group(self.first_window(&group), self.pin_entry(&group).as_deref());
         // The icons have their own time: a slow list doesn't take it.
         let deadline = std::time::Instant::now() + jumplist::LOAD_BUDGET;
@@ -651,6 +729,7 @@ impl Host {
         for l in base_lines {
             let cmd = match l {
                 TaskLine::Pin | TaskLine::Unpin => MenuCmd::TogglePin(key.clone()),
+                TaskLine::Spacer => MenuCmd::AddSpacer(group.pin),
                 TaskLine::CloseOne | TaskLine::CloseAll => MenuCmd::CloseAll(key.clone()),
                 TaskLine::EndTask => MenuCmd::EndTask(key.clone()),
             };
@@ -665,7 +744,7 @@ impl Host {
     /// click on it.
     pub(super) fn more_menu(&mut self, i: usize) {
         let shown = self.bars[i].shown_tasks();
-        let hidden: Vec<Group> = self.bar_groups(i).into_iter().skip(shown).collect();
+        let hidden: Vec<Group> = self.bar_groups(i).into_iter().skip(shown).filter(|g| self.spacer_of(g).is_none()).collect();
         if hidden.is_empty() {
             return;
         }
@@ -801,6 +880,22 @@ impl Host {
                     self.toggle_pin(&groups[g]);
                 }
             }
+            MenuCmd::AddSpacer(after) => {
+                let list = self.cfg.pinned.clone().unwrap_or_default();
+                self.set_pinned(pins::with_spacer(&list, after.map(|slot| slot + 1)));
+            }
+            MenuCmd::Spacer(slot, len) => {
+                let mut list = self.cfg.pinned.clone().unwrap_or_default();
+                // The pins may have changed while the menu was up.
+                if !list.get(slot).is_some_and(|e| pins::spacer_len(e).is_some()) {
+                    return;
+                }
+                match len {
+                    Some(len) => list[slot] = pins::spacer(len),
+                    None => drop(list.remove(slot)),
+                }
+                self.set_pinned(list);
+            }
             MenuCmd::CloseAll(key) => {
                 if let Some(g) = find(&key) {
                     groups[g].windows.iter().for_each(|w| winwatch::close(*w));
@@ -897,6 +992,9 @@ impl Host {
         }
         self.cfg.pinned = Some(list);
         self.load_pins();
+        if self.has_placed_pins() {
+            self.icons.clear();
+        }
         self.redraw_all();
     }
 
@@ -970,6 +1068,9 @@ impl Host {
     /// The tip of app button `g`: its window's title, or how many it has.
     pub(super) fn task_tip(&self, i: usize, g: usize) -> String {
         let Some(group) = self.bar_groups(i).get(g).cloned() else { return String::new() };
+        if self.spacer_of(&group).is_some() {
+            return tr("Spacer: drag it to move it, Ctrl and the wheel change its size").into();
+        }
         let name = self.group_name(&group);
         match group.windows.as_slice() {
             [] => name,
@@ -1220,6 +1321,13 @@ mod tests {
     }
 
     #[test]
+    fn the_wheel_makes_a_spacer_longer_and_shorter() {
+        assert_eq!((spacer_after_wheel(24.0, 120), spacer_after_wheel(24.0, -240)), (28.0, 16.0));
+        // A touchpad's small steps.
+        assert_eq!((spacer_after_wheel(24.0, 3), spacer_after_wheel(24.0, -3)), (25.0, 23.0));
+    }
+
+    #[test]
     fn a_custom_window_icon_comes_after_the_pin_and_before_the_program() {
         // As Windows' taskbar: a pinned app keeps its pin's icon (#63).
         let own = r"E:\app\pixelperch.exe";
@@ -1240,7 +1348,7 @@ mod tests {
     #[test]
     fn an_apps_menu_offers_pinning_and_closing_what_is_open() {
         assert_eq!(task_lines(false, 0, false), [TaskLine::Pin]);
-        assert_eq!(task_lines(true, 1, false), [TaskLine::Unpin, TaskLine::CloseOne]);
+        assert_eq!(task_lines(true, 1, false), [TaskLine::Unpin, TaskLine::Spacer, TaskLine::CloseOne]);
         assert_eq!(task_lines(false, 3, false), [TaskLine::Pin, TaskLine::CloseAll]);
         assert_eq!((TaskLine::Unpin.label(), TaskLine::CloseAll.label()), ("Unpin from taskbar", "Close all windows"));
     }
@@ -1248,7 +1356,7 @@ mod tests {
     #[test]
     fn end_task_is_offered_only_when_windows_offers_it_and_something_runs() {
         assert_eq!(task_lines(false, 1, true), [TaskLine::Pin, TaskLine::CloseOne, TaskLine::EndTask]);
-        assert_eq!(task_lines(true, 0, true), [TaskLine::Unpin], "nothing running to end");
+        assert_eq!(task_lines(true, 0, true), [TaskLine::Unpin, TaskLine::Spacer], "nothing running to end");
         assert_eq!(TaskLine::EndTask.label(), "End task");
     }
 
@@ -1272,6 +1380,7 @@ mod tests {
                 DockLine::Settings,
                 DockLine::Pause(false),
                 DockLine::Autohide(false),
+                DockLine::Spacer,
                 DockLine::WindowsTaskbar,
                 DockLine::Restart,
                 DockLine::Quit

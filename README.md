@@ -290,6 +290,10 @@ is on the main one again.
 Right-click PixelPerch's tray icon to switch between the Windows taskbar
 and PixelPerch's dock.
 
+**Spacers** keep apps apart: right-click a pinned app, or the dock, and choose
+**Add spacer**. Drag it like an app. Its own right-click menu has four sizes and
+takes it away; Ctrl and the wheel over it make it any size.
+
 Drag apps, tray icons, and the network, sound, battery or clock buttons to
 reorder them; the new order is kept. Drop a file on an app to open it there.
 Right-click the Start button for Windows' quick links menu (as Win+X), and an
