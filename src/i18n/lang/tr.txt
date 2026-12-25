@@ -614,6 +614,13 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Under the record: the apps' icons, without their names	Plağın altında: uygulamaların simgeleri, adları olmadan
 Unknown title	Bilinmeyen başlık
 Unpin from taskbar	Görev çubuğundan sabitlemeyi kaldır
+Add spacer	Boşluk ekle
+Remove spacer	Boşluğu kaldır
+Narrow	Dar
+Medium	Orta
+Wide	Geniş
+Very wide	Çok geniş
+Spacer: drag it to move it, Ctrl and the wheel change its size	Boşluk: taşımak için sürükle, boyutu için Ctrl ile tekerleği çevir
 Unread badges	Okunmamış rozetleri
 Until {}	{} saatine kadar
 Untitled window	Adsız pencere

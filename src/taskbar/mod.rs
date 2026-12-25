@@ -71,7 +71,7 @@ use std::collections::{HashMap, VecDeque};
 
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Power::{HPOWERNOTIFY, RegisterPowerSettingNotification, UnregisterPowerSettingNotification};
-use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_LBUTTON};
+use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_CONTROL, MK_LBUTTON};
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_HOVER, TME_LEAVE, TRACKMOUSEEVENT, TRACKMOUSEEVENT_FLAGS, TrackMouseEvent, VK_LWIN};
 
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -131,6 +131,8 @@ const TIMER_NET_LIVE: usize = 16;
 const TIMER_TRAY_MENU: usize = 17;
 /// The docks come above other topmost windows once the windows have settled.
 const TIMER_RAISE: usize = 18;
+/// The wheel has rested after changing a spacer's size: saves it.
+const TIMER_SPACER: usize = 19;
 /// Longer than Windows takes to bring every window back after Win+D.
 const RAISE_MS: u32 = 700;
 const LANG_MS: u32 = 300;
@@ -1622,6 +1624,12 @@ impl Host {
                 }
                 self.refresh_lang();
             }
+            WM_TIMER if wp.0 == TIMER_SPACER => {
+                unsafe {
+                    let _ = KillTimer(Some(hwnd), TIMER_SPACER);
+                }
+                self.save_spacers();
+            }
             WM_TIMER if wp.0 == TIMER_SPACE => {
                 unsafe {
                     let _ = KillTimer(Some(hwnd), TIMER_SPACE);
@@ -1692,6 +1700,11 @@ impl Host {
                     && let Some(group) = self.bar_groups(i).get(g).cloned()
                 {
                     self.launch_group(&group);
+                }
+            }
+            WM_MOUSEWHEEL if wp.0 & MK_CONTROL.0 as usize != 0 && self.hover.is_some_and(|(_, p)| self.is_spacer(i, p)) => {
+                if let Some((_, BarHit::Task(g))) = self.hover {
+                    self.resize_spacer(i, g, (wp.0 >> 16) as u16 as i16);
                 }
             }
             // Over the speaker the wheel always turns the volume, as on Windows' bar.
@@ -1912,7 +1925,7 @@ mod tests {
 
     #[test]
     fn the_dock_timers_never_share_an_id() {
-        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE];
+        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE, TIMER_SPACER];
         let mut seen = std::collections::HashSet::new();
         assert!(ids.iter().all(|i| seen.insert(*i)), "{ids:?}");
         // Win+Space changes it without a reliable word from Windows (#37),

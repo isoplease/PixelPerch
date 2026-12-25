@@ -582,6 +582,13 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Under the record: the apps' icons, without their names	Bajo el disco: los iconos de las apps, sin sus nombres
 Unknown title	Título desconocido
 Unpin from taskbar	Desanclar de la barra de tareas
+Add spacer	Añadir espacio
+Remove spacer	Quitar espacio
+Narrow	Estrecho
+Medium	Mediano
+Wide	Ancho
+Very wide	Muy ancho
+Spacer: drag it to move it, Ctrl and the wheel change its size	Espacio: arrástralo para moverlo; Ctrl y la rueda cambian su tamaño
 Unread badges	Distintivos de no leídos
 Until {}	Hasta {}
 Untitled window	Ventana sin título

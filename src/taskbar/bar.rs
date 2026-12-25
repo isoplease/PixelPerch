@@ -277,6 +277,11 @@ pub struct BarScene {
 }
 
 impl BarScene {
+    /// The spacers among the apps: their index and length (DIP).
+    fn spacers(&self) -> Vec<(usize, f32)> {
+        self.tasks.iter().enumerate().filter_map(|(i, t)| Some((i, t.spacer?))).collect()
+    }
+
     /// Keeps the items this dock `shows`, and the Show desktop strip with
     /// `desktop`. The rest goes before layout, so it leaves neither empty
     /// slots nor invisible click targets.
@@ -312,8 +317,11 @@ impl BarScene {
     }
 }
 
-/// One app's button.
+/// One app's button, or a spacer between them.
+#[derive(Default)]
 pub struct TaskCell {
+    /// A spacer, this long (DIP): nothing of the rest shows.
+    pub spacer: Option<f32>,
     pub icon: Option<ID2D1Bitmap1>,
     /// A larger one, for when it grows under the pointer.
     pub large: Option<ID2D1Bitmap1>,
@@ -821,9 +829,11 @@ impl Bar {
         let s = self.monitor.scale;
         let vertical = self.side.is_vertical();
         let span = if vertical { self.area.height() } else { self.area.width() } as f32 / s - 2.0 * self.shoulder();
+        let spacers = scene.spacers();
         let contents = Contents {
             no_start: !scene.start,
             tasks: scene.tasks.len(),
+            spacers: &spacers,
             tray: scene.tray.len(),
             chevron: scene.chevron.is_some(),
             search: scene.search,
@@ -911,6 +921,7 @@ impl Bar {
         let vertical = self.side.is_vertical();
         // It glides straight to the size its icon is growing to.
         let full = self.lens.on.then(|| self.thick + rest_swell() + BUMP);
+        let spacer = |hit: &BarHit| matches!(hit, BarHit::Task(i) if self.scene.as_ref().and_then(|s| s.tasks.get(*i)).is_some_and(|t| t.spacer.is_some()));
         let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
             let cell = match full {
                 Some(t) if vertical => RectF { x: 0.0, w: t, ..*r },
@@ -920,6 +931,8 @@ impl Bar {
             let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_));
             let grows = app && full.is_some();
             let r = match hit {
+                // Its whole length shows, or it couldn't be found.
+                h if spacer(h) => wide_highlight(cell, self.side, self.thick - 2.0 * HIGHLIGHT_EDGE),
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
                 | BarHit::Battery | BarHit::Weather | BarHit::Devices | BarHit::Codex | BarHit::Claude
                 | BarHit::Gemini | BarHit::OpenCode | BarHit::DeepSeek | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
@@ -1165,7 +1178,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     if let Some(cell) = parts.search {
         p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * look.zoom(cell), scene.search_color.unwrap_or(theme.text));
     }
-    for (cell, t) in parts.tasks.iter().zip(&scene.tasks) {
+    for (cell, t) in parts.tasks.iter().zip(&scene.tasks).filter(|(_, t)| t.spacer.is_none()) {
         task(p, *cell, t, scene.accent, look);
     }
     if let Some(more) = parts.more {
@@ -1658,7 +1671,7 @@ mod tests {
             gemini: Some(super::super::gemini::sample()), opencode: Some(super::super::keyed::sample_limits()), deepseek: Some(super::super::keyed::sample_balance()), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true, horus: 0.0, hub: 0.0,
-            tasks: vec![TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None }],
+            tasks: vec![TaskCell { running: true, ..TaskCell::default() }],
         };
         let main = make().only(|_| true, true);
         let second = make().only(|s| s == StatusItem::Clock, false);
@@ -1843,10 +1856,11 @@ mod tests {
             badge: badge.map(Into::into),
             running,
             active,
-            flashing: false,
+            ..TaskCell::default()
         };
+        let spacers: &[(usize, f32)] = if name.contains("spacers") { &[(2, 24.0), (6, 48.0)] } else { &[] };
         let contents = Contents {
-            search: true, tasks: 8, chevron: true, mic: true, lang: true, net: true,
+            search: true, tasks: 8 + spacers.len(), spacers, chevron: true, mic: true, lang: true, net: true,
             net_speed: true, battery: true, weather: name.contains("weather"), codex: name.contains("codex"), claude: name.contains("claude"),
             gemini: name.contains("gemini"), opencode: name.contains("opencode"), deepseek: name.contains("deepseek"), devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
@@ -1855,7 +1869,7 @@ mod tests {
         let thick = THICK + lens.swell();
         let parts = layout_dock(thick, 1200.0, false, contents, BUTTON_W).moved(0.0, h - thick);
         shot::clear(name, w as u32, h as u32, |p| {
-            let tasks = vec![
+            let mut tasks = vec![
                 app(p, '\u{E8B7}', Rgba(0xEA, 0xB3, 0x08, 0xFF), (true, false), None),
                 app(p, '\u{E774}', Rgba(0x3B, 0x82, 0xF6, 0xFF), (true, true), None),
                 app(p, '\u{E715}', Rgba(0x0E, 0xA5, 0xA5, 0xFF), (true, false), Some("3")),
@@ -1865,6 +1879,7 @@ mod tests {
                 app(p, '\u{E756}', Rgba(0x22, 0x2A, 0x3A, 0xFF), (true, false), None),
                 app(p, '\u{E7FC}', Rgba(0x22, 0xC5, 0x5E, 0xFF), (false, false), None),
             ];
+            spacers.iter().for_each(|(at, len)| tasks.insert(*at, TaskCell { spacer: Some(*len), ..TaskCell::default() }));
             let theme = Theme::default();
             let scene = BarScene {
                 clock: Some(super::super::clock::clock_text()),
@@ -1907,6 +1922,12 @@ mod tests {
     #[ignore = "a picture for the README"]
     fn picture_dock() {
         picture("dock", THICK, |_| Lens::default());
+    }
+
+    #[test]
+    #[ignore = "a picture to check the spacers with"]
+    fn picture_dock_spacers() {
+        picture("dock-spacers", THICK, |_| Lens::default());
     }
 
     #[test]
