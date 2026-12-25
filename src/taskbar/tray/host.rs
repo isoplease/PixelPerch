@@ -282,8 +282,8 @@ fn ask_silent(shared: &Shared, hwnd: HWND) {
     }
 }
 
-/// Drops the icons of windows that are gone. The dock looks when an app's
-/// window closes, but a program with nothing but a tray icon has none there.
+/// Drops the icons of windows that are gone. The dock itself looks only when
+/// "^" is opened or a task ended from it.
 fn sweep(shared: &Shared) {
     if lock(&shared.store).remove_dead(is_window) {
         shared.tx.send(AppEvent::TrayChanged);
