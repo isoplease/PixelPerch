@@ -68,6 +68,15 @@ impl<I: Clone> TrayStore<I> {
         }
     }
 
+    /// `apply`, but a new icon first clears away those whose window isn't
+    /// `alive`: an app that starts again leaves its old icon behind, and one
+    /// with a GUID couldn't be added at all while that is there.
+    pub fn apply_among_living(&mut self, m: &TrayMsg, icon: Option<I>, exe: &str, alive: impl Fn(u32) -> bool) -> (bool, bool) {
+        let swept = m.op == NIM_ADD && self.remove_dead(alive);
+        let (accepted, changed) = self.apply(m, icon, exe);
+        (accepted, changed || swept)
+    }
+
     pub fn icons(&self) -> &[TrayIcon<I>] {
         &self.icons
     }
@@ -277,6 +286,31 @@ mod tests {
         assert_eq!(s.apply(&parse_tray(&nid(3, 956, 0, 1, 1, 0, 0, "", 0, 0, 0, None)).unwrap(), None, "x.exe"), (true, false));
         assert!(s.remove_window(1));
         assert!(!s.remove_window(1));
+        assert_eq!(s.icons().len(), 1);
+    }
+
+    #[test]
+    fn an_app_that_starts_again_and_again_keeps_one_icon() {
+        for guid in [None, Some(7)] {
+            let mut s: TrayStore<u8> = TrayStore::default();
+            for window in 1..=10 {
+                let add = parse_tray(&nid(0, 956, 4, window, 1, 0, 0, "wallpaper", 0, 0, 0, guid)).unwrap();
+                assert_eq!(s.apply_among_living(&add, None, "x.exe", |h| h == window), (true, true));
+                assert_eq!(s.icons().iter().map(|t| t.hwnd).collect::<Vec<_>>(), [window]);
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_new_icon_clears_away_the_dead_ones() {
+        let mut s: TrayStore<u8> = TrayStore::default();
+        let msg = |op, window| parse_tray(&nid(op, 956, 4, window, 1, 0, 0, "a", 0, 0, 0, None)).unwrap();
+        s.apply(&msg(0, 1), None, "x.exe");
+        s.apply(&msg(0, 2), None, "y.exe");
+        s.apply_among_living(&msg(1, 2), None, "", |h| h == 2);
+        assert_eq!(s.icons().len(), 2);
+        // Refused, as it is there already, but the dock has to look again.
+        assert_eq!(s.apply_among_living(&msg(0, 2), None, "y.exe", |h| h == 2), (false, true));
         assert_eq!(s.icons().len(), 1);
     }
 

@@ -231,6 +231,9 @@ copies ask the newest release for `update-arm64.json`.
   `store.rs`, #162, #170). An adopted icon doesn't say where its clicks go, so
   until its app has
   answered `ask_silent` it is "silent": a click opens its program instead.
+  An app that ends or starts again without removing its icon leaves a dead one:
+  `apply_among_living` clears those away when an icon is added, `sweep` every
+  five seconds.
 - **Space previews** (`preview/handler.rs`): pictures and text are drawn by
   us; any other file goes to the preview handler Windows has for its kind
   (the one Explorer's Alt+P pane uses), nothing named. Out of process only

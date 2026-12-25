@@ -160,6 +160,7 @@ impl TrayHost {
                 if shared.stopping.load(Ordering::SeqCst) {
                     return;
                 }
+                sweep(&shared);
                 follow_explorer(&shared, HWND(hwnd as *mut _), &mut finder, whose_turn(look));
             }
         });
@@ -212,7 +213,7 @@ impl TrayHost {
     /// Drops the icons of apps that ended without saying so (Windows'
     /// own taskbar waits for the pointer to find them); whether any went.
     pub fn remove_dead(&self) -> bool {
-        lock(&self.shared.store).remove_dead(|h| unsafe { IsWindow(Some(HWND(wide_handle(h) as *mut _))) }.as_bool())
+        lock(&self.shared.store).remove_dead(is_window)
     }
 }
 
@@ -279,6 +280,19 @@ fn ask_silent(shared: &Shared, hwnd: HWND) {
         come_first(hwnd);
         held::ask_again(&owners);
     }
+}
+
+/// Drops the icons of windows that are gone. The dock itself looks only when
+/// "^" is opened or a task ended from it.
+fn sweep(shared: &Shared) {
+    if lock(&shared.store).remove_dead(is_window) {
+        shared.tx.send(AppEvent::TrayChanged);
+    }
+}
+
+/// Whether the window of an icon is still there.
+fn is_window(h: u32) -> bool {
+    unsafe { IsWindow(Some(HWND(wide_handle(h) as *mut _))) }.as_bool()
 }
 
 /// Drops the taken icons Explorer let go of and takes any new ones.
@@ -449,7 +463,7 @@ fn on_icon(m: &TrayMsg, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let icon = if m.flags & NIF_ICON != 0 && m.icon != 0 { copy_icon(m.icon) } else { None };
     let m = &with_usable_picture(m, icon.is_some());
     let exe = if m.op == NIM_ADD { exe_of(m.hwnd) } else { String::new() };
-    let Some((mut accepted, mut changed)) = SHARED.with_borrow(|s| s.as_ref().map(|s| lock(&s.store).apply(m, icon.clone(), &exe))) else {
+    let Some((mut accepted, mut changed)) = SHARED.with_borrow(|s| s.as_ref().map(|s| lock(&s.store).apply_among_living(m, icon.clone(), &exe, is_window))) else {
         return forward(WM_COPYDATA, wp, lp);
     };
     let answer = forward(WM_COPYDATA, wp, lp);
