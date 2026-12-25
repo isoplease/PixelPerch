@@ -61,6 +61,9 @@ pub enum Control {
     Player,
     /// The languages as chips (`general.language`).
     Language,
+    /// The items beside the clock as chips, each picked for the second
+    /// screen's dock or not.
+    SecondScreen,
     /// The user's key for a service on the dock: pasted, or removed again.
     Key(Service),
     /// A button that puts `[glass]` back as it comes.
@@ -103,6 +106,7 @@ impl Control {
                 | Control::AiAssistants
                 | Control::AiAdd
                 | Control::Player
+                | Control::SecondScreen
         )
     }
 }
@@ -532,6 +536,7 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ),
+                row(k!("On the second screen"), k!("With a dock on every screen: picked items move to the second one, the rest stay where they are"), Control::SecondScreen),
                 row(k!("Unread badges"), k!("Counts an app's new notifications on its icon"), toggle("taskbar", "badges", |c| c.taskbar.badges)).apart(),
                 row(
                     k!("Start button"),
