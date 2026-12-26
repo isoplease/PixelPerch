@@ -288,9 +288,9 @@ while the rest stays on the main one. When that screen is unplugged, all of it
 is on the main one again.
 
 **Fold apps on the second screen** (off at first) makes room there: search and
-the app icons go behind a **>** button right after Start. Put the pointer on it
-and they open like an accordion; they close again once the pointer has left the
-dock.
+the pinned apps that aren't open go behind a **>** button right after Start,
+while open apps stay beside it. Put the pointer on it and the rest opens like an
+accordion; it closes again once the pointer has left the dock.
 
 Right-click PixelPerch's tray icon to switch between the Windows taskbar
 and PixelPerch's dock.

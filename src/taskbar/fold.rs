@@ -1,6 +1,7 @@
 //! The ">" button after Start on the second screen's dock (`[taskbar] fold`):
-//! Search and the apps are folded away behind it, open like an accordion with
-//! the pointer on it, and close once the pointer has left the dock.
+//! Search and the pinned apps that aren't open are folded away behind it, open
+//! like an accordion with the pointer on it, and close once the pointer has
+//! left the dock. Open apps always show.
 
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
@@ -58,10 +59,14 @@ impl Fold {
     }
 }
 
-/// Whether the pointer on `part` opens the apps: on their button, or on one of
-/// them while they close.
-fn opens(part: Option<BarHit>) -> bool {
-    matches!(part, Some(BarHit::Fold | BarHit::Search | BarHit::Task(_) | BarHit::More))
+/// Whether the pointer on `part` opens the apps: on their button, or among them
+/// while they are `closing`. An open app beside the button doesn't open them.
+fn opens(part: Option<BarHit>, closing: bool) -> bool {
+    match part {
+        Some(BarHit::Fold) => true,
+        Some(BarHit::Search | BarHit::Task(_) | BarHit::More) => closing,
+        _ => false,
+    }
 }
 
 impl Host {
@@ -72,7 +77,8 @@ impl Host {
 
     /// The pointer is on `part` of dock `i`.
     pub(super) fn unfold_at(&mut self, i: usize, part: Option<BarHit>) {
-        if !opens(part) || !self.folds(i) || self.bars[i].hiding.place() != Place::Out || self.bars[i].fold.open {
+        let fold = self.bars[i].fold;
+        if fold.open || !opens(part, fold.at > 0.0) || !self.folds(i) || self.bars[i].hiding.place() != Place::Out {
             return;
         }
         let b = &mut self.bars[i];
@@ -142,8 +148,9 @@ mod tests {
     }
 
     #[test]
-    fn their_button_and_the_apps_themselves_open_them() {
-        assert!(opens(Some(BarHit::Fold)) && opens(Some(BarHit::Task(2))) && opens(Some(BarHit::More)));
-        assert!(!opens(Some(BarHit::Start)) && !opens(Some(BarHit::Clock)) && !opens(None));
+    fn their_button_opens_them_and_an_app_only_while_they_close() {
+        assert!(opens(Some(BarHit::Fold), false) && opens(Some(BarHit::Task(2)), true) && opens(Some(BarHit::More), true));
+        assert!(!opens(Some(BarHit::Task(2)), false) && !opens(Some(BarHit::More), false));
+        assert!(!opens(Some(BarHit::Start), true) && !opens(Some(BarHit::Clock), true) && !opens(None, true));
     }
 }

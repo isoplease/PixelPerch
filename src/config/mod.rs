@@ -810,8 +810,9 @@ pub struct TaskbarCfg {
     /// Items beside the clock that move to the second screen's dock; while
     /// there is none, they stay where they are (the fork's own).
     pub second_screen: Vec<StatusItem>,
-    /// On the second screen's dock, search and the apps stay behind a ">"
-    /// button until the pointer is on it (see `taskbar/fold.rs`).
+    /// On the second screen's dock, search and the pinned apps that
+    /// aren't open stay behind a ">" button until the pointer is on it (see
+    /// `taskbar/fold.rs`).
     pub fold: bool,
     /// Unread notifications counted on the app icons.
     pub badges: bool,
