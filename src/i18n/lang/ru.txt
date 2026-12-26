@@ -393,6 +393,16 @@ Open height	Высота в открытом виде
 Open width	Ширина в открытом виде
 Open {}	Открыть {}
 Opens Windows' search	Открывает поиск Windows
+On the island	На острове
+On the dock	В доке
+Move back to the island	Вернуть на остров
+Add to the dock	Добавить в док
+Place on the dock	Место в доке
+At the start	В начале
+In the middle	В середине
+At the end	В конце
+Drag it to move these, click it to add more of the island's tabs	Перетащите, чтобы передвинуть их, нажмите, чтобы добавить другие вкладки острова
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	Где вместе стоят вкладки, перенесённые в док; туда можно перетащить и + рядом с ними
 Opens the Search tab from any app	Открывает вкладку «Поиск» из любого приложения
 Over maximised windows	Над развернутыми окнами
 PC screen only	Только экран компьютера

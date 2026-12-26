@@ -395,6 +395,16 @@ Open height	Chiều cao khi mở
 Open network	Mạng mở
 Open width	Chiều rộng khi mở
 Open {}	Mở {}
+On the island	Trên island
+On the dock	Trên dock
+Move back to the island	Đưa về island
+Add to the dock	Thêm vào dock
+Place on the dock	Vị trí trên dock
+At the start	Ở đầu
+In the middle	Ở giữa
+At the end	Ở cuối
+Drag it to move these, click it to add more of the island's tabs	Kéo để di chuyển các tab này, nhấp để thêm tab khác của island
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	Nơi các tab đã chuyển sang dock nằm cùng nhau; cũng có thể kéo dấu + bên cạnh tới đó
 Opens the Search tab from any app	Mở tab Tìm kiếm từ mọi ứng dụng
 Over maximised windows	Trên cửa sổ phóng to
 PC screen only	Chỉ màn hình PC

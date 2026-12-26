@@ -393,6 +393,16 @@ Open height	開いたときの高さ
 Open width	開いたときの幅
 Open {}	{} を開く
 Opens Windows' search	Windows の検索を開きます
+On the island	アイランドに表示
+On the dock	ドックに表示
+Move back to the island	アイランドに戻す
+Add to the dock	ドックに追加
+Place on the dock	ドックでの位置
+At the start	先頭
+In the middle	中央
+At the end	末尾
+Drag it to move these, click it to add more of the island's tabs	ドラッグでまとめて移動、クリックでアイランドのタブを追加
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	ドックに移したタブをまとめて置く場所。横の + をドラッグしても移せます
 Opens the Search tab from any app	どのアプリからでも検索タブを開きます
 Over maximised windows	ウィンドウ最大化時
 PC screen only	PC 画面のみ

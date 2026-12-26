@@ -393,6 +393,16 @@ Open height	Höhe (offen)
 Open width	Breite (offen)
 Open {}	{} öffnen
 Opens Windows' search	Öffnet die Windows-Suche
+On the island	In der Insel
+On the dock	Im Dock
+Move back to the island	Zurück zur Insel
+Add to the dock	Zum Dock hinzufügen
+Place on the dock	Platz im Dock
+At the start	Am Anfang
+In the middle	In der Mitte
+At the end	Am Ende
+Drag it to move these, click it to add more of the island's tabs	Ziehen verschiebt diese, ein Klick fügt weitere Tabs der Insel hinzu
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	Wo die ins Dock verschobenen Tabs zusammen sitzen; das + daneben lässt sich auch dorthin ziehen
 Opens the Search tab from any app	Öffnet den Tab „Suche“ aus jeder App
 Over maximised windows	Über maximierten Fenstern
 PC screen only	Nur PC-Bildschirm

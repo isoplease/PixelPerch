@@ -393,6 +393,16 @@ Open height	열림 상태 높이
 Open width	열림 상태 너비
 Open {}	{} 열기
 Opens Windows' search	Windows 검색을 엽니다
+On the island	아일랜드에 표시
+On the dock	독에 표시
+Move back to the island	아일랜드로 되돌리기
+Add to the dock	독에 추가
+Place on the dock	독에서의 위치
+At the start	맨 앞
+In the middle	가운데
+At the end	맨 끝
+Drag it to move these, click it to add more of the island's tabs	끌어서 함께 옮기고, 클릭해서 아일랜드 탭을 더 추가하세요
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	독으로 옮긴 탭이 함께 놓이는 곳이며, 옆의 +를 끌어서도 옮길 수 있습니다
 Opens the Search tab from any app	어느 앱에서나 검색 탭을 엽니다
 Over maximised windows	최대화된 창 위에서
 PC screen only	PC 화면만

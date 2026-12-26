@@ -485,6 +485,8 @@ impl Host {
             BarHit::Sound => sound_tip(),
             BarHit::Quick => tr("Quick settings").into(),
             BarHit::Desktop => tr("Show desktop").into(),
+            BarHit::Tab(k) => self.tab_tip(k),
+            BarHit::Tabs => tr("Drag it to move these, click it to add more of the island's tabs").into(),
         };
         let Some(anchor) = self.bars[i].part_on_screen(part) else { return };
         let mon = self.bars[i].monitor.clone();

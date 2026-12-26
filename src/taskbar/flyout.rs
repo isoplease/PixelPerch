@@ -74,6 +74,8 @@ pub enum MenuOf {
     Tray(TrayId),
     /// The keyboard languages.
     Lang,
+    /// One of the island's tabs on the dock, or (`None`) the "+" before them.
+    Tabs(Option<crate::panels::PanelId>),
 }
 
 /// Whether a click should open `kind`, given when a flyout last closed.
@@ -287,7 +289,7 @@ impl Flyout {
         let s = mon.scale;
         let (w, h) = ((size_dip.0 * s).round() as i32, (size_dip.1 * s).round() as i32);
         let gap = (GAP * s).round() as i32;
-        let r = if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_))) {
+        let r = if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_) | MenuOf::Tabs(_))) {
             geometry::beside(anchor, w, h, mon.rect, gap, side)
         } else {
             geometry::flyout_rect(anchor, w, h, mon.rect, gap, side)

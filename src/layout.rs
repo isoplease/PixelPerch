@@ -176,6 +176,17 @@ pub fn frame_rect(monitor: RectI, scale: f32, cfg: &IslandCfg) -> RectI {
 /// Width of the curved "shoulders" where a hanging notch meets the top edge.
 pub const SHOULDER_DIP: f32 = 12.0;
 
+/// What a tab opened from the dock has less of than the open island: the row
+/// of tabs, but for the room at the top.
+const ROW_LESS: f32 = 30.0;
+
+/// The size of a tab opened from the dock (DIP): its contents are as large as
+/// on the island.
+pub fn dock_tab_size(cfg: &IslandCfg) -> (f32, f32) {
+    let (w, h) = island_size_dip(cfg, SizeClass::Expanded);
+    (w - 2.0 * shoulder_dip(cfg, SizeClass::Expanded), h - ROW_LESS)
+}
+
 /// Shoulder width (DIPs) for a state: only a hanging notch has them, and not
 /// as the slim line (too thin to carry a curve).
 pub fn shoulder_dip(cfg: &IslandCfg, size: SizeClass) -> f32 {

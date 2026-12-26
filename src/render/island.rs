@@ -614,6 +614,15 @@ impl IslandVisual {
         }
     }
 
+    /// What `pop` did is over: whole again, and seen or not as `set_seen` has it.
+    pub fn end_pop(&self) -> Result<()> {
+        let c = &self.dev_compositor;
+        let whole = Vector3 { x: 1.0, y: 1.0, z: 1.0 };
+        self.root.SetScale(whole)?;
+        self.root.StartAnimation(&HSTRING::from("Scale"), &at_once3(c, whole)?)?;
+        self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, if self.seen { 1.0 } else { 0.0 }, SEEN_IN_MS)?)
+    }
+
     /// Sets the content layer's opacity at once (stops any running fade).
     pub fn set_content_opacity(&self, v: f32) -> Result<()> {
         self.content.StopAnimation(&HSTRING::from("Opacity"))?;

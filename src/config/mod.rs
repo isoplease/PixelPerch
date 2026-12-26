@@ -15,6 +15,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Deserializer};
 
+use crate::panels::{PanelId, panel_order};
 use crate::wallpaper::sources::Section;
 use crate::window::hotkeys::Hotkey;
 
@@ -534,6 +535,31 @@ pub enum VerticalAlign {
     Top,
 }
 
+/// Where the island's tabs moved to the dock are on it. Never before Start.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TabsAt {
+    /// At the dock's start; with Start there too, after it and search.
+    #[default]
+    Start,
+    /// In the dock's middle; with the apps there, right after them.
+    Middle,
+    /// Before the line that ends the apps' part.
+    End,
+}
+
+impl TabsAt {
+    pub const ALL: [TabsAt; 3] = [TabsAt::Start, TabsAt::Middle, TabsAt::End];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            TabsAt::Start => "start",
+            TabsAt::Middle => "middle",
+            TabsAt::End => "end",
+        }
+    }
+}
+
 /// Where a dock along the bottom or top has its icons.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -895,6 +921,11 @@ pub struct TaskbarCfg {
     /// The media keys before the tray; while a fullscreen app has their screen,
     /// on another screen's dock (see `taskbar/media.rs`).
     pub media: bool,
+    /// The island's tabs that are on the dock instead of on the island, by
+    /// their names in `panels` (see `taskbar/islandtabs.rs`).
+    pub tabs: Vec<String>,
+    /// Where on the dock they are.
+    pub tabs_at: TabsAt,
     /// A rounded box behind each of the items beside the clock.
     pub bubbles: bool,
     /// The mouse wheel over the dock turns the volume.
@@ -969,6 +1000,8 @@ impl Default for TaskbarCfg {
             deepseek: false,
             weather: false,
             media: false,
+            tabs: Vec::new(),
+            tabs_at: TabsAt::Start,
             bubbles: false,
             wheel_volume: false,
             height: 48.0,
@@ -1037,6 +1070,29 @@ impl TaskbarCfg {
     /// `second_screen` with `item` picked or not, in the usual order.
     pub fn picked(&self, item: StatusItem, on: bool) -> Vec<StatusItem> {
         DEFAULT_STATUS_ORDER.into_iter().filter(|s| if *s == item { on } else { self.second_screen.contains(s) }).collect()
+    }
+
+    /// Whether there is a dock to have the island's tabs.
+    pub fn takes_tabs(&self) -> bool {
+        self.enabled || self.preview
+    }
+
+    /// The island's tabs on the dock, in their order there: none while there
+    /// is no dock, so that they are back on the island then.
+    pub fn island_tabs(&self) -> Vec<PanelId> {
+        if self.takes_tabs() { panel_order(&self.tabs) } else { Vec::new() }
+    }
+
+    /// `tabs` with `name` on the dock, last there, or off it.
+    pub fn tabs_with(&self, name: &str, on: bool) -> Vec<String> {
+        let rest = self.tabs.iter().filter(|t| !t.eq_ignore_ascii_case(name)).cloned();
+        if !on {
+            return rest.collect();
+        }
+        if self.tabs.iter().any(|t| t.eq_ignore_ascii_case(name)) {
+            return self.tabs.clone();
+        }
+        rest.chain([name.to_string()]).collect()
     }
 
     /// Whether a dock (down a side when `vertical`) starts at its edge's top or
@@ -1599,6 +1655,22 @@ speed = \"quick\"
     fn taskbar_vertical_align_defaults_to_centre_and_parses_top() {
         assert_eq!(parse("").unwrap().taskbar.vertical_align, VerticalAlign::Centre);
         assert_eq!(parse("[taskbar]\nvertical_align = \"top\"\n").unwrap().taskbar.vertical_align, VerticalAlign::Top);
+    }
+
+    #[test]
+    fn a_tab_moved_to_the_dock_is_there_only_while_there_is_one() {
+        let on = |dock: &str| parse(&format!("[taskbar]\n{dock}\ntabs = [\"shelf\", \"bogus\", \"notes\"]\ntabs_at = \"end\"\n")).unwrap().taskbar;
+        assert_eq!(on("enabled = true").island_tabs(), [PanelId::Shelf, PanelId::Notes]);
+        assert_eq!(on("preview = true").island_tabs().len(), 2);
+        assert!(on("enabled = false").island_tabs().is_empty(), "back on the island");
+        let t = on("enabled = true");
+        assert_eq!(t.tabs_at, TabsAt::End);
+        assert_eq!(t.tabs_with("music", true), ["shelf", "bogus", "notes", "music"]);
+        assert_eq!(t.tabs_with("Shelf", false), ["bogus", "notes"]);
+        assert_eq!(t.tabs_with("notes", true), t.tabs, "already there");
+        for at in TabsAt::ALL {
+            assert_eq!(parse(&format!("[taskbar]\ntabs_at = \"{}\"", at.name())).unwrap().taskbar.tabs_at, at);
+        }
     }
 
     #[test]

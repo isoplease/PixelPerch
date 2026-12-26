@@ -393,6 +393,16 @@ Open height	Altura (aberta)
 Open width	Largura (aberta)
 Open {}	Abrir {}
 Opens Windows' search	Abre a pesquisa do Windows
+On the island	Na ilha
+On the dock	No dock
+Move back to the island	Voltar para a ilha
+Add to the dock	Adicionar ao dock
+Place on the dock	Lugar no dock
+At the start	No início
+In the middle	No meio
+At the end	No fim
+Drag it to move these, click it to add more of the island's tabs	Arraste para mover estas, clique para adicionar mais guias da ilha
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	Onde ficam juntas as guias movidas para o dock; o + ao lado delas também pode ser arrastado
 Opens the Search tab from any app	Abre a guia Pesquisar de qualquer aplicativo
 Over maximised windows	Sobre janelas maximizadas
 PC screen only	Somente tela do PC

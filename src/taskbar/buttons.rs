@@ -19,10 +19,11 @@ use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
 use super::{Host, LANG_MS, TIMER_FADE, TIMER_LANG, TIMER_SPACER, TIMER_TRAY_MENU, WM_MOUSEHOVER, WM_MOUSELEAVE, badges, icons, lang, point, relaunch, track_leave, winwatch};
-use crate::config::{BarApps, BarHide, Rgba};
+use crate::config::{BarApps, BarHide, Rgba, TabsAt};
 use crate::events::AppEvent;
 use crate::layout::{RectF, RectI};
 use crate::log;
+use crate::panels::PanelId;
 use crate::settings::edit::{save_key, toml_array};
 use crate::ui::painter::{Align, TextStyle};
 use crate::window::tray::TrayCommand;
@@ -305,6 +306,9 @@ pub(super) enum MenuCmd {
     Start(String),
     /// Type with this keyboard layout.
     Language(isize),
+    /// Moves one of the island's tabs to the dock, or back.
+    Tab(PanelId, bool),
+    TabsAt(TabsAt),
 }
 
 pub(super) struct MenuItem {
@@ -318,15 +322,15 @@ pub(super) struct MenuItem {
 }
 
 impl MenuItem {
-    fn item(label: String, glyph: Option<char>, icon: Option<ID2D1Bitmap1>, bold: bool, cmd: MenuCmd) -> Self {
+    pub(super) fn item(label: String, glyph: Option<char>, icon: Option<ID2D1Bitmap1>, bold: bool, cmd: MenuCmd) -> Self {
         Self { kind: MenuRowKind::Item, label, glyph, icon, bold, cmd: Some(cmd) }
     }
 
-    fn header(label: String) -> Self {
+    pub(super) fn header(label: String) -> Self {
         Self { kind: MenuRowKind::Header, label, glyph: None, icon: None, bold: false, cmd: None }
     }
 
-    fn separator() -> Self {
+    pub(super) fn separator() -> Self {
         Self { kind: MenuRowKind::Separator, label: String::new(), glyph: None, icon: None, bold: false, cmd: None }
     }
 }
@@ -802,7 +806,7 @@ impl Host {
 
     /// Opens a glass menu beside `anchor`, or closes it when it's already
     /// open (or only just closed).
-    fn toggle_menu(&mut self, i: usize, of: MenuOf, items: Vec<MenuItem>, anchor: Option<RectI>, width: f32) {
+    pub(super) fn toggle_menu(&mut self, i: usize, of: MenuOf, items: Vec<MenuItem>, anchor: Option<RectI>, width: f32) {
         let Some(anchor) = anchor else { return };
         let kind = FlyoutKind::Menu(of);
         if let Some(f) = self.flyout.as_ref().filter(|f| f.flyout.kind == kind) {
@@ -929,6 +933,8 @@ impl Host {
                 }
                 self.save("autohide", if on { "true" } else { "false" });
             }
+            MenuCmd::Tab(id, on) => self.move_tab(id, on),
+            MenuCmd::TabsAt(at) => self.place_tabs(at),
             MenuCmd::Language(hkl) => {
                 lang::switch_to(self.lang_target, hkl);
                 // The app takes it a moment later; the label follows then.

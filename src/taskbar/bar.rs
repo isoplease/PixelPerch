@@ -136,6 +136,11 @@ const GLYPH_QUICK: char = '\u{E9E9}';
 const MUTED: Rgba = Rgba(0xFF, 0x6B, 0x6B, 0xFF);
 const GLYPH_MORE: char = '\u{E712}';
 const GLYPH_SEARCH: char = '\u{E721}';
+/// The island's tabs: the "+" before them, their glyphs, and the dot on one
+/// with something new (DIP).
+const GLYPH_ADD: char = '\u{E710}';
+const TAB_ICON: f32 = 18.0;
+const TAB_DOT: f32 = 6.0;
 const GLYPH_APP: char = '\u{ECAA}';
 
 /// What a point on the dock is.
@@ -163,6 +168,9 @@ pub enum BarHit {
     Weather,
     /// One of the media keys.
     Media(super::media::Key),
+    /// One of the island's tabs on the dock, and the "+" they are dragged by.
+    Tab(usize),
+    Tabs,
     /// The batteries of wireless devices; a click opens Windows' page for them.
     Devices,
     /// Codex's limits; a click opens its page about them.
@@ -250,6 +258,8 @@ pub struct BarScene {
     pub weather: Option<super::weather::Now>,
     /// The media keys and what they are for; `None` when they are off.
     pub media: Option<super::media::Shown>,
+    /// The island's tabs on this dock; `None` when there are none.
+    pub tabs: Option<super::islandtabs::Shown>,
     /// Empty when it is off, or none answers.
     pub devices: Vec<super::hid::Device>,
     /// `None` when it is off, or Codex has noted nothing.
@@ -875,6 +885,8 @@ impl Bar {
             running: &running,
             tasks: scene.tasks.len(),
             spacers: &spacers,
+            tabs: scene.tabs.as_ref().map_or(0, |t| t.cells.len()),
+            tabs_at: scene.tabs.as_ref().map(|t| t.at).unwrap_or_default(),
             tray: scene.tray.len(),
             chevron: scene.chevron.is_some(),
             search: scene.search,
@@ -996,12 +1008,12 @@ impl Bar {
                 Some(t) => RectF { y: 0.0, h: t, ..*r },
                 None => *r,
             };
-            let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_));
+            let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_) | BarHit::Tab(_));
             let grows = app && full.is_some();
             let r = match hit {
                 // Its whole length shows, or it couldn't be found.
                 h if spacer(h) => wide_highlight(cell, self.side, self.thick - 2.0 * HIGHLIGHT_EDGE),
-                BarHit::Tray(_) | BarHit::Chevron | BarHit::Fold | BarHit::Mic | BarHit::Sound | BarHit::Quick
+                BarHit::Tray(_) | BarHit::Chevron | BarHit::Fold | BarHit::Tabs | BarHit::Mic | BarHit::Sound | BarHit::Quick
                 | BarHit::Battery | BarHit::Weather | BarHit::Media(_) | BarHit::Devices | BarHit::Codex | BarHit::Claude
                 | BarHit::Gemini | BarHit::OpenCode | BarHit::DeepSeek | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
                 BarHit::Desktop => wide_highlight(without_the_end(cell, self.side), self.side, self.thick - 2.0 * WIDE_INSET),
@@ -1027,6 +1039,17 @@ impl Bar {
     pub fn part_on_screen(&self, part: BarHit) -> Option<RectI> {
         let (r, _) = self.hits.iter().find(|(_, h)| *h == part)?;
         Some(cell_on_screen(self.laid, *r, self.monitor.scale))
+    }
+
+    /// Where a part is along the dock, as thick as the dock at rest.
+    pub fn on_dock(&self, part: BarHit) -> Option<RectI> {
+        let (rest, r) = (self.rest?, self.part_on_screen(part)?);
+        Some(if self.side.is_vertical() { RectI { left: rest.left, right: rest.right, ..r } } else { RectI { top: rest.top, bottom: rest.bottom, ..r } })
+    }
+
+    /// The dock where it rests (physical px); `None` until drawn.
+    pub fn resting(&self) -> Option<RectI> {
+        self.rest
     }
 
     /// Where theHUB's mini bar goes (physical px), and whether the dock is
@@ -1150,6 +1173,8 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     v.extend(p.search.map(|r| (r, BarHit::Search)));
     v.extend(p.tasks.iter().enumerate().map(|(i, r)| (*r, BarHit::Task(i))));
     v.extend(p.more.map(|r| (r, BarHit::More)));
+    v.extend(p.tabs_grip.map(|r| (r, BarHit::Tabs)));
+    v.extend(p.tabs.iter().enumerate().map(|(i, r)| (*r, BarHit::Tab(i))));
     v.extend(p.chevron.map(|r| (r, BarHit::Chevron)));
     v.extend(p.tray.iter().enumerate().map(|(i, r)| (*r, BarHit::Tray(i))));
     v.extend(p.mic.map(|r| (r, BarHit::Mic)));
@@ -1280,6 +1305,12 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         let open = if scene.tasks.iter().skip(parts.tasks.len()).any(|t| t.running) { 1.0 } else { look.open };
         p.icon(GLYPH_MORE, more, ICON * 0.75 * look.icons * open, theme.text);
     }
+    if let (Some(grip), Some(shown)) = (parts.tabs_grip, &scene.tabs) {
+        p.icon(GLYPH_ADD, grip, CHEVRON, theme.subtext);
+        for (cell, t) in parts.tabs.iter().zip(&shown.cells) {
+            island_tab(p, *cell, t, look);
+        }
+    }
     let faint = Rgba(theme.subtext.0, theme.subtext.1, theme.subtext.2, 0x50);
     let d = parts.divider;
     let line = if side.is_vertical() {
@@ -1389,15 +1420,36 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
         (None, _) => p.icon(GLYPH_APP, icon, ICON * 0.8 * zoom * open, theme.subtext),
     }
     if let Some(n) = t.badge.as_ref().filter(|_| open >= 1.0) {
-        let st = TextStyle { size: BADGE_TEXT, weight: 700, color: Rgba(0xFF, 0xFF, 0xFF, 0xFF), align: Align::Center, ..TextStyle::default() };
-        let r = badge_rect(icon, p.text_width(n, &st));
-        p.round_rect(r, BADGE_H / 2.0, BADGE_COLOR);
-        p.text(n, r, &st);
+        badge(p, icon, n);
     }
     if t.running {
         let c = if t.active { accent } else { theme.subtext };
         p.round_rect(pill_rect(cell, side, t.active, zoom), PILL_THICK / 2.0, c);
     }
+}
+
+/// One of the island's tabs: its glyph, lit while it is open, and what is new.
+fn island_tab(p: &mut Painter, cell: RectF, t: &super::islandtabs::TabCell, look: &Look) {
+    let theme = look.theme;
+    let zoom = look.zoom(cell);
+    if t.open {
+        p.round_rect(highlight_rect(cell, look.side, zoom), HIGHLIGHT_RADIUS * zoom, Rgba(theme.text.0, theme.text.1, theme.text.2, ACTIVE_ALPHA));
+    }
+    let icon = centred(cell, ICON * zoom);
+    p.icon(t.id.glyph(), icon, TAB_ICON * zoom, theme.text);
+    match &t.news {
+        Some(Some(n)) => badge(p, icon, n),
+        Some(None) => p.round_rect(RectF { x: icon.x + icon.w - TAB_DOT / 2.0, y: icon.y - TAB_DOT / 2.0, w: TAB_DOT, h: TAB_DOT }, TAB_DOT / 2.0, BADGE_COLOR),
+        None => {}
+    }
+}
+
+/// How many are unread, on the corner of `icon`.
+fn badge(p: &mut Painter, icon: RectF, n: &str) {
+    let st = TextStyle { size: BADGE_TEXT, weight: 700, color: Rgba(0xFF, 0xFF, 0xFF, 0xFF), align: Align::Center, ..TextStyle::default() };
+    let r = badge_rect(icon, p.text_width(n, &st));
+    p.round_rect(r, BADGE_H / 2.0, BADGE_COLOR);
+    p.text(n, r, &st);
 }
 
 /// A badge with text `w` wide, on the top right corner of `icon`.
@@ -1768,7 +1820,7 @@ mod tests {
             accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
-            battery: Some((80, true)), weather: Some(super::super::weather::sample()), media: Some(super::super::media::Shown::default()), devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
+            battery: Some((80, true)), weather: Some(super::super::weather::sample()), media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
             gemini: Some(super::super::gemini::sample()), opencode: Some(super::super::keyed::sample_limits()), deepseek: Some(super::super::keyed::sample_balance()), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true, horus: 0.0, hub: 0.0,
@@ -1954,7 +2006,7 @@ mod tests {
             let task = |i| TaskCell { running: i == 4, ..TaskCell::default() };
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
-                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None, media: None,
+                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None, media: None, tabs: None,
                 devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
                 tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
@@ -2006,6 +2058,9 @@ mod tests {
         assert_eq!(offset_in(small, big), Vector2 { x: 60.0, y: 0.0 });
     }
 
+    use super::super::islandtabs::{Shown, TabCell};
+    use crate::config::TabsAt;
+
     const THICK: f32 = 48.0;
 
     /// The dock with made-up apps, at the bottom of `h` DIP.
@@ -2029,10 +2084,25 @@ mod tests {
             net_speed: true, battery: true, weather: name.contains("weather"), media: name.contains("media"), codex: name.contains("codex"), claude: name.contains("claude"),
             gemini: name.contains("gemini"), opencode: name.contains("opencode"), deepseek: name.contains("deepseek"), devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
-        let w = layout_dock(THICK, 1200.0, false, contents, BUTTON_W).len.ceil();
+        let shown = name.split_once("tabs-").and_then(|(_, at)| TabsAt::ALL.into_iter().find(|t| at.starts_with(t.name()))).map(|at| {
+            use crate::panels::PanelId;
+            let cell = |id, open, news: Option<&str>| TabCell { id, open, news: news.map(|n| Some(n.to_string())) };
+            Shown { at, cells: vec![cell(PanelId::Shelf, true, None), cell(PanelId::Notes, false, None), cell(PanelId::Clipboard, false, None), cell(PanelId::Notifications, false, Some("2"))] }
+        });
+        let contents = Contents { tabs: shown.as_ref().map_or(0, |s| s.cells.len()), tabs_at: shown.as_ref().map(|s| s.at).unwrap_or_default(), ..contents };
+        // The whole length of a screen, where there is a place to choose.
+        let full = shown.as_ref().map(|_| 1600.0);
+        let lay = |thick| {
+            let parts = layout_dock(thick, full.unwrap_or(1200.0), false, contents, BUTTON_W);
+            match full {
+                Some(span) => stretch(&parts, span, false, name.contains("from-start")),
+                None => parts,
+            }
+        };
+        let w = lay(THICK).len.ceil();
         let lens = lens(w);
         let thick = THICK + lens.swell();
-        let parts = layout_dock(thick, 1200.0, false, contents, BUTTON_W).moved(0.0, h - thick);
+        let parts = lay(thick).moved(0.0, h - thick);
         shot::clear(name, w as u32, h as u32, |p| {
             let mut tasks = vec![
                 app(p, '\u{E8B7}', Rgba(0xEA, 0xB3, 0x08, 0xFF), (true, false), None),
@@ -2066,6 +2136,7 @@ mod tests {
                 } else {
                     super::super::media::Shown { player: super::super::media::Player::Playing, glow: None, icon: Some(shot::app_icon(p, 40, '\u{E768}', Rgba(0xE0, 0x2F, 0x2F, 0xFF))) }
                 }),
+                tabs: shown.clone(),
                 devices: if name.contains("batteries") { super::super::devices::sample() } else { Vec::new() },
                 codex: name.contains("codex").then(super::super::codex::sample),
                 claude: name.contains("claude").then(super::super::claude::sample),
@@ -2112,6 +2183,15 @@ mod tests {
     fn picture_dock_media() {
         picture("dock-bubbles-media-weather", THICK, |_| Lens::default());
         picture("dock-media-idle", THICK, |_| Lens::default());
+    }
+
+    #[test]
+    #[ignore = "pictures to check the island's tabs on the dock with"]
+    fn picture_dock_tabs() {
+        for at in TabsAt::ALL {
+            picture(&format!("dock-tabs-{}-media", at.name()), THICK, |_| Lens::default());
+        }
+        picture("dock-tabs-start-from-start-media", THICK, |_| Lens::default());
     }
 
     #[test]

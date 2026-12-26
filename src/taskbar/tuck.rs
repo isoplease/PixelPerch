@@ -207,6 +207,7 @@ impl Host {
             || b.handle.as_ref().is_some_and(|h| pointer_in(h.rect))
             || (out && pointer_in(b.keep_open_strip()))
             || self.flyout.as_ref().is_some_and(|f| f.bar == i)
+            || self.tab_is_open(i)
             || self.peek.as_ref().is_some_and(|p| p.bar == i)
             || (out && menu_against(b.rect, b.monitor.rect))
     }

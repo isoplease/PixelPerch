@@ -103,6 +103,9 @@ pub enum AppEvent {
     OpenControls,
     /// The dock's weather was clicked: open the notch's Widgets tab.
     OpenWidgets,
+    /// One of the island's tabs on the dock was clicked, or files rest on it:
+    /// open it beside its icon; with `toggle`, or close it.
+    DockTab { id: crate::panels::PanelId, toggle: bool },
     /// The batteries of wireless devices, for the dock.
     Devices(crate::taskbar::hid::Found),
     /// Codex's limits, for the dock.

@@ -39,7 +39,7 @@ use super::colour::{self, Part, Picker};
 use super::edit::{SaveError, toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
 use crate::taskbar::keyed::{self, Service};
-use super::model::{Control, Page, Row, cards, chosen_language, languages, needs, pages, slider_toml, slider_value, toggle_panel};
+use super::model::{Control, Page, Row, cards, chosen_language, languages, needs, pages, slider_toml, slider_value, switched_on_island, where_tab_is};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::backup;
 use crate::config::{self, Config, Rgba, StatusItem, Theme};
@@ -112,6 +112,8 @@ enum Hit {
     ColourOff(&'static str, &'static str),
     Pick(Part),
     Panel(&'static str, bool),
+    /// Move this tab to the dock, or back.
+    DockTab(&'static str, bool),
     Theme(String),
     Unmute(String),
     /// Keep the clipboard copies of this app again.
@@ -624,14 +626,22 @@ impl Win {
             }
             Hit::Choice(t, k, v) => self.write_with(t, k, &toml_string(v)),
             Hit::Panel(name, on) => {
-                let list = toggle_panel(&self.view.cfg.panels, name, on);
+                let (list, tabs) = switched_on_island(&self.view.cfg, name, on);
                 if list.is_empty() {
                     // At least one tab stays.
                     self.redraw();
                     return;
                 }
                 self.start_slide("panels", name, on);
+                if tabs != self.view.cfg.taskbar.tabs {
+                    self.write("taskbar", "tabs", &toml_array(&tabs));
+                }
                 self.write_all("", &[("panels", &toml_array(&list)), ("panels_version", &config::PANELS_VERSION.to_string())]);
+            }
+            Hit::DockTab(name, on) => {
+                self.start_slide("tabs", name, on);
+                let tabs = self.view.cfg.taskbar.tabs_with(name, on);
+                self.write("taskbar", "tabs", &toml_array(&tabs));
             }
             Hit::Theme(name) => self.write("", "theme", &toml_string(&name)),
             Hit::Language(code) => self.write("general", "language", &toml_string(code)),
@@ -1034,11 +1044,8 @@ impl View {
     /// How wide a row's control is, so its words stop short of it.
     fn control_w(&self, p: &Painter, row: &Row) -> f32 {
         match &row.control {
-            Control::Toggle { .. } | Control::Panel(_) => {
-                let st = TextStyle { size: 14.0, ..TextStyle::default() };
-                let words = p.text_width(tr("On"), &st).max(p.text_width(tr("Off"), &st)).ceil();
-                widgets::SWITCH_W + widgets::SWITCH_WORDS_GAP + words
-            }
+            Control::Panel(_) if self.cfg.taskbar.takes_tabs() => place_switch_w(p, tr("On the island")) + TABS_APART + place_switch_w(p, tr("On the dock")),
+            Control::Toggle { .. } | Control::Panel(_) => switch_w(p),
             Control::Choice { options, .. } => widgets::segments_width(p, &labels(options)),
             Control::Slider { .. } => SLIDER_W + VALUE_W,
             Control::Colour { .. } => colour::CONTROL_W,
@@ -1075,10 +1082,30 @@ impl View {
                 hits.push((r, Hit::Toggle(table, key, !on)));
             }
             Control::Panel(name) => {
-                let on = self.cfg.panels.iter().any(|p| p == name);
-                widgets::switch_at(p, right, cy, self.slid("panels", name, on), look);
-                widgets::switch_words(p, right, cy, tr(if on { "On" } else { "Off" }));
+                let (dock, on) = where_tab_is(&self.cfg, name);
                 hits.push((r, Hit::Panel(name, !on)));
+                let mut look = look;
+                if self.cfg.taskbar.takes_tabs() {
+                    // The switch for the dock is over the card's own.
+                    let right = right - place_switch_w(p, tr("On the island")) - TABS_APART;
+                    let w = place_switch_w(p, tr("On the dock")) + TABS_APART;
+                    let own = RectF { x: right + TABS_APART / 2.0 - w, w, ..r };
+                    let over = self.ptr.look(own);
+                    if over != Look::Idle {
+                        look = Look::Idle;
+                    }
+                    widgets::switch_at(p, right, cy, self.slid("tabs", name, dock), over);
+                    widgets::switch_words(p, right, cy, tr("On the dock"));
+                    hits.push((own, Hit::DockTab(name, !dock)));
+                }
+                widgets::switch_at(p, right, cy, self.slid("panels", name, on), look);
+                let words = match on {
+                    // Two switches in a row: each says which place it is for.
+                    _ if self.cfg.taskbar.takes_tabs() => tr("On the island"),
+                    true => tr("On"),
+                    false => tr("Off"),
+                };
+                widgets::switch_words(p, right, cy, words);
             }
             Control::Choice { table, key, options, get } => {
                 let names = labels(options);
@@ -1589,6 +1616,22 @@ fn stack(heights: &[f32], cards: &[Range<usize>]) -> (Vec<f32>, f32) {
     (ys, y)
 }
 
+/// Between the two switches of a tab.
+const TABS_APART: f32 = 28.0;
+
+/// How wide a switch is with "On" or "Off" beside it.
+fn switch_w(p: &Painter) -> f32 {
+    let st = TextStyle { size: 14.0, ..TextStyle::default() };
+    let words = p.text_width(tr("On"), &st).max(p.text_width(tr("Off"), &st)).ceil();
+    widgets::SWITCH_W + widgets::SWITCH_WORDS_GAP + words
+}
+
+/// And one with the place it is for beside it.
+fn place_switch_w(p: &Painter, place: &str) -> f32 {
+    let st = TextStyle { size: 14.0, ..TextStyle::default() };
+    widgets::SWITCH_W + widgets::SWITCH_WORDS_GAP + p.text_width(place, &st).ceil()
+}
+
 /// The place of the topmost thing under the pointer, if any.
 fn under(hits: &[(RectF, Hit)], at: Option<(f32, f32)>) -> Option<RectF> {
     let (x, y) = at?;
@@ -1662,6 +1705,20 @@ mod tests {
         let hits = drawn("settings-general", &view("General", Pointer::default()));
         let (r, _) = hits.iter().find(|(_, h)| matches!(h, Hit::Toggle("general", "start_with_windows", _))).expect("switch row");
         assert!(r.w > W - SIDEBAR_W - 2.0 * PAD - 1.0 && r.h >= ROW_H, "{r:?}");
+    }
+
+    #[test]
+    fn a_tab_has_a_switch_of_its_own_for_the_dock_while_there_is_one() {
+        let mut v = view("Tabs", Pointer::default());
+        assert!(!drawn("settings-any", &v).iter().any(|(_, h)| matches!(h, Hit::DockTab(..))), "no dock to go to");
+        v.cfg.taskbar.enabled = true;
+        v.cfg.taskbar.tabs = vec!["music".into()];
+        let hits = drawn("settings-tabs-dock", &v);
+        let find = |want: fn(&Hit) -> bool| hits.iter().position(|(_, h)| want(h)).expect("its switch");
+        let (row, dock) = (find(|h| matches!(h, Hit::Panel("music", true))), find(|h| matches!(h, Hit::DockTab("music", false))));
+        assert!(dock > row, "the smaller one is on top");
+        let (row, dock) = (hits[row].0, hits[dock].0);
+        assert!(dock.x > row.x && dock.x + dock.w < row.x + row.w, "{dock:?} in {row:?}");
     }
 
     /// A colour picked with the mouse, typed, and taken off again in the real

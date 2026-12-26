@@ -35,6 +35,7 @@ pub mod hide;
 pub mod hid;
 pub mod hub;
 pub mod icons;
+pub mod islandtabs;
 pub mod jumplist;
 pub mod layout;
 pub mod lang;
@@ -223,6 +224,8 @@ enum Deferred {
     Weather(String, weather::Answer),
     /// What plays now.
     Media(Option<Box<crate::music::MediaSnapshot>>),
+    /// Which of the island's tabs on the dock is open, or has news.
+    Marks(islandtabs::Marks),
     /// What wireless devices said of their batteries.
     Devices(hid::Found),
     /// Codex noted its limits anew.
@@ -278,6 +281,8 @@ enum RightMenu {
     WinX,
     Task(usize),
     Tray(usize),
+    /// One of the island's tabs, or the "+" before them.
+    Tabs(Option<usize>),
     Nothing,
     Dock,
 }
@@ -287,6 +292,8 @@ fn right_menu(hit: Option<BarHit>) -> RightMenu {
         Some(BarHit::Start) => RightMenu::WinX,
         Some(BarHit::Task(g)) => RightMenu::Task(g),
         Some(BarHit::Tray(k)) => RightMenu::Tray(k),
+        Some(BarHit::Tab(k)) => RightMenu::Tabs(Some(k)),
+        Some(BarHit::Tabs) => RightMenu::Tabs(None),
         Some(BarHit::More) => RightMenu::Nothing,
         _ => RightMenu::Dock,
     }
@@ -407,6 +414,8 @@ struct Host {
     weather: weather::Weather,
     /// The media keys, when they are on.
     media: media::Media,
+    /// What `App` last said of the island's tabs on the dock.
+    marks: islandtabs::Marks,
     /// The batteries of wireless devices, when that is on.
     devices: devices::Devices,
     /// Codex's limits, when that is on.
@@ -473,6 +482,7 @@ fn run(job: Deferred) {
                 h.redraw_if(|h| h.media.take(now.as_deref()));
             }
         }
+        Deferred::Marks(m) => slot.iter_mut().for_each(|h| h.take_marks(m.clone())),
         Deferred::Devices(found) => {
             if let Some(h) = slot {
                 h.redraw_if(|h| h.devices.take(found));
@@ -748,6 +758,7 @@ impl Host {
             before_tab: None,
             weather: weather::Weather::default(),
             media: media::Media::default(),
+            marks: islandtabs::Marks::default(),
             devices: devices::Devices::default(),
             codex: codex::Codex::default(),
             claude: claude::Claude::default(),
@@ -1012,6 +1023,7 @@ impl Host {
             battery: self.battery,
             weather: self.weather.now(),
             media,
+            tabs: self.tabs_shown(i),
             devices: self.devices.now(),
             codex: self.codex.now(),
             claude: self.claude.now(),
@@ -1707,6 +1719,8 @@ impl Host {
                     Some(BarHit::Lang) => self.lang_menu(i),
                     Some(BarHit::Net) => self.toggle_speed(i),
                     Some(BarHit::Media(k)) => self.click_media(k),
+                    Some(BarHit::Tab(k)) => self.click_tab(k),
+                    Some(BarHit::Tabs) => self.tabs_menu(i, None),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
                     Some(BarHit::Start) => start::open(self.bars[i].hwnd),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
@@ -1736,6 +1750,7 @@ impl Host {
                     RightMenu::WinX => send_keys(&WIN_X),
                     RightMenu::Task(g) => self.task_menu(i, g),
                     RightMenu::Tray(k) => self.click_tray(i, k, msg),
+                    RightMenu::Tabs(k) => self.tabs_menu(i, k),
                     RightMenu::Nothing => {}
                     RightMenu::Dock => self.dock_menu(i, x, y),
                 }
@@ -1857,7 +1872,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
         },
-        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net | BarHit::Media(_) => {}
+        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net | BarHit::Media(_) | BarHit::Tab(_) | BarHit::Tabs => {}
     }
 }
 
@@ -1966,6 +1981,8 @@ mod tests {
         assert_eq!(right_menu(Some(BarHit::Start)), RightMenu::WinX);
         assert_eq!(right_menu(Some(BarHit::Task(2))), RightMenu::Task(2));
         assert_eq!(right_menu(Some(BarHit::More)), RightMenu::Nothing);
+        assert_eq!(right_menu(Some(BarHit::Tab(1))), RightMenu::Tabs(Some(1)));
+        assert_eq!(right_menu(Some(BarHit::Tabs)), RightMenu::Tabs(None));
         assert_eq!(right_menu(None), RightMenu::Dock, "an empty part keeps the dock's menu");
         assert_eq!(right_menu(Some(BarHit::Clock)), RightMenu::Dock);
         assert_eq!(WIN_X, [VK_LWIN.0, b'X' as u16]);

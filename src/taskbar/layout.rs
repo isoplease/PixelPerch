@@ -6,7 +6,7 @@
 //! measured that way; every cell spans the dock's full thickness, and
 //! positions are relative to the dock's own corner.
 
-use crate::config::{DEFAULT_STATUS_ORDER, STATUS_ITEMS, StatusItem};
+use crate::config::{DEFAULT_STATUS_ORDER, STATUS_ITEMS, StatusItem, TabsAt};
 use crate::layout::RectF;
 
 /// Space before the first cell and after the last.
@@ -45,6 +45,10 @@ pub const MEDIA_LEN: f32 = MEDIA_APP + 3.0 * MEDIA_KEY + 2.0 * MEDIA_PAD;
 pub const MEDIA_LEN_V: f32 = 4.0 * 34.0 + 2.0 * MEDIA_PAD;
 /// Between the apps and the media keys, which no line divides.
 const MEDIA_GAP: f32 = 8.0;
+/// The "+" the island's tabs on the dock are dragged by, and the room on both
+/// sides of them.
+pub const TABS_GRIP: f32 = 24.0;
+pub const TABS_GAP: f32 = 8.0;
 /// The keyboard language: three letters over two (one line down a side).
 pub const LANG_LEN: f32 = 48.0;
 pub const LANG_LEN_V: f32 = 36.0;
@@ -72,6 +76,10 @@ pub struct DockParts {
     pub tasks: Vec<RectF>,
     /// Shown when not every app fits; lists the rest.
     pub more: Option<RectF>,
+    /// The island's tabs on the dock and the "+" before them (`islandtabs`).
+    pub tabs: Vec<RectF>,
+    pub tabs_grip: Option<RectF>,
+    pub tabs_at: TabsAt,
     pub divider: RectF,
     /// The "^" button for tray icons kept off the dock.
     pub chevron: Option<RectF>,
@@ -142,6 +150,12 @@ impl DockParts {
         out.into_iter().map(|(_, r)| r).collect()
     }
 
+    /// The island's tabs and their "+" together.
+    pub fn tabs_box(&self, vertical: bool) -> Option<RectF> {
+        let (first, last) = (self.tabs_grip?, self.tabs.last().copied().or(self.tabs_grip)?);
+        Some(if vertical { RectF { h: last.y + last.h - first.y, ..first } } else { RectF { w: last.x + last.w - first.x, ..first } })
+    }
+
     fn sys_cell(&self, s: StatusItem) -> Option<RectF> {
         match s {
             StatusItem::Tray => None,
@@ -179,6 +193,9 @@ pub struct Contents<'a> {
     pub tasks: usize,
     /// The spacers among `tasks`: their index and length (DIP), in order.
     pub spacers: &'a [(usize, f32)],
+    /// The island's tabs moved to this dock, and where they are.
+    pub tabs: usize,
+    pub tabs_at: TabsAt,
     pub tray: usize,
     pub chevron: bool,
     pub mic: bool,
@@ -210,7 +227,7 @@ pub struct Contents<'a> {
 
 impl Contents<'_> {
     const EMPTY: Self = Self {
-        no_start: false, fold: None, running: &[], search: false, tasks: 0, spacers: &[], tray: 0, chevron: false,
+        no_start: false, fold: None, running: &[], search: false, tasks: 0, spacers: &[], tabs: 0, tabs_at: TabsAt::Start, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
         quick: false, battery: false, weather: false, media: false, devices: 0, codex: false, claude: false, gemini: false, opencode: false, deepseek: false, clock: false, horus: 0.0, hub: 0.0, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
@@ -233,8 +250,10 @@ impl Contents<'_> {
             Self { codex: true, .. } => Some(Self { codex: false, ..self }),
             Self { claude: true, .. } => Some(Self { claude: false, ..self }),
             Self { media: true, .. } => Some(Self { media: false, ..self }),
-            // The user locked it there, so it is the last to go.
+            // The user locked it there.
             Self { horus, .. } if horus > 0.0 => Some(Self { horus: 0.0, ..self }),
+            // The last to go: these are nowhere else.
+            Self { tabs: 1.., .. } => Some(Self { tabs: 0, ..self }),
             _ => None,
         }
     }
@@ -249,7 +268,7 @@ impl Default for Contents<'_> {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, fold, running, search, tasks, spacers, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, media, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
+    let Contents { no_start, fold, running, search, tasks, spacers, tabs, tabs_at, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, media, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
@@ -304,7 +323,8 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let search_len = if search { button } else { 0.0 };
     let start_len = if no_start { 0.0 } else { button };
     let fold_len = if fold.is_some() { CHEVRON_W } else { 0.0 };
-    let fixed = DOCK_PAD + start_len + fold_len + search_len + tail + DOCK_PAD;
+    let tabs_len = if tabs > 0 { 2.0 * TABS_GAP + TABS_GRIP + button * tabs as f32 } else { 0.0 };
+    let fixed = DOCK_PAD + start_len + fold_len + search_len + tabs_len + tail + DOCK_PAD;
 
     // The apps come first: on a short dock the widgets make room for them.
     let apps = tasks.saturating_sub(spacers.len());
@@ -342,14 +362,25 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         len * open
     };
     let search = search.then(|| take(part(search_len, false)));
+    // The island's tabs, with room on both sides.
+    let group = |take: &mut dyn FnMut(f32) -> RectF| {
+        take(TABS_GAP);
+        let grip = take(TABS_GRIP);
+        let cells: Vec<RectF> = (0..tabs).map(|_| take(button)).collect();
+        take(TABS_GAP);
+        (Some(grip), cells)
+    };
+    let before = (tabs > 0 && tabs_at == TabsAt::Start).then(|| group(&mut take));
     // An open app that didn't fit is in "more", which then stays too.
     let more_stays = running.iter().any(|i| *i >= lens.len());
     let task_cells = lens.into_iter().enumerate().map(|(i, len)| take(part(len, running.contains(&i)))).collect();
     let more = more.then(|| take(part(button, more_stays)));
+    let after = (tabs > 0 && tabs_at != TabsAt::Start).then(|| group(&mut take));
+    let (tabs_grip, tabs) = before.or(after).unwrap_or_default();
     take(media_gap);
     let leading = media_leads.then(|| take(media_len));
     let divider = take(divider_len);
-    let mut parts = DockParts { start, fold: fold_cell, unfolded, search, tasks: task_cells, more, media: leading, divider, ..DockParts::default() };
+    let mut parts = DockParts { start, fold: fold_cell, unfolded, search, tasks: task_cells, more, tabs, tabs_grip, tabs_at, media: leading, divider, ..DockParts::default() };
     for item in status_order {
         match item {
             StatusItem::Media if media_leads => {}
@@ -411,6 +442,8 @@ fn task_lens(tasks: usize, spacers: &[(usize, f32)], button: f32, free: f32, sho
 /// With `from_start`, Start and the apps stay at the top (or left) end instead,
 /// and new apps are added after the last one, so no gap opens before them.
 /// Apps that fold away open towards the end, Start staying where it is.
+/// The island's tabs have a place of their own on it (`TabsAt`), and the apps
+/// are centred as if these weren't there.
 pub fn stretch(parts: &DockParts, span: f32, vertical: bool, from_start: bool) -> DockParts {
     let room = span - parts.len;
     if room <= 0.0 {
@@ -420,17 +453,34 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, from_start: bool) -
     let last = parts.more.or(parts.tasks.last().copied()).or(parts.search).or(parts.fold).unwrap_or(parts.start);
     let (from, _) = along(&parts.start);
     let (at, len) = along(&last);
-    let head = if from_start { 0.0 } else { ((span - from - (at + len - parts.unfolded)) / 2.0).clamp(0.0, room) };
+    // What the tabs take, their gaps too, and where that starts.
+    let (group, group_at) = parts.tabs_box(vertical).map_or((0.0, 0.0), |b| (along(&b).1 + 2.0 * TABS_GAP, along(&b).0 - TABS_GAP));
+    // First on a dock whose apps are centred: they go before Start, at the far end.
+    let leads = group > 0.0 && parts.tabs_at == TabsAt::Start && !from_start;
+    let ahead = if leads { group } else { 0.0 };
+    // How far Start goes, and the apps, which were laid out after the tabs.
+    let head = if from_start { 0.0 } else { ((span - from - (at + len - ahead - parts.unfolded)) / 2.0).clamp(ahead, ahead + room) };
+    let apps = head - ahead;
+    let tabs = match parts.tabs_at {
+        TabsAt::Start if leads => from - group_at,
+        TabsAt::Start => 0.0,
+        // Clear of the apps, and of what is at the far end.
+        TabsAt::Middle => ((span - group) / 2.0).clamp(group_at + apps, group_at + room) - group_at,
+        TabsAt::End => room,
+    };
     let shift = |by: f32| move |r: RectF| if vertical { RectF { y: r.y + by, ..r } } else { RectF { x: r.x + by, ..r } };
-    let (h, t) = (shift(head), shift(room));
+    let (h, a, g, t) = (shift(head), shift(apps), shift(tabs), shift(room));
     DockParts {
         len: span,
         start: h(parts.start),
         fold: parts.fold.map(h),
         unfolded: parts.unfolded,
         search: parts.search.map(h),
-        tasks: parts.tasks.iter().copied().map(h).collect(),
-        more: parts.more.map(h),
+        tasks: parts.tasks.iter().copied().map(a).collect(),
+        more: parts.more.map(a),
+        tabs: parts.tabs.iter().copied().map(g).collect(),
+        tabs_grip: parts.tabs_grip.map(g),
+        tabs_at: parts.tabs_at,
         divider: t(parts.divider),
         chevron: parts.chevron.map(t),
         tray: parts.tray.iter().copied().map(t).collect(),
@@ -468,6 +518,9 @@ impl DockParts {
             search: self.search.map(m),
             tasks: self.tasks.iter().copied().map(m).collect(),
             more: self.more.map(m),
+            tabs: self.tabs.iter().copied().map(m).collect(),
+            tabs_grip: self.tabs_grip.map(m),
+            tabs_at: self.tabs_at,
             divider: m(self.divider),
             chevron: self.chevron.map(m),
             tray: self.tray.iter().copied().map(m).collect(),
@@ -506,6 +559,63 @@ mod tests {
             tray: 2, chevron: true, mic: true, lang: true, net: true, net_speed: true,
             sound: true, quick: true, battery: true, clock: true, desktop: true, ..Contents::default()
         }
+    }
+
+    #[test]
+    fn the_islands_tabs_go_to_the_start_the_middle_or_the_end() {
+        const SPAN: f32 = 2000.0;
+        for vertical in [false, true] {
+            let along = |r: RectF| if vertical { (r.y, r.y + r.h) } else { (r.x, r.x + r.w) };
+            let apps = Contents { search: true, tasks: 5, ..ENDS };
+            let laid = |tabs_at, tabs, from_start| {
+                let p = layout_dock(48.0, SPAN, vertical, Contents { tabs, tabs_at, ..apps }, BUTTON_W);
+                stretch(&p, SPAN, vertical, from_start)
+            };
+            // The apps are centred: they stay where they are without the tabs.
+            let plain = laid(TabsAt::Start, 0, false);
+            assert_eq!(plain.tabs_box(vertical), None);
+            for at in TabsAt::ALL {
+                let p = laid(at, 3, false);
+                assert_eq!((p.start, &p.search, &p.tasks, p.divider), (plain.start, &plain.search, &plain.tasks, plain.divider), "{at:?}");
+                let (from, to) = along(p.tabs_box(vertical).unwrap());
+                assert_eq!(to - from, TABS_GRIP + 3.0 * BUTTON_W);
+                match at {
+                    TabsAt::Start => assert_eq!(from, DOCK_PAD + TABS_GAP),
+                    // The apps have the middle: right after them.
+                    TabsAt::Middle => assert_eq!(from, along(*p.tasks.last().unwrap()).1 + TABS_GAP),
+                    TabsAt::End => assert_eq!(to + TABS_GAP, along(p.divider).0),
+                }
+            }
+            // The apps start at the end: the tabs come after Start and search.
+            let p = laid(TabsAt::Start, 3, true);
+            assert_eq!(along(p.start).0, DOCK_PAD);
+            let (from, to) = along(p.tabs_box(vertical).unwrap());
+            assert_eq!((from, to), (along(p.search.unwrap()).1 + TABS_GAP, along(p.tasks[0]).0 - TABS_GAP));
+            // Nothing else is in the middle then.
+            let (from, to) = along(laid(TabsAt::Middle, 3, true).tabs_box(vertical).unwrap());
+            assert_eq!(from + to, SPAN);
+        }
+    }
+
+    #[test]
+    fn the_islands_tabs_never_cover_the_apps_however_full_the_dock_is() {
+        for tasks in 0..40 {
+            for (tabs_at, from_start) in TabsAt::ALL.into_iter().flat_map(|at| [(at, false), (at, true)]) {
+                let p = layout_dock(48.0, 1400.0, false, Contents { tabs: 4, tabs_at, tasks, search: true, ..ENDS }, BUTTON_W);
+                let p = stretch(&p, 1400.0, false, from_start);
+                assert_eq!(p.tabs.len(), 4);
+                let mut cells = vec![p.start, p.divider, p.tabs_box(false).unwrap()];
+                cells.extend(p.search.into_iter().chain(p.more).chain(p.tasks.iter().copied()));
+                cells.sort_by(|a, b| a.x.total_cmp(&b.x));
+                assert!(cells.windows(2).all(|w| w[0].x + w[0].w <= w[1].x + 0.01), "{tasks} {tabs_at:?} {from_start}");
+                assert!(cells[0].x >= DOCK_PAD);
+            }
+        }
+        // Too short even for a few apps: the tabs go, last of all.
+        let short = Contents { tabs: 4, tasks: 6, weather: true, ..ENDS };
+        let docks: Vec<_> = (300..900).map(|span| layout_dock(48.0, span as f32, false, short, BUTTON_W)).collect();
+        assert!(docks.iter().all(|p| p.tabs.is_empty() == p.tabs_grip.is_none() && (!p.tabs.is_empty() || p.weather.is_none())));
+        assert!(docks[0].tabs.is_empty() && docks.iter().any(|p| p.tabs.len() == 4 && p.weather.is_none()) && docks[599].tabs.len() == 4);
     }
 
     #[test]

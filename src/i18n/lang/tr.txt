@@ -412,6 +412,16 @@ Open height	Yükseklik (açık)
 Open network	Açık ağ
 Open width	Genişlik (açık)
 Open {}	{} sayfasını aç
+On the island	Adada
+On the dock	Dock'ta
+Move back to the island	Adaya geri taşı
+Add to the dock	Dock'a ekle
+Place on the dock	Dock'taki yeri
+At the start	Başta
+In the middle	Ortada
+At the end	Sonda
+Drag it to move these, click it to add more of the island's tabs	Bunları taşımak için sürükle, adanın başka sekmelerini eklemek için tıkla
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	Dock'a taşınan sekmelerin birlikte durduğu yer; yanlarındaki + da oraya sürüklenebilir
 Opens the Search tab from any app	Arama sekmesini her uygulamadan açar
 Over maximised windows	Ekranı kaplayan pencerelerin üstünde
 PC screen only	Yalnızca bilgisayar ekranı

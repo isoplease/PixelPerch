@@ -71,7 +71,8 @@ To add a tab: a variant in `PanelId` (names, title, glyph), a line in
 `PANELS` (`config/mod.rs`), a `picture_` test, and the README. People who have a
 `panels` list of their own don't get a new tab from `PANELS`: add it to
 `LATER_PANELS` and raise `PANELS_VERSION`, and it is added to their list once.
-Settings lists every tab by itself.
+Settings lists every tab by itself, with a switch for the dock beside it while there
+is one.
 
 What a tab keeps goes through `kept.rs`: a JSON file written whole or not at
 all, and put aside as `.bad` when it can't be read. Text is typed into a
@@ -345,6 +346,18 @@ copies ask the newest release for `update-arm64.json`.
   only (`belongs_on`), also where every dock has the tray, as the owner asked. While a
   fullscreen app has sent every dock they belong on away (`Place::Gone`),
   `media::guest` names the dock that has them; `refresh_hiding` draws both again.
+- **The island's tabs on the dock** (`islandtabs.rs`, `[taskbar] tabs`, `tabs_at`,
+  the fork's own): a tab named there is on the main screen's dock and off the
+  island (`all_tabs` in `app.rs`: the island's first, `island_tabs` says how many).
+  Its place in `panels` stays, for when it comes back; without a dock it is back at
+  once. There is still one `App` window: a click brings it beside the icon
+  (`open_at_dock`, `place_at_dock`), where it has no row of tabs, and `go_home` puts
+  it back once it has faded. `spot` is set from the click until then, `leaving` only
+  while it fades; whatever places the island meanwhile goes home first (`place`).
+  Paused or hidden, the island still opens there. The dock hears what is open or new
+  through `set_marks`. The "+" is dragged by thirds of the dock (`place_at`);
+  `stretch` keeps the group off the apps, and after Start when those begin at the
+  dock's end. On a short dock it is the last to go before an app.
 - **Bubbles** (`DockParts::bubbles`, `[taskbar] bubbles`, off at first): a box
   behind each item after the divider; plain icons in a row share one, tray icons
   have none.

@@ -393,6 +393,16 @@ Open height	展开时高度
 Open width	展开时宽度
 Open {}	打开 {}
 Opens Windows' search	打开 Windows 搜索
+On the island	在灵动岛上
+On the dock	在程序坞上
+Move back to the island	移回灵动岛
+Add to the dock	添加到程序坞
+Place on the dock	在程序坞上的位置
+At the start	开头
+In the middle	中间
+At the end	末尾
+Drag it to move these, click it to add more of the island's tabs	拖动可一起移动，点击可添加灵动岛的其他标签页
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	移到程序坞的标签页一起放在哪里；也可以拖动旁边的 + 移到那里
 Opens the Search tab from any app	在任何应用中打开“搜索”标签页
 Over maximised windows	窗口最大化时
 PC screen only	仅电脑屏幕
