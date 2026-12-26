@@ -3,11 +3,12 @@
 //! or pause, the next one. They stay there whether something plays or not, and
 //! go to the player the Music tab shows.
 //!
-//! While something plays, a soft light in the colour of its cover breathes
-//! behind them (`render/glow.rs`).
+//! While something plays, a soft light in the colour of its cover, and hues
+//! next to it, breathes behind them (`render/glow.rs`).
 //!
-//! While a fullscreen app or video has the screen their dock is on, they are on
-//! another screen's dock (`shows_on`): that is when they are out of reach.
+//! One dock has them: the main screen's, or the second one's when they were
+//! picked for it. While a fullscreen app or video has that screen, they are on
+//! another one's dock (`shows_on`): that is when they are out of reach.
 
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK};

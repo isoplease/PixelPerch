@@ -872,9 +872,12 @@ mod tests {
         wait(700);
         let seen: Vec<u8> = (0..20).map(|_| { wait(200); red_at(200, 30) }).collect();
         let (low, high) = (*seen.iter().min().unwrap(), *seen.iter().max().unwrap());
-        assert!(low > 10 && high > low + 40, "{seen:?}");
+        assert!(low > 10 && high > low + 20, "{seen:?}");
         assert_eq!(red_at(80, 30), 0, "beside it");
-        assert!(red_at(105, 30) < red_at(200, 30), "softer at its ends");
+        // The next track's colour takes its place.
+        v.set_glow(Some(Glow { color: Rgba(0, 0, 255, 255), ..glow })).unwrap();
+        wait(900);
+        assert!(red_at(200, 30) < low, "the old one is gone");
         v.set_glow(None).unwrap();
         wait(900);
         assert_eq!(red_at(200, 30), 0);

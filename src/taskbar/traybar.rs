@@ -173,8 +173,12 @@ impl Host {
 
     /// Whether `item` goes on dock `i` as the settings have it.
     fn belongs_on(&self, i: usize, item: StatusItem) -> bool {
-        // The clock is on every dock, the rest where the tray is.
-        let usual = item == StatusItem::Clock || self.bar_is_full(i);
+        let usual = match item {
+            StatusItem::Clock => true,
+            // One dock has them, however many have the tray: the main one.
+            StatusItem::Media => self.main_bar() == Some(i),
+            _ => self.bar_is_full(i),
+        };
         self.cfg.shows_on(item, usual, self.second_bar().map(|b| b == i))
     }
 

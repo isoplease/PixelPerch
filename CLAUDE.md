@@ -340,8 +340,9 @@ copies ask the newest release for `update-arm64.json`.
   `start` joins the one that runs. Without a player the key itself is sent. The
   player's icon before them opens its window (`window_of`): the one that names the
   track in its title, else the app's first. While something plays, a light in the
-  cover's colour (else the app icon's) breathes behind them: `render/glow.rs`, done
-  by the compositor and off while the dock is away. While a
+  cover's colour (else the app icon's), with hues next to it, breathes behind them: `render/glow.rs`, done
+  by the compositor and off while the dock is away. They are on the main dock
+  only (`belongs_on`), also where every dock has the tray, as the owner asked. While a
   fullscreen app has sent every dock they belong on away (`Place::Gone`),
   `media::guest` names the dock that has them; `refresh_hiding` draws both again.
 - **Bubbles** (`DockParts::bubbles`, `[taskbar] bubbles`, off at first): a box
