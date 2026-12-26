@@ -41,6 +41,7 @@ use crate::log;
 use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
 use crate::monitors::MonitorInfo;
 use crate::render::device::RenderDevice;
+use crate::render::glow::Glow;
 use crate::render::island::IslandVisual;
 use crate::render::shoulder::Edge;
 use crate::ui::brand::Brand;
@@ -773,6 +774,8 @@ impl Bar {
         }
         let slides = was == Place::Out && self.hiding.place() == Place::Tucked;
         self.tucking = slides;
+        // Nothing breathes where nobody sees it.
+        self.visual.set_glow(None)?;
         self.visual.slide(self.way_out(), 0.0, slides)?;
         match self.dock {
             Some(d) if !slides => self.set_window(d),
@@ -946,7 +949,7 @@ impl Bar {
     }
 
     /// Paints the last scene again, where everything already is.
-    pub fn repaint(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme) {
+    pub fn repaint(&mut self, dev: &RenderDevice, text: &TextCache, theme: &Theme) {
         let (Some(scene), Some(dock)) = (&self.scene, self.dock) else { return };
         let s = self.monitor.scale;
         let at = offset_in(dock, self.rect);
@@ -961,6 +964,21 @@ impl Bar {
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, s, |p| paint(p, &self.parts, body, scene, &look));
         if let Err(e) = res {
             log::debug(&format!("taskbar draw failed: {e}"));
+        }
+        self.light_up();
+    }
+
+    /// The light behind the media keys goes where they are now.
+    fn light_up(&mut self) {
+        let s = self.monitor.scale;
+        let color = self.scene.as_ref().and_then(|b| b.media.as_ref()).and_then(|m| m.glow);
+        let glow = self.parts.media.zip(color).filter(|_| self.hiding.place() == Place::Out).map(|(r, color)| {
+            let r = bubble_rect(r, self.side);
+            let at = RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s };
+            Glow { at, radius: BUBBLE_RADIUS * s, color, breathes: crate::ui::hover::animations_on() }
+        });
+        if let Err(e) = self.visual.set_glow(glow) {
+            log::debug(&format!("the media keys' light failed: {e}"));
         }
     }
 
@@ -2046,7 +2064,7 @@ mod tests {
                 media: name.contains("media").then(|| if name.contains("idle") {
                     super::super::media::Shown::default()
                 } else {
-                    super::super::media::Shown { player: super::super::media::Player::Playing, icon: Some(shot::app_icon(p, 40, '\u{E768}', Rgba(0xE0, 0x2F, 0x2F, 0xFF))) }
+                    super::super::media::Shown { player: super::super::media::Player::Playing, glow: None, icon: Some(shot::app_icon(p, 40, '\u{E768}', Rgba(0xE0, 0x2F, 0x2F, 0xFF))) }
                 }),
                 devices: if name.contains("batteries") { super::super::devices::sample() } else { Vec::new() },
                 codex: name.contains("codex").then(super::super::codex::sample),

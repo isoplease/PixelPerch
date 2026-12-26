@@ -17,6 +17,8 @@ use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::Win32::System::SystemInformation::{GetSystemTimeAsFileTime, GetTickCount64};
 use windows::core::Result;
 
+use crate::config::Rgba;
+use crate::render::image::{accent_from_pixels, decode_pixels};
 use super::timeline::{ART_RETRIES, SessionState, art_retry_due, choose_art, held, pick_session, prefer};
 use super::{MediaSnapshot, MusicAction};
 use crate::events::{AppEvent, EventSender};
@@ -79,6 +81,8 @@ struct State {
     /// Late-art lookups made for this track, and whether one is on its way.
     art_tries: u8,
     art_pending: bool,
+    /// The colour of the picture it was last worked out for.
+    accent: Option<(Arc<Vec<u8>>, Option<Rgba>)>,
     last_sent: Option<Option<MediaSnapshot>>,
     /// The player switched to by hand, and when (#261).
     hand: Option<(Session, u64)>,
@@ -488,12 +492,28 @@ fn snapshot(st: &mut State, i: usize) -> Option<(MediaSnapshot, i64)> {
             updated_at_ms,
             rate,
             art: st.art.clone(),
+            accent: accent(st),
             no_seek,
             player: i,
             players: st.sessions.len(),
         },
         start_ticks,
     ))
+}
+
+/// The picture's colour, worked out once for each picture. A small copy says
+/// it as well as the whole.
+fn accent(st: &mut State) -> Option<Rgba> {
+    const PX: u32 = 32;
+    let art = st.art.as_ref()?;
+    if let Some((of, was)) = &st.accent
+        && of == art
+    {
+        return *was;
+    }
+    let found = decode_pixels(art, PX).ok().and_then(|(_, _, px)| accent_from_pixels(&px));
+    st.accent = Some((art.clone(), found));
+    found
 }
 
 fn read_thumbnail(props: &windows::Media::Control::GlobalSystemMediaTransportControlsSessionMediaProperties) -> Option<Vec<u8>> {

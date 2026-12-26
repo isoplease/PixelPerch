@@ -993,6 +993,7 @@ mod tests {
             updated_at_ms: now_ms(),
             rate: 1.0,
             art: None,
+            accent: None,
             no_seek: false,
             player: 0,
             players: 1,

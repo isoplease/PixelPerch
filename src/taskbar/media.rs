@@ -3,6 +3,9 @@
 //! or pause, the next one. They stay there whether something plays or not, and
 //! go to the player the Music tab shows.
 //!
+//! While something plays, a soft light in the colour of its cover breathes
+//! behind them (`render/glow.rs`).
+//!
 //! While a fullscreen app or video has the screen their dock is on, they are on
 //! another screen's dock (`shows_on`): that is when they are out of reach.
 
@@ -20,6 +23,7 @@ use crate::layout::RectF;
 use crate::music::panel::app_name;
 use crate::music::session::MusicService;
 use crate::music::{MediaSnapshot, MusicAction};
+use crate::render::image::accent_from_pixels;
 use crate::ui::painter::Painter;
 
 const GLYPH_PREV: char = '\u{E892}';
@@ -75,6 +79,8 @@ pub struct Shown {
     pub player: Player,
     /// The app that plays; `None` when its icon can't be found.
     pub icon: Option<ID2D1Bitmap1>,
+    /// The light behind them; none while nothing plays.
+    pub glow: Option<Rgba>,
 }
 
 /// The player's track, as far as the dock shows it.
@@ -85,6 +91,8 @@ struct Track {
     playing: bool,
     title: String,
     artist: String,
+    /// The cover's colour, when it has one.
+    accent: Option<Rgba>,
 }
 
 #[derive(Default)]
@@ -92,6 +100,8 @@ pub struct Media {
     /// Only while the keys are switched on.
     service: Option<MusicService>,
     track: Option<Track>,
+    /// The colour of an app's icon, for tracks without a cover: read once.
+    icon_color: Option<(String, Option<Rgba>)>,
 }
 
 impl Media {
@@ -107,12 +117,13 @@ impl Media {
     /// What plays now; whether the dock shows it differently. A player tells of
     /// its place in the track all the time, which changes nothing here.
     pub fn take(&mut self, now: Option<&MediaSnapshot>) -> bool {
-        if self.service.is_none() {
-            return false;
-        }
-        let looks = |m: &Self| (m.player(), m.track.as_ref().map(|t| t.app.clone()));
+        self.service.is_some() && self.see(now)
+    }
+
+    fn see(&mut self, now: Option<&MediaSnapshot>) -> bool {
+        let looks = |m: &Self| (m.player(), m.track.as_ref().map(|t| (t.app.clone(), t.accent)));
         let before = looks(self);
-        self.track = now.map(|s| Track { app: s.app_id.clone(), playing: s.playing, title: s.title.clone(), artist: s.artist.clone() });
+        self.track = now.map(|s| Track { app: s.app_id.clone(), playing: s.playing, title: s.title.clone(), artist: s.artist.clone(), accent: s.accent });
         looks(self) != before
     }
 
@@ -131,6 +142,20 @@ impl Media {
         match &self.service {
             Some(s) if self.track.is_some() => s.act(action),
             _ => crate::controls::system::send_keys(&[code]),
+        }
+    }
+
+    /// The colour of the icon `key` has, from the first of `sources` that can be
+    /// read; `None` when it is grey.
+    fn icon_color(&mut self, key: &str, sources: &[String]) -> Option<Rgba> {
+        const PX: i32 = 32;
+        match &self.icon_color {
+            Some((of, c)) if of == key => *c,
+            _ => {
+                let c = sources.iter().find_map(|s| icons::icon_pixels(s, PX).ok()).and_then(|(_, _, px)| accent_from_pixels(&px));
+                self.icon_color = Some((key.into(), c));
+                c
+            }
         }
     }
 
@@ -172,16 +197,19 @@ impl Host {
     /// What dock `i` draws of the media keys: the app's icon is its button's.
     pub(super) fn media_shown(&mut self, i: usize) -> Shown {
         let player = self.media.player();
-        let Some(track) = &self.media.track else { return Shown { player, icon: None } };
+        let Some(track) = &self.media.track else { return Shown::default() };
+        let cover = track.accent;
         let windows: Vec<&TaskWindow> = self.tasks.handles().filter_map(|h| self.tasks.window(h)).collect();
         let group = window_of(&windows, &track.app, &track.title).and_then(|h| self.tasks.group_of(h)).map(|g| self.tasks.groups()[g].clone());
         let (key, sources) = match group {
             Some(g) => (g.key.clone(), self.icon_sources(&g)),
             None if pins::valid_app_id(&track.app) => (format!("media:{}", track.app), vec![format!("shell:AppsFolder\\{}", track.app)]),
-            None => return Shown { player, icon: None },
+            None => (String::new(), Vec::new()),
         };
         let px = icons::native_icon_px(APP_ICON, self.bars[i].monitor.scale);
-        Shown { player, icon: self.icons.get(&self.dev, &key, &sources, px) }
+        let glow = (player == Player::Playing).then(|| cover.or_else(|| self.media.icon_color(&key, &sources)).unwrap_or(self.theme.accent));
+        let icon = if sources.is_empty() { None } else { self.icons.get(&self.dev, &key, &sources, px) };
+        Shown { player, icon, glow }
     }
 
     /// A click on one of the parts.
@@ -309,6 +337,18 @@ mod tests {
         assert_eq!(window_of(&all, "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "Other"), Some(4));
         assert_eq!(window_of(&all, "308046B0AF4A39CB", "Other"), Some(5));
         assert_eq!(window_of(&all, "vlc.exe", "Song"), None);
+    }
+
+    #[test]
+    fn the_next_tracks_colour_is_shown_but_not_its_place_in_time() {
+        let red = Some(Rgba(255, 0, 0, 255));
+        let mut m = Media { track: None, ..Media::default() };
+        let one = MediaSnapshot { app_id: "a".into(), playing: true, accent: red, ..MediaSnapshot::default() };
+        assert!(m.see(Some(&one)));
+        assert!(!m.see(Some(&MediaSnapshot { position_ms: 5000, ..one.clone() })));
+        assert!(m.see(Some(&MediaSnapshot { accent: None, ..one.clone() })));
+        assert!(m.see(Some(&MediaSnapshot { playing: false, accent: None, ..one })));
+        assert!(m.see(None));
     }
 
     #[test]

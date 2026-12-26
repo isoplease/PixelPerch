@@ -344,7 +344,8 @@ and low for the town typed in the Widgets tab. A click opens that tab.
 **Media keys on the dock** (off at first, in **Settings, Dock widgets**) puts
 previous, play and next just before the tray icons, for the player the Music tab
 shows; point at play to see the track. The icon before them is the app that plays,
-and a click on it opens its window (in a browser, not the tab). They stay there when nothing plays. While a
+and a click on it opens its window (in a browser, not the tab). While something
+plays, a soft light in the colour of its cover breathes behind them. They stay there when nothing plays. While a
 game or a fullscreen video has their screen, they are on the other screen's dock,
 and go back with the first one.
 
