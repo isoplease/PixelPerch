@@ -870,9 +870,9 @@ mod tests {
         let glow = Glow { at: RectF { x: 100.0, y: 10.0, w: 200.0, h: 40.0 }, radius: 9.0, color: RED, breathes: true };
         v.set_glow(Some(glow)).unwrap();
         wait(700);
-        let seen: Vec<u8> = (0..20).map(|_| { wait(200); red_at(200, 30) }).collect();
+        let seen: Vec<u8> = (0..20).map(|_| { wait(300); red_at(200, 30) }).collect();
         let (low, high) = (*seen.iter().min().unwrap(), *seen.iter().max().unwrap());
-        assert!(low > 10 && high > low + 20, "{seen:?}");
+        assert!(low > 10 && high > low + 15, "{seen:?}");
         assert_eq!(red_at(80, 30), 0, "beside it");
         // The next track's colour takes its place.
         v.set_glow(Some(Glow { color: Rgba(0, 0, 255, 255), ..glow })).unwrap();

@@ -28,10 +28,12 @@ struct Lamp {
     hues: &'static [f32],
 }
 
+/// Quiet on purpose: with stronger sides and hues further off, the owner found
+/// it as distracting as RGB lighting.
 const LAMPS: [Lamp; 3] = [
-    Lamp { along: 0.08, alpha: 0.34, breath_ms: 5300, hues: &[-30.0, -55.0, -80.0, -100.0] },
-    Lamp { along: 0.92, alpha: 0.34, breath_ms: 6100, hues: &[30.0, 55.0, 80.0, 100.0] },
-    Lamp { along: 0.5, alpha: 0.30, breath_ms: 3800, hues: &[0.0] },
+    Lamp { along: 0.08, alpha: 0.2, breath_ms: 6700, hues: &[-15.0, -30.0, -45.0] },
+    Lamp { along: 0.92, alpha: 0.2, breath_ms: 7900, hues: &[15.0, 30.0, 45.0] },
+    Lamp { along: 0.5, alpha: 0.24, breath_ms: 5200, hues: &[0.0] },
 ];
 /// How far a light reaches, next to the box: along it, and across it. Past the
 /// box on every side, so no edge of it shows.
@@ -40,13 +42,13 @@ const REACH: [f32; 2] = [0.62, 1.5];
 /// slowly again, as real light seen through frosted glass does.
 const FALL: [(f32, f32); 5] = [(0.0, 1.0), (0.25, 0.84), (0.5, 0.5), (0.75, 0.18), (1.0, 0.0)];
 /// Colourful enough that its hue can be told.
-const MIN_SATURATION: f32 = 0.6;
+const MIN_SATURATION: f32 = 0.45;
 /// Breathed out, next to its brightest.
-const LOW: f32 = 0.4;
+const LOW: f32 = 0.5;
 /// For those who switched Windows' animations off: it stands still at this.
 const STILL: f32 = 0.7;
 /// Through all its hues and back.
-const WANDER_MS: i64 = 24_000;
+const WANDER_MS: i64 = 40_000;
 /// Coming, going, and changing from one colour to the next.
 const FADE_MS: i64 = 600;
 
@@ -220,6 +222,6 @@ mod tests {
         assert_eq!(turned(red, -120.0), Rgba(0, 0, 255, 255));
         // A pale one gets colourful enough to tell.
         let Rgba(r, g, b, _) = turned(Rgba(255, 230, 230, 255), 120.0);
-        assert!(g == 255 && r < 110 && b < 110, "{r} {g} {b}");
+        assert!(g == 255 && r < 150 && b < 150, "{r} {g} {b}");
     }
 }
