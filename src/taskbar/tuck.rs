@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, w};
 
 use super::hide::{Hiding, Place, Seen, cover_of};
-use super::{Host, winwatch};
+use super::{Host, media, winwatch};
 use crate::config::BarWidth;
 use crate::layout::RectI;
 use crate::{log, monitors};
@@ -149,6 +149,7 @@ impl Host {
         self.note_screens(seen.iter().filter(|(_, _, s)| !monitors::is_desktop(&s.class)).map(|(h, id, _)| (*h, id.clone())).collect());
         let windows: Vec<(String, Seen)> = seen.into_iter().map(|(_, id, s)| (id, s)).collect();
         let game = monitors::game_holds_screen();
+        let keys_were = media::guest(&self.media_docks());
         let mut reshaped = false;
         for i in 0..self.bars.len() {
             let Some(dock) = self.bars[i].dock() else { continue };
@@ -168,6 +169,13 @@ impl Host {
                 }
                 reshaped = true;
                 self.redraw(i);
+            }
+        }
+        // The media keys go to another screen's dock, or back.
+        if self.cfg.media {
+            let keys_are = media::guest(&self.media_docks());
+            if keys_are != keys_were {
+                keys_were.into_iter().chain(keys_are).for_each(|i| self.redraw(i));
             }
         }
         if reshaped {
@@ -199,6 +207,7 @@ impl Host {
             || b.handle.as_ref().is_some_and(|h| pointer_in(h.rect))
             || (out && pointer_in(b.keep_open_strip()))
             || self.flyout.as_ref().is_some_and(|f| f.bar == i)
+            || self.tab_is_open(i)
             || self.peek.as_ref().is_some_and(|p| p.bar == i)
             || (out && menu_against(b.rect, b.monitor.rect))
     }

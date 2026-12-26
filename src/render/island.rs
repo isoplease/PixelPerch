@@ -8,6 +8,7 @@
 //!     ├── light    (rim and sheen, if `[glass]` asks; see glass.rs)
 //!     ├── hl_layer (ContainerVisual, pinned to the window like content)
 //!     │   └── hl   (SpriteVisual: rounded hover highlight; taskbar)
+//!     ├── glow     (a breathing light, once one is asked for; see glow.rs)
 //!     └── content  (SpriteVisual: D2D drawing surface)
 //! └── shoulders (two corner pieces for the hanging notch; see shoulder.rs)
 //! ```
@@ -34,6 +35,7 @@ use crate::config::{Backdrop, Rgba, Theme};
 use crate::events::WM_APP_ANIM_DONE;
 use crate::render::device::RenderDevice;
 use crate::render::glass::{self, Light, Look};
+use crate::render::glow::{Glow, GlowVisual};
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
 
 /// Spring feel: slightly under-damped, quick.
@@ -71,6 +73,8 @@ pub struct IslandVisual {
     /// tint alone changes with the music.
     behind: Option<(Look, CompositionBrush)>,
     light: Option<Light>,
+    /// Made when it is first asked for.
+    glow: Option<GlowVisual>,
     /// Where the glass was last put, for a light that comes later.
     place: Option<glass::Place>,
     /// `at`: where the content's corner is in the window. The content stays
@@ -264,6 +268,7 @@ impl IslandVisual {
             d2d_factory: dev.d2d_factory.clone(),
             behind: None,
             light: None,
+            glow: None,
             place: None,
             anchor,
             content_from_island: false,
@@ -553,6 +558,22 @@ impl IslandVisual {
         Ok(())
     }
 
+    /// A soft light under the content, or none (it fades out). See glow.rs.
+    pub fn set_glow(&mut self, glow: Option<Glow>) -> Result<()> {
+        let c = &self.dev_compositor;
+        if self.glow.is_none() && glow.is_some() {
+            let v = GlowVisual::new(c)?;
+            // In the content's frame, as the highlight is.
+            let pin = c.CreateExpressionAnimationWithExpression(&HSTRING::from("anchor.at - island.Offset"))?;
+            pin.SetReferenceParameter(&HSTRING::from("island"), &self.island)?;
+            pin.SetReferenceParameter(&HSTRING::from("anchor"), &self.anchor)?;
+            v.layer.StartAnimation(&HSTRING::from("Offset"), &pin)?;
+            self.island.Children()?.InsertBelow(&v.layer, &self.content)?;
+            self.glow = Some(v);
+        }
+        self.glow.as_mut().map_or(Ok(()), |v| v.set(c, glow))
+    }
+
     /// Springs the whole visual to `by` px from its place, fading to
     /// `opacity`. With `notify`, `WM_APP_ANIM_DONE` is posted when it
     /// settles.
@@ -591,6 +612,15 @@ impl IslandVisual {
             self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, self.pace, small)?)?;
             self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 0.0, POP_OUT_MS)?)
         }
+    }
+
+    /// What `pop` did is over: whole again, and seen or not as `set_seen` has it.
+    pub fn end_pop(&self) -> Result<()> {
+        let c = &self.dev_compositor;
+        let whole = Vector3 { x: 1.0, y: 1.0, z: 1.0 };
+        self.root.SetScale(whole)?;
+        self.root.StartAnimation(&HSTRING::from("Scale"), &at_once3(c, whole)?)?;
+        self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, if self.seen { 1.0 } else { 0.0 }, SEEN_IN_MS)?)
     }
 
     /// Sets the content layer's opacity at once (stops any running fade).
@@ -837,6 +867,29 @@ mod tests {
             show(None, 150);
         }
         assert!(wrong.is_empty(), "(rested, gap, seen): {wrong:?}");
+    }
+
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_glow_breathes_where_it_was_put_and_goes_out() {
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
+        v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, None, 0.0, false).unwrap();
+        let red_at = |x: i32, y: i32| crate::tools::capture::grab(stage.at).unwrap().px[((y * W + x) * 4 + 2) as usize];
+        let glow = Glow { at: RectF { x: 100.0, y: 10.0, w: 200.0, h: 40.0 }, radius: 9.0, color: RED, breathes: true };
+        v.set_glow(Some(glow)).unwrap();
+        wait(700);
+        let seen: Vec<u8> = (0..20).map(|_| { wait(300); red_at(200, 30) }).collect();
+        let (low, high) = (*seen.iter().min().unwrap(), *seen.iter().max().unwrap());
+        assert!(low > 10 && high > low + 15, "{seen:?}");
+        assert_eq!(red_at(80, 30), 0, "beside it");
+        // The next track's colour takes its place.
+        v.set_glow(Some(Glow { color: Rgba(0, 0, 255, 255), ..glow })).unwrap();
+        wait(900);
+        assert!(red_at(200, 30) < low, "the old one is gone");
+        v.set_glow(None).unwrap();
+        wait(900);
+        assert_eq!(red_at(200, 30), 0);
     }
 
     /// The pointer going along the dock a hundred times at each speed. Takes

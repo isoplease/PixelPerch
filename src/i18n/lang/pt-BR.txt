@@ -393,6 +393,16 @@ Open height	Altura (aberta)
 Open width	Largura (aberta)
 Open {}	Abrir {}
 Opens Windows' search	Abre a pesquisa do Windows
+On the island	Na ilha
+On the dock	No dock
+Move back to the island	Voltar para a ilha
+Add to the dock	Adicionar ao dock
+Place on the dock	Lugar no dock
+At the start	No início
+In the middle	No meio
+At the end	No fim
+Drag it to move these, click it to add more of the island's tabs	Arraste para mover estas, clique para adicionar mais guias da ilha
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	Onde ficam juntas as guias movidas para o dock; o + ao lado delas também pode ser arrastado
 Opens the Search tab from any app	Abre a guia Pesquisar de qualquer aplicativo
 Over maximised windows	Sobre janelas maximizadas
 PC screen only	Somente tela do PC
@@ -824,6 +834,12 @@ This is no PixelPerch backup, or it is damaged.	Este não é um backup do PixelP
 The backup couldn't be restored. Nothing was changed.	Não foi possível restaurar o backup. Nada foi alterado.
 Bubbles	Bolhas
 A rounded box behind each item beside the dock's clock	Uma caixa arredondada atrás de cada item ao lado do relógio do dock
+Media keys	Teclas de mídia
+Media keys on the dock	Teclas de mídia no dock
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Anterior, reproduzir e próxima antes dos ícones da bandeja; enquanto um app em tela cheia ocupa a tela delas, ficam no dock da outra
+Previous track	Faixa anterior
+Next track	Próxima faixa
+Play or pause	Reproduzir ou pausar
 Weather on the dock	Clima no dock
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	A cidade digitada na aba Widgets, consultada a cada meia hora; um clique abre essa aba
 Codex limits on the dock	Limites do Codex no dock

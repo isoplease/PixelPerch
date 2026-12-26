@@ -15,6 +15,7 @@ use super::pins;
 use super::tray::order_key;
 use crate::config::StatusItem;
 use crate::layout::RectF;
+use crate::panels::PanelId;
 
 /// A button held down, and dragged once the pointer has moved enough.
 pub(super) struct Press {
@@ -27,6 +28,14 @@ pub(super) struct Press {
     tray: bool,
     /// A system button, and the part of the dock it is.
     sys: Option<(StatusItem, BarHit)>,
+    /// One of the island's tabs, or the "+" they all go with.
+    tab: Option<Held>,
+}
+
+#[derive(Clone, Copy)]
+enum Held {
+    Tab(PanelId),
+    All,
 }
 
 impl Press {
@@ -135,9 +144,11 @@ impl Host {
 
     pub(super) fn on_press(&mut self, i: usize, x: i32, y: i32) {
         self.press = match self.bars[i].hit(x, y) {
-            Some(BarHit::Task(g)) => self.bar_groups(i).get(g).map(|g| Press { bar: i, key: g.key.clone(), at: (x, y), dragging: false, tray: false, sys: None }),
-            Some(BarHit::Tray(k)) => self.tray_view.shown.get(k).map(|ic| Press { bar: i, key: order_key(ic), at: (x, y), dragging: false, tray: true, sys: None }),
-            Some(h) => sys_item(h).map(|s| Press { bar: i, key: String::new(), at: (x, y), dragging: false, tray: false, sys: Some((s, h)) }),
+            Some(BarHit::Task(g)) => self.bar_groups(i).get(g).map(|g| Press { bar: i, key: g.key.clone(), at: (x, y), dragging: false, tray: false, sys: None, tab: None }),
+            Some(BarHit::Tray(k)) => self.tray_view.shown.get(k).map(|ic| Press { bar: i, key: order_key(ic), at: (x, y), dragging: false, tray: true, sys: None, tab: None }),
+            Some(BarHit::Tab(k)) => self.tab_at(k).map(|id| Press { bar: i, key: String::new(), at: (x, y), dragging: false, tray: false, sys: None, tab: Some(Held::Tab(id)) }),
+            Some(BarHit::Tabs) => Some(Press { bar: i, key: String::new(), at: (x, y), dragging: false, tray: false, sys: None, tab: Some(Held::All) }),
+            Some(h) => sys_item(h).map(|s| Press { bar: i, key: String::new(), at: (x, y), dragging: false, tray: false, sys: Some((s, h)), tab: None }),
             None => None,
         };
     }
@@ -163,9 +174,14 @@ impl Host {
     }
 
     fn drag_to(&mut self, i: usize, x: i32, y: i32) {
-        let Some((key, tray, sys)) = self.press.as_ref().map(|p| (p.key.clone(), p.tray, p.sys)) else { return };
+        let Some((key, tray, sys, tab)) = self.press.as_ref().map(|p| (p.key.clone(), p.tray, p.sys, p.tab)) else { return };
         let vertical = self.side.is_vertical();
         let pos = if vertical { y } else { x } as f32 / self.bars[i].monitor.scale;
+        match tab {
+            Some(Held::Tab(id)) => return self.drag_tab_to(i, id, pos),
+            Some(Held::All) => return self.drag_tabs_to(i, if vertical { self.bars[i].rect.top + y } else { self.bars[i].rect.left + x }),
+            None => {}
+        }
         if let Some((item, part)) = sys {
             return self.drag_sys_to(i, item, part, pos, vertical);
         }
@@ -248,6 +264,14 @@ impl Host {
             self.save_tray_order();
             return true;
         }
+        match p.tab {
+            Some(Held::Tab(_)) => self.save_tabs(),
+            Some(Held::All) => self.save_tabs_place(),
+            None => {}
+        }
+        if p.tab.is_some() {
+            return true;
+        }
         if p.sys.is_some() {
             let names: Vec<String> = self.cfg.order().iter().map(|s| s.name().to_string()).collect();
             self.save("status_order", &crate::settings::edit::toml_array(&names));
@@ -269,7 +293,8 @@ fn item_moved(order: &[StatusItem], from: StatusItem, to: StatusItem) -> Vec<Sta
     moved(order, at(from), at(to))
 }
 
-/// The system button a part of the dock is, if it is one.
+/// The system button a part of the dock is, if it is one to drag: the media
+/// keys are pinned where they are.
 fn sys_item(h: BarHit) -> Option<StatusItem> {
     Some(match h {
         BarHit::Mic => StatusItem::Mic,
@@ -314,7 +339,7 @@ mod tests {
         // To the right: after the clock, past the hidden ones between.
         assert_eq!(item_moved(&o, Network, Clock).last(), Some(&Network));
         // To the left: before the network.
-        assert_eq!(item_moved(&o, Clock, Network)[..5], [Tray, Mic, Language, Clock, Network]);
+        assert_eq!(item_moved(&o, Clock, Network)[..5], [Media, Tray, Mic, Language, Clock]);
         assert_eq!(item_moved(&o, Sound, Sound), o);
     }
 

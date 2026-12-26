@@ -45,11 +45,13 @@ use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
-use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab};
+use crate::taskbar::islandtabs::DockSpot;
+use crate::ui::tabs::{PANEL_INSET, TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Finished, Status};
 use crate::window::tray::{Tray, TrayCommand};
 use crate::window::hotkeys::{Hotkeys, JOBS, Job, Refused};
+use crate::window::outside::{self, Outside};
 use crate::window::{foreground, overlay};
 
 /// How strong the highlight under the pointer is (alpha of the text colour).
@@ -106,6 +108,11 @@ const BAR_WAKE_MS: u64 = 500;
 const AREA_AGAIN_MS: u32 = 400;
 /// Reads config.toml again after another program had it open.
 const TIMER_CONFIG: usize = 19;
+/// A tab closed beside the dock has faded: the window goes back up.
+const TIMER_HOME: usize = 20;
+/// Between the dock and a tab opened from it, and that window's corners (DIP).
+const DOCK_TAB_GAP: f32 = 8.0;
+const DOCK_TAB_RADIUS: f32 = 18.0;
 const CONFIG_AGAIN_MS: u32 = 500;
 /// Room between a bar along the top and the island below it (DIP): more
 /// than a dock grows under the pointer.
@@ -179,8 +186,23 @@ pub struct App {
     polling: bool,
     tracking_leave: bool,
     collapse_pending: bool,
+    /// The island's tabs, then those moved to the dock.
     panels: Vec<Box<dyn Panel>>,
+    /// How many of them are the island's.
+    island_tabs: usize,
     active: usize,
+    /// The window is beside this icon of the dock now, a tab open in it.
+    spot: Option<DockSpot>,
+    /// That tab has closed and fades; `go_home` ends it.
+    leaving: bool,
+    /// That tab was opened with a click: it stays until a click outside it, or
+    /// on its icon again.
+    stays: bool,
+    outside: Outside,
+    /// The window was last popped up or away there.
+    popped: bool,
+    /// The tab the island comes back to after one on the dock.
+    home_tab: Option<PanelId>,
     hits: Vec<HitRegion>,
     /// What the pointer is over in the open island, lit by the compositor.
     hover: crate::ui::hover::Hover,
@@ -459,8 +481,17 @@ fn app_of_popup(popup: Option<&PopupKind>) -> Option<(&str, &str)> {
 fn panel_ids(cfg: &Config) -> Vec<PanelId> {
     // The dock's battery opens Windows' quick settings instead.
     let windows_quick = cfg.taskbar.enabled && cfg.taskbar.battery == crate::config::BatteryOpens::Windows;
-    let order: Vec<PanelId> = panel_order(&cfg.panels).into_iter().filter(|id| !(windows_quick && *id == PanelId::Controls)).collect();
-    if order.is_empty() { vec![PanelId::Music] } else { order }
+    let dock = cfg.taskbar.island_tabs();
+    let order: Vec<PanelId> = panel_order(&cfg.panels).into_iter().filter(|id| !dock.contains(id) && !(windows_quick && *id == PanelId::Controls)).collect();
+    if order.is_empty() && dock.is_empty() { vec![PanelId::Music] } else { order }
+}
+
+/// The island's tabs, then those moved to the dock; and how many are the island's.
+fn all_tabs(cfg: &Config) -> (Vec<PanelId>, usize) {
+    let mut ids = panel_ids(cfg);
+    let island = ids.len();
+    ids.extend(cfg.taskbar.island_tabs());
+    (ids, island)
 }
 
 /// Whether the tray icon shows: the setting, or the dock is off. With the
@@ -512,7 +543,8 @@ impl App {
         crate::calendar::feeds::set_notes(cfg.calendar.notes);
         crate::music::session::set_player(&cfg.music.player);
         clock::set_formats(&cfg.general.date_format, cfg.general.time_format);
-        let panels = arrange_panels(&panel_ids(&cfg), Vec::new(), &tx);
+        let (ids, island_tabs) = all_tabs(&cfg);
+        let panels = arrange_panels(&ids, Vec::new(), &tx);
         config::watch::spawn(config::data_dir(), tx.clone());
         crate::render::lost::tell(hwnd);
         let mut app = App {
@@ -543,7 +575,14 @@ impl App {
             tracking_leave: false,
             collapse_pending: false,
             panels,
+            island_tabs,
             active: 0,
+            spot: None,
+            leaving: false,
+            stays: false,
+            outside: Outside::default(),
+            popped: false,
+            home_tab: None,
             hits: Vec::new(),
             hover: Default::default(),
             glide: Default::default(),
@@ -595,6 +634,7 @@ impl App {
         app.update_sources();
         popup::osd::watch();
         app.tell_tabs();
+        app.tell_dock();
         crate::shelf::drop::accept(hwnd, app.tx.clone());
         if let Err(e) = crate::clipboard::watch::listen(hwnd) {
             log::debug(&format!("clipboard listener failed: {e}"));
@@ -807,6 +847,11 @@ impl App {
 
     /// Opens the island on a tab; false when it can't open now.
     fn show_tab(&mut self, id: PanelId) -> bool {
+        if self.on_dock(id) {
+            // Nobody asked the dock for it, so not over a game.
+            return !crate::monitors::game_holds_screen() && self.open_at_dock(id);
+        }
+        self.quit_dock();
         if self.size == SizeClass::Expanded {
             self.select_tab(id);
         } else if let Some(idx) = self.panels.iter().position(|p| p.id() == id) {
@@ -850,6 +895,8 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
+        // What the island may do is a matter of its own screen again.
+        self.go_home();
         if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
             if k.can_wait() {
                 self.waiting.push(k);
@@ -941,6 +988,9 @@ impl App {
     /// Whether music started or ended while closed, for another size, or to
     /// be seen or not at the same one.
     fn rest_changed(&self) -> bool {
+        if self.leaving {
+            return false;
+        }
         let closed = self.size != SizeClass::Expanded && !self.size.is_popup();
         let rest = self.rest_size();
         let seen = !unseen(rest, self.is_live(), self.cfg.current.island.idle);
@@ -972,6 +1022,12 @@ impl App {
     /// the island springs to its new size and place inside it. The window
     /// moves only for another monitor or island settings.
     pub fn place(&mut self, size: SizeClass, animate: bool) -> Result<()> {
+        if self.leaving {
+            self.leave_dock();
+        }
+        if self.spot.is_some() {
+            return self.place_at_dock();
+        }
         let island = &self.cfg.current.island;
         let scale = self.monitor.scale;
         let area = self.island_area();
@@ -1002,7 +1058,208 @@ impl App {
         self.sync_closed_input(!self.shrinking);
         self.keep_room();
         self.update_volume_keys();
+        if std::mem::take(&mut self.popped) {
+            self.visual.end_pop()?;
+            self.apply_visibility();
+            self.tell_tabs();
+            self.tell_dock();
+        }
         Ok(())
+    }
+
+    /// Whether a tab is open beside the dock.
+    fn at_dock(&self) -> bool {
+        self.spot.is_some() && !self.leaving
+    }
+
+    /// Whether the user moved tab `id` to the dock.
+    fn on_dock(&self, id: PanelId) -> bool {
+        self.panels[self.island_tabs..].iter().any(|p| p.id() == id)
+    }
+
+    /// The island's own tabs, in order.
+    fn island_order(&self) -> Vec<PanelId> {
+        self.panels[..self.island_tabs].iter().map(|p| p.id()).collect()
+    }
+
+    /// How large what the window shows is (DIP).
+    fn content_dip(&self) -> (f32, f32) {
+        let island = &self.cfg.current.island;
+        if self.at_dock() { crate::layout::dock_tab_size(island) } else { island_size_dip(island, self.size) }
+    }
+
+    /// How much of the open window's top is the row of tabs (DIP).
+    fn tab_row(&self) -> f32 {
+        if self.at_dock() { 0.0 } else { TAB_ROW_HEIGHT }
+    }
+
+    /// Puts the window beside its icon on the dock.
+    fn place_at_dock(&mut self) -> Result<()> {
+        let Some(spot) = &self.spot else { return Ok(()) };
+        let s = self.monitor.scale;
+        let (w, h) = crate::layout::dock_tab_size(&self.cfg.current.island);
+        let (w, h) = ((w * s).round() as i32, (h * s).round() as i32);
+        let r = taskbar::geometry::beside(spot.anchor, w, h, self.monitor.rect, (DOCK_TAB_GAP * s).round() as i32, spot.side);
+        if self.window_rect == r { self.come_to_front() } else { self.move_window(r)? }
+        self.visual.set_shape(Vector2 { x: w as f32, y: h as f32 }, Vector2 { x: 0.0, y: 0.0 }, DOCK_TAB_RADIUS * s, None, 0.0, false)?;
+        self.visual.set_seen(true, false)?;
+        self.shrinking = false;
+        self.size = SizeClass::Expanded;
+        self.target_rect = r;
+        self.sync_closed_input(true);
+        self.update_volume_keys();
+        Ok(())
+    }
+
+    /// Opens tab `id` beside its icon on the dock; false when it can't.
+    fn open_at_dock(&mut self, id: PanelId) -> bool {
+        let Some(idx) = self.panels.iter().position(|p| p.id() == id).filter(|i| *i >= self.island_tabs) else { return false };
+        if self.at_dock() && self.active == idx {
+            return true;
+        }
+        let Some(spot) = taskbar::islandtabs::spot(id) else { return false };
+        // One window for all of them: what is open closes first.
+        self.collapse();
+        self.go_home();
+        self.home_tab = self.panels.get(self.active).map(|p| p.id());
+        self.waiting.extend(self.popups.clear());
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
+        }
+        self.tab_slide = TabSlide::default();
+        let _ = self.visual.set_bars(None);
+        self.monitor = spot.monitor.clone();
+        self.spot = Some(spot.clone());
+        self.active = idx;
+        self.presence = self.compute_presence();
+        if let Err(e) = self.resize_content().and_then(|_| self.place(SizeClass::Expanded, false)) {
+            log::debug(&format!("a tab beside the dock failed: {e}"));
+            self.leaving = true;
+            self.popped = true;
+            self.go_home();
+            return false;
+        }
+        self.apply_visibility();
+        self.with_active(|p, ctx| p.on_open(ctx));
+        self.redraw();
+        let _ = self.visual.set_content_opacity(1.0);
+        let (x, y) = taskbar::flyout::pop_origin(self.target_rect, spot.anchor);
+        self.popped = true;
+        if let Err(e) = self.visual.pop(Vector2 { x, y }, true) {
+            log::debug(&format!("a tab beside the dock failed to grow: {e}"));
+        }
+        self.held_until = Some(Self::now_ms() + DOCK_HOLD_MS);
+        self.look_at_wallpaper(false);
+        self.tell_tabs();
+        self.tell_dock();
+        true
+    }
+
+    /// A tab's icon on the dock was clicked, or files rest on it.
+    fn on_dock_tab(&mut self, id: PanelId, toggle: bool) {
+        if toggle && self.at_dock() && self.panels[self.active].id() == id {
+            self.collapse();
+        } else if self.open_at_dock(id) && toggle {
+            self.stay_open();
+            if id == PanelId::Search {
+                // Clicked to search: type at once.
+                self.panel_action(&Action::Search(SearchAction::Focus));
+            }
+        }
+    }
+
+    /// Leaves the tab beside the dock open when the pointer goes.
+    fn stay_open(&mut self) {
+        self.stays = true;
+        self.outside = Outside::default();
+        outside::listen(self.hwnd(), true);
+    }
+
+    fn stay_no_longer(&mut self) {
+        if std::mem::take(&mut self.stays) {
+            outside::listen(self.hwnd(), false);
+        }
+    }
+
+    /// A mouse button went down or up anywhere while a tab stays open.
+    fn on_any_button(&mut self, b: outside::Button) {
+        let mut pt = POINT::default();
+        if unsafe { GetCursorPos(&mut pt) }.is_err() {
+            return;
+        }
+        let Some(spot) = &self.spot else { return };
+        let ours = self.target_rect.contains(pt.x, pt.y) || spot.anchor.contains(pt.x, pt.y) || self.picker.is_some() || outside::on_own_dialog(pt);
+        if self.outside.on(b, !ours) {
+            self.collapse();
+        }
+    }
+
+    /// The tab beside the dock shrinks back to its icon; the window goes home
+    /// once that is over.
+    fn close_at_dock(&mut self) {
+        self.stay_no_longer();
+        let Some(spot) = &self.spot else { return };
+        let (x, y) = taskbar::flyout::pop_origin(self.target_rect, spot.anchor);
+        if let Err(e) = self.visual.pop(Vector2 { x, y }, false) {
+            log::debug(&format!("a tab beside the dock failed to shrink: {e}"));
+        }
+        self.leaving = true;
+        self.size = self.rest_size();
+        self.dwell = HoverDwell::default();
+        self.sync_closed_input(false);
+        self.update_volume_keys();
+        self.tell_tabs();
+        self.tell_dock();
+        unsafe {
+            SetTimer(Some(self.hwnd()), TIMER_HOME, taskbar::flyout::FADE_MS, None);
+        }
+    }
+
+    /// The window is the island's again; `place` then puts it there.
+    fn leave_dock(&mut self) {
+        self.leaving = false;
+        self.spot = None;
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd()), TIMER_HOME);
+        }
+        if let Some(m) = choose_monitor(&self.cfg.current) {
+            self.monitor = m;
+        }
+        self.presence = self.compute_presence();
+        let home = self.home_tab.take();
+        self.active = home.and_then(|id| self.island_order().iter().position(|t| *t == id)).unwrap_or(0);
+        if let Err(e) = self.resize_content() {
+            log::debug(&format!("the island's size failed: {e}"));
+        }
+    }
+
+    /// A tab that closed beside the dock is gone at once, the island back.
+    fn go_home(&mut self) {
+        if !self.leaving {
+            return;
+        }
+        self.leave_dock();
+        if let Err(e) = self.place(self.rest_size(), false) {
+            log::debug(&format!("the island didn't come back: {e}"));
+        }
+        self.redraw();
+        let _ = self.visual.set_content_opacity(1.0);
+        self.update_bars();
+    }
+
+    /// Closes a tab beside the dock at once: the island is wanted.
+    fn quit_dock(&mut self) {
+        if self.spot.is_some() {
+            self.collapse();
+            self.go_home();
+        }
+    }
+
+    /// Tells the dock which of the tabs on it is open, and which have news.
+    fn tell_dock(&self) {
+        let open = self.at_dock().then(|| self.panels[self.active].id());
+        let news = self.panels[self.island_tabs..].iter().filter_map(|p| Some((p.id(), p.strip_indicator()?.badge))).collect();
+        taskbar::islandtabs::set_marks(taskbar::islandtabs::Marks { open, news });
     }
 
     /// The screen less any bar along its top (#18).
@@ -1024,6 +1281,9 @@ impl App {
 
     /// A bar came, went or moved: the island goes below it, or back up.
     fn follow_work_area(&mut self) {
+        if self.spot.is_some() {
+            return;
+        }
         let frame = frame_rect(self.island_area(), self.monitor.scale, &self.cfg.current.island);
         if frame != self.window_rect
             && let Err(e) = self.place(self.size, false)
@@ -1088,15 +1348,20 @@ impl App {
 
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
+        // It fades with what it showed.
+        if self.leaving {
+            return;
+        }
         let theme = self.cfg.current.active_theme().clone();
-        let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
+        let (cw, ch) = self.content_dip();
+        let at_dock = self.at_dock();
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
-        let sh = crate::layout::shoulder_dip(&self.cfg.current.island, self.size);
+        let sh = if at_dock { 0.0 } else { crate::layout::shoulder_dip(&self.cfg.current.island, self.size) };
         let full = RectF { x: sh, y: 0.0, w: cw - 2.0 * sh, h: ch };
         let size = self.size;
         let active = self.active;
         let marker = self.tab_slide.frame(Self::now_ms());
-        let order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
+        let order = self.island_order();
         let popup_kind = self.popups.current(Self::now_ms()).cloned();
         let live = self.panels.iter().find_map(|p| p.live());
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
@@ -1110,6 +1375,11 @@ impl App {
         let mut shapes = Vec::new();
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
             match size {
+                SizeClass::Expanded if at_dock => {
+                    p.keep_shapes();
+                    panels[active].draw(p, full.inset(PANEL_INSET), &mut hits);
+                    shapes = p.take_shapes();
+                }
                 SizeClass::Expanded => {
                     p.keep_shapes();
                     let area = draw_tabs(p, full, &order, order[active], marker, &mut hits);
@@ -1126,7 +1396,7 @@ impl App {
                     }
                 }
                 SizeClass::Idle => {
-                    let dot = panels.iter().find_map(|p| p.strip_indicator());
+                    let dot = panels[..order.len()].iter().find_map(|p| p.strip_indicator());
                     draw_idle(p, full, &theme, date, dot, panels.iter().find_map(|p| p.countdown()), clock_scale);
                 }
                 SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
@@ -1144,7 +1414,7 @@ impl App {
                         match live_middle(size, clock_on) {
                             LiveMiddle::Title => draw_live_title(p, live_title_area(full), l, &theme),
                             LiveMiddle::Clock => {
-                                let dot = panels.iter().find_map(|p| p.strip_indicator());
+                                let dot = panels[..order.len()].iter().find_map(|p| p.strip_indicator());
                                 draw_idle(p, live_title_area(full), &theme, date, dot, panels.iter().find_map(|p| p.countdown()), 1.0);
                             }
                             LiveMiddle::Empty => {}
@@ -1154,7 +1424,7 @@ impl App {
                 // A popup on its way out has nothing left to show.
                 SizeClass::Level | SizeClass::Popup => {}
                 SizeClass::Collapsed | SizeClass::Music => {
-                    let indicators: Vec<_> = panels.iter().filter_map(|p| p.strip_indicator()).collect();
+                    let indicators: Vec<_> = panels[..order.len()].iter().filter_map(|p| p.strip_indicator()).collect();
                     let widths: Vec<f32> = indicators.iter().map(|i| indicator_width(p, i, 16.0).max(16.0)).collect();
                     let mut x = full.x + full.w - 14.0 - widths.iter().sum::<f32>();
                     for (ind, w) in indicators.iter().zip(widths) {
@@ -1277,7 +1547,7 @@ impl App {
         if self.size != SizeClass::Expanded {
             self.hover.set_pointer(None);
         }
-        let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
+        let (cw, ch) = self.content_dip();
         self.hover.set_area(RectF { x: 0.0, y: 0.0, w: cw, h: ch });
         if !self.hover.sync(&self.hits) {
             return;
@@ -1333,7 +1603,7 @@ impl App {
     /// Equaliser bars on the closed pill while something plays.
     fn update_bars(&mut self) {
         let live = self.panels.iter().find_map(|p| p.live());
-        let show = matches!(self.size, SizeClass::Collapsed | SizeClass::Music) && allows_island_action(self.paused, self.presence);
+        let show = !self.leaving && matches!(self.size, SizeClass::Collapsed | SizeClass::Music) && allows_island_action(self.paused, self.presence);
         let place = match (show, live) {
             (true, Some(l)) => {
                 let (w, h) = island_size_dip(&self.cfg.current.island, self.size);
@@ -1370,16 +1640,23 @@ impl App {
         for k in popups {
             self.push_popup(k);
         }
+        self.tell_dock();
     }
 
     fn open_from_closed(&mut self) {
+        self.go_home();
+        let ids = self.island_order();
+        // All of them are on the dock.
+        if ids.is_empty() {
+            return;
+        }
         self.pick_first_tab();
-        let ids: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         self.active = tab_on_open(self.popups.current(Self::now_ms()), &ids, self.active);
         self.expand();
     }
 
     fn expand(&mut self) {
+        self.go_home();
         if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
             return;
         }
@@ -1424,6 +1701,11 @@ impl App {
         }
         let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
         self.with_active(|p, ctx| p.on_close(ctx));
+        if self.spot.is_some() {
+            self.close_at_dock();
+            self.rest_later();
+            return;
+        }
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("collapse failed: {e}"));
         }
@@ -1452,7 +1734,7 @@ impl App {
     /// Windows' own quick settings when the notch can't show them.
     fn open_controls(&mut self) {
         let tab = self.panels.iter().position(|p| p.id() == PanelId::Controls);
-        let can = tab.is_some() && allows_island_action(self.paused, self.presence);
+        let can = tab.is_some_and(|i| i >= self.island_tabs || allows_island_action(self.paused, self.presence));
         match (controls_action(can), tab) {
             (ControlsAction::Notch, Some(idx)) => self.open_from_dock(idx),
             _ => crate::controls::system::send_keys(&[VK_LWIN.0, u16::from(b'A')]),
@@ -1462,13 +1744,17 @@ impl App {
     /// The dock's weather was clicked: the Widgets tab, if there is one.
     fn open_widgets(&mut self) {
         let tab = self.panels.iter().position(|p| p.id() == PanelId::Widgets);
-        if let Some(idx) = tab.filter(|_| allows_island_action(self.paused, self.presence)) {
+        if let Some(idx) = tab.filter(|i| *i >= self.island_tabs || allows_island_action(self.paused, self.presence)) {
             self.open_from_dock(idx);
         }
     }
 
     /// Opens the island on tab `idx` for a click on the dock.
     fn open_from_dock(&mut self, idx: usize) {
+        if idx >= self.island_tabs {
+            return self.on_dock_tab(self.panels[idx].id(), true);
+        }
+        self.quit_dock();
         let open = self.size == SizeClass::Expanded;
         if open && self.active == idx {
             // A second click closes it, like Windows' own quick settings.
@@ -1487,15 +1773,20 @@ impl App {
 
     /// Show the calendar instead of an empty Music tab.
     fn pick_first_tab(&mut self) {
-        let at = |id| self.panels.iter().position(|p| p.id() == id);
+        let ids = self.island_order();
+        let at = |id| ids.iter().position(|t| *t == id);
         let playing = self.panels.iter().any(|p| p.live().is_some());
         (self.active, self.stood_in) = first_tab(self.active, at(PanelId::Music), at(PanelId::Calendar), playing, self.stood_in);
     }
 
     /// Wheel steps towards the next tab (`delta` > 0) or the one before.
     fn turn_tabs(&mut self, delta: i32) {
+        // Beside the dock there is only the one.
+        if self.at_dock() {
+            return;
+        }
         let step = self.tab_wheel.turn(delta);
-        let to = step_tab(self.active, self.panels.len(), step);
+        let to = step_tab(self.active, self.island_tabs, step);
         if to != self.active {
             self.select_tab(self.panels[to].id());
         }
@@ -1503,8 +1794,8 @@ impl App {
 
     fn select_tab(&mut self, id: PanelId) {
         self.stood_in = false;
-        let Some(idx) = self.panels.iter().position(|p| p.id() == id) else { return };
-        if idx == self.active {
+        let Some(idx) = self.panels[..self.island_tabs].iter().position(|p| p.id() == id) else { return };
+        if idx == self.active || self.spot.is_some() {
             return;
         }
         self.with_active(|p, ctx| p.on_close(ctx));
@@ -1551,7 +1842,7 @@ impl App {
     fn end_tab_drag(&mut self) -> bool {
         let Some((_, _, moved)) = self.tab_drag.take() else { return false };
         if moved {
-            let shown: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
+            let shown = self.island_order();
             let list = crate::panels::reordered(&self.cfg.current.panels, &shown);
             let toml = crate::settings::edit::toml_array(&list);
             let version = config::PANELS_VERSION.to_string();
@@ -1647,6 +1938,7 @@ impl App {
             AppEvent::Run(cmd) => self.run_tray(cmd),
             AppEvent::OpenControls => self.open_controls(),
             AppEvent::OpenWidgets => self.open_widgets(),
+            AppEvent::DockTab { id, toggle } => self.on_dock_tab(id, toggle),
             // The dock took it already.
             AppEvent::Codex(_) | AppEvent::Claude(_) | AppEvent::Gemini(_) | AppEvent::OpenCode(_) | AppEvent::DeepSeek(_) | AppEvent::KeysChanged | AppEvent::Devices(_) => {}
             AppEvent::CloseIsland => self.collapse(),
@@ -1835,6 +2127,13 @@ impl App {
             // Changed in the file: an open Settings window follows too.
             crate::settings::window::reread();
         }
+        let id = self.panels.get(self.active).map(|p| p.id());
+        let to_dock = id.is_some_and(|id| self.cfg.current.taskbar.island_tabs().contains(&id));
+        // The open tab is moving between the island and the dock.
+        if self.size == SizeClass::Expanded && to_dock != self.spot.is_some() {
+            self.collapse();
+        }
+        self.go_home();
         self.set_island_theme();
         crate::calendar::feeds::set_notes(self.cfg.current.calendar.notes);
         crate::music::session::set_player(&self.cfg.current.music.player);
@@ -1842,7 +2141,7 @@ impl App {
         self.tray.set_visible(tray_visible(&self.cfg.current));
         let cfg = &self.cfg.current;
         taskbar::sync(cfg, &self.dev, &self.tx);
-        let new_order = panel_ids(cfg);
+        let (new_order, island_tabs) = all_tabs(cfg);
         let old_order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         if new_order != old_order {
             self.tab_slide = TabSlide::default();
@@ -1850,6 +2149,11 @@ impl App {
             let old = std::mem::take(&mut self.panels);
             self.panels = arrange_panels(&new_order, old, &self.tx);
             self.active = active_id.and_then(|id| self.panels.iter().position(|p| p.id() == id)).unwrap_or(0);
+        }
+        self.island_tabs = island_tabs;
+        // The one last used went to the dock.
+        if self.spot.is_none() && self.active >= island_tabs {
+            self.active = 0;
         }
         self.update_foreground_watch();
         self.tell_tabs();
@@ -1868,6 +2172,7 @@ impl App {
         self.update_bars();
         self.update_sources();
         self.redraw();
+        self.tell_dock();
     }
 
     fn set_paused(&mut self, paused: bool) {
@@ -1883,7 +2188,8 @@ impl App {
     /// Shows/hides the window for pause and fullscreen, and runs the poll only
     /// while the island is visible.
     fn apply_visibility(&mut self) {
-        let show = !self.paused && self.presence != Presence::Hidden;
+        // A tab beside the dock is no notch: pausing that leaves it alone.
+        let show = self.spot.is_some() || (!self.paused && self.presence != Presence::Hidden);
         self.sync_closed_input(!self.shrinking);
         self.update_volume_keys();
         let _ = self.visual.set_visible(show);
@@ -1914,6 +2220,9 @@ impl App {
 
     fn refresh_monitor(&mut self) {
         self.monitor_count = monitors::enumerate().len();
+        if self.at_dock() {
+            return self.follow_icon();
+        }
         if let Some(m) = choose_monitor(&self.cfg.current) {
             self.monitor = m;
         }
@@ -1923,9 +2232,22 @@ impl App {
         self.redraw();
     }
 
+    /// The dock changed with a tab open beside it: the window follows its icon.
+    fn follow_icon(&mut self) {
+        if let Some(spot) = taskbar::islandtabs::spot(self.panels[self.active].id()) {
+            self.monitor = spot.monitor.clone();
+            self.spot = Some(spot);
+        }
+        if let Err(e) = self.resize_content().and_then(|_| self.place_at_dock()) {
+            log::debug(&format!("a tab beside the dock failed to move: {e}"));
+        }
+        self.redraw();
+    }
+
     /// Dragged files go to the tabs there are.
     fn tell_tabs(&self) {
-        let has = |id| self.panels.iter().any(|p| p.id() == id);
+        let open = self.at_dock().then_some(self.active);
+        let has = |id| self.panels.iter().position(|p| p.id() == id).is_some_and(|i| open.map_or(i < self.island_tabs, |o| i == o));
         crate::shelf::drop::set_tabs(has(PanelId::Shelf), has(PanelId::Tools));
     }
 
@@ -1947,8 +2269,19 @@ impl App {
     }
 
     fn on_foreground(&mut self) {
+        if self.leaving {
+            return;
+        }
         let new = self.compute_presence();
         if new == self.presence {
+            return;
+        }
+        if self.at_dock() {
+            self.presence = new;
+            // A game or film has come to the dock's screen.
+            if new.blocks_island() {
+                self.collapse();
+            }
             return;
         }
         let was_hidden = self.presence == Presence::Hidden;
@@ -1992,7 +2325,10 @@ impl App {
         if unsafe { GetCursorPos(&mut pt) }.is_err() {
             return;
         }
-        if self.presence.blocks_island() {
+        if self.leaving {
+            return;
+        }
+        if self.presence.blocks_island() && !self.at_dock() {
             // Hidden or clock-only for a fullscreen app: only follow the cursor to a
             // screen without one, and at this screen's top edge look again whether
             // the fullscreen app is still there.
@@ -2039,7 +2375,7 @@ impl App {
 
     /// Moves the island to the cursor's monitor when it follows the cursor.
     fn follow_cursor(&mut self) {
-        let follow = self.cfg.current.general.follow == FollowMode::Follow;
+        let follow = self.cfg.current.general.follow == FollowMode::Follow && self.spot.is_none();
         if follow && self.monitor_count > 1 {
             if let Some(m) = monitors::cursor_monitor() {
                 if m.id != self.monitor.id {
@@ -2051,6 +2387,9 @@ impl App {
     }
 
     fn schedule_collapse(&mut self) {
+        if self.stays {
+            return;
+        }
         self.collapse_pending = true;
         let delay = self.cfg.current.island.collapse_delay_ms;
         unsafe {
@@ -2174,6 +2513,10 @@ impl App {
 
     /// The area that counts as "on the island" right now.
     fn hot_zone(&self) -> RectI {
+        if let Some(spot) = self.spot.as_ref().filter(|_| !self.leaving) {
+            // With its icon, and the dock below it.
+            return self.target_rect.union(&spot.anchor);
+        }
         if self.size == SizeClass::Expanded {
             hover_zone(self.target_rect, self.area.top)
         } else {
@@ -2280,7 +2623,7 @@ impl App {
             WM_LBUTTONDOWN => {
                 let (x, y) = self.dip_from_lparam(lparam);
                 // A mouse may drag a tab; a finger swipes between them.
-                if self.size == SizeClass::Expanded && y < TAB_ROW_HEIGHT && !touch::from_finger() {
+                if self.size == SizeClass::Expanded && y < self.tab_row() && !touch::from_finger() {
                     if let Some(Action::SelectTab(id)) = hit_test(&self.hits, x, y).map(|h| h.action.clone()) {
                         self.tab_drag = Some((id, x, false));
                         self.press = None;
@@ -2310,7 +2653,7 @@ impl App {
                 // A finger may swipe or scroll: it doesn't drag items out.
                 if self.size == SizeClass::Expanded && self.dragging.is_none() && !self.pressed_in && touch::from_finger() {
                     self.press = None;
-                    self.touch = Some(TouchDrag::new(x, y, y < TAB_ROW_HEIGHT));
+                    self.touch = Some(TouchDrag::new(x, y, y < self.tab_row()));
                     unsafe {
                         SetCapture(self.hwnd());
                     }
@@ -2346,6 +2689,10 @@ impl App {
             }
             WM_APP_FRAME => {
                 self.glide_frame();
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_HOME => {
+                self.go_home();
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_AREA => {
@@ -2519,7 +2866,7 @@ impl App {
                 let s = self.monitor.scale;
                 let (x, y) = ((sx - self.target_rect.left) as f32 / s, (sy - self.target_rect.top) as f32 / s);
                 // Over the tabs it goes from tab to tab: down is the next one.
-                if y < TAB_ROW_HEIGHT {
+                if y < self.tab_row() {
                     self.turn_tabs(-delta);
                     return Some(LRESULT(0));
                 }
@@ -2552,7 +2899,7 @@ impl App {
                 }
                 let (x, y) = self.dip_from_lparam(lparam);
                 let notches = self.touch.as_mut().map_or(0, |t| t.move_to(x, y));
-                if notches != 0 && y >= TAB_ROW_HEIGHT {
+                if notches != 0 && y >= self.tab_row() {
                     self.panels[self.active].on_hover(x, y);
                     if self.panels[self.active].on_wheel(notches) {
                         self.redraw();
@@ -2632,7 +2979,7 @@ impl App {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_COLLAPSE);
                 }
                 self.collapse_pending = false;
-                if self.tab_drag.is_none() && self.bar_drag.is_none() && !self.cursor_inside()
+                if !self.stays && self.tab_drag.is_none() && self.bar_drag.is_none() && !self.cursor_inside()
                     && !held_open(self.held_until, Self::now_ms()) && !self.panels[self.active].holds_open()
                 {
                     self.collapse();
@@ -2648,6 +2995,9 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_INPUT => {
+                if self.stays && let Some(b) = outside::button(lparam) {
+                    self.on_any_button(b);
+                }
                 if let Some(on) = sources::caps_lock_from_raw_input(lparam) {
                     self.on_event(AppEvent::CapsLock(on));
                 }
@@ -2768,7 +3118,10 @@ impl App {
                 }
                 Some(LRESULT(0))
             }
+            // Beside the dock it is on the dock's screen, whatever its scale.
+            WM_DPICHANGED if self.spot.is_some() => Some(LRESULT(0)),
             WM_DISPLAYCHANGE | WM_DPICHANGED => {
+                self.quit_dock();
                 self.picker = None;
                 self.refresh_monitor();
                 self.on_foreground();
@@ -3262,6 +3615,17 @@ mod tests {
         let ids = panel_ids(&cfg);
         assert!(!ids.contains(&PanelId::Controls));
         assert_eq!(ids.len(), panel_ids(&Config::default()).len() - 1);
+    }
+
+    #[test]
+    fn a_tab_moved_to_the_dock_leaves_the_island() {
+        use PanelId::{Music, Notes, Shelf};
+        let tabs = |dock: &str| all_tabs(&config::parse(&format!("panels = [\"music\", \"shelf\", \"notes\"]\npanels_version = 99\n[taskbar]\n{dock}")).unwrap());
+        assert_eq!(tabs("enabled = true\ntabs = [\"shelf\"]"), (vec![Music, Notes, Shelf], 2));
+        // Switched off on the island doesn't matter there.
+        assert_eq!(tabs("enabled = true\ntabs = [\"clipboard\"]"), (vec![Music, Shelf, Notes, PanelId::Clipboard], 3));
+        assert_eq!(tabs("enabled = false\ntabs = [\"shelf\"]"), (vec![Music, Shelf, Notes], 3), "no dock: back on the island");
+        assert_eq!(tabs("enabled = true\ntabs = [\"notes\", \"shelf\", \"music\"]"), (vec![Notes, Shelf, Music], 0), "the island may be left without any");
     }
 
     #[test]

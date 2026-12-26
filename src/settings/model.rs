@@ -613,6 +613,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("More beside the dock's clock; drag them into the order you like"),
             colour: Rgba(0x1F, 0xA2, 0xD6, 0xFF),
             rows: vec![
+                row(k!("Media keys on the dock"), k!("Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock"), toggle("taskbar", "media", |c| c.taskbar.media)),
                 row(k!("Mouse and headset batteries"), k!("Logitech and SteelSeries devices with their own USB receiver"), toggle("taskbar", "devices", |c| c.taskbar.devices)),
                 row(k!("Codex limits on the dock"), k!("How much of its limits is used, as Codex notes it on this PC; a click opens its page"), toggle("taskbar", "codex", |c| c.taskbar.codex)),
                 row(k!("Claude limits on the dock"), k!("How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page"), toggle("taskbar", "claude", |c| c.taskbar.claude)),
@@ -636,6 +637,16 @@ pub fn pages() -> Vec<Page> {
                 .iter()
                 .filter_map(|name| PanelId::from_config_name(name).map(|id| row(id.title(), panel_words(id), Control::Panel(name))))
                 .chain([
+                    row(
+                        k!("Place on the dock"),
+                        k!("Where the tabs moved to the dock sit together; the + beside them can be dragged there too"),
+                        Control::Choice {
+                            table: "taskbar",
+                            key: "tabs_at",
+                            options: &[("start", k!("At the start")), ("middle", k!("In the middle")), ("end", k!("At the end"))],
+                            get: |c| c.taskbar.tabs_at.name(),
+                        },
+                    ),
                     row(
                         k!("Search key"),
                         k!("Opens the Search tab from any app"),
@@ -761,6 +772,18 @@ pub fn pages() -> Vec<Page> {
 /// back to their usual place relative to the others.
 pub fn toggle_panel(current: &[String], name: &str, on: bool) -> Vec<String> {
     if on { with_panel(current, name) } else { current.iter().filter(|p| p.as_str() != name).cloned().collect() }
+}
+
+/// What the `panels` list and the dock's `tabs` become when the island's
+/// switch of tab `name` is flipped to `on`: a tab on the dock comes back.
+pub fn switched_on_island(cfg: &Config, name: &str, on: bool) -> (Vec<String>, Vec<String>) {
+    (toggle_panel(&cfg.panels, name, on), if on { cfg.taskbar.tabs_with(name, false) } else { cfg.taskbar.tabs.clone() })
+}
+
+/// Whether tab `name` is on the dock, and whether on the island.
+pub fn where_tab_is(cfg: &Config, name: &str) -> (bool, bool) {
+    let dock = cfg.taskbar.island_tabs().iter().any(|id| id.config_name() == name);
+    (dock, !dock && cfg.panels.iter().any(|p| p == name))
 }
 
 /// The slider value under `frac` (0..=1 along the track), snapped to `step`.
@@ -916,6 +939,26 @@ mod tests {
             keys,
             ["enabled", "shape", "width", "edge", "align", "vertical_align", "autohide", "hide", "handle", "room", "under", "monitors", "apps", "tray", "fold", "badges", "start_logo", "start_color", "search_color", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
         );
+    }
+
+    #[test]
+    fn a_tab_is_on_the_dock_or_on_the_island_never_on_both() {
+        let mut cfg = crate::config::parse("[taskbar]\nenabled = true").unwrap();
+        assert_eq!(where_tab_is(&cfg, "shelf"), (false, true));
+        // Moved: the island's list keeps its place for when it comes back.
+        cfg.taskbar.tabs = cfg.taskbar.tabs_with("shelf", true);
+        assert_eq!(where_tab_is(&cfg, "shelf"), (true, false));
+        let (panels, tabs) = switched_on_island(&cfg, "shelf", true);
+        assert_eq!(panels, cfg.panels);
+        assert!(tabs.is_empty());
+        // One switched off on the island comes back to it, too.
+        cfg.panels = toggle_panel(&cfg.panels, "shelf", false);
+        let (panels, tabs) = switched_on_island(&cfg, "shelf", true);
+        assert!(panels.iter().any(|p| p == "shelf") && tabs.is_empty());
+        // Without a dock it is on the island, whatever was moved.
+        cfg.taskbar.enabled = false;
+        cfg.panels = panels;
+        assert_eq!(where_tab_is(&cfg, "shelf"), (false, true));
     }
 
     #[test]

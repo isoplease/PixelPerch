@@ -15,6 +15,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Deserializer};
 
+use crate::panels::{PanelId, panel_order};
 use crate::wallpaper::sources::Section;
 use crate::window::hotkeys::Hotkey;
 
@@ -534,6 +535,31 @@ pub enum VerticalAlign {
     Top,
 }
 
+/// Where the island's tabs moved to the dock are on it. Never before Start.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TabsAt {
+    /// At the dock's start; with Start there too, after it and search.
+    #[default]
+    Start,
+    /// In the dock's middle; with the apps there, right after them.
+    Middle,
+    /// Before the line that ends the apps' part.
+    End,
+}
+
+impl TabsAt {
+    pub const ALL: [TabsAt; 3] = [TabsAt::Start, TabsAt::Middle, TabsAt::End];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            TabsAt::Start => "start",
+            TabsAt::Middle => "middle",
+            TabsAt::End => "end",
+        }
+    }
+}
+
 /// Where a dock along the bottom or top has its icons.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -710,11 +736,14 @@ pub enum StatusItem {
     DeepSeek,
     Weather,
     Clock,
+    /// The media keys (see `taskbar/media.rs`).
+    Media,
 }
 
-pub const STATUS_ITEMS: usize = 15;
+pub const STATUS_ITEMS: usize = 16;
 
 pub const DEFAULT_STATUS_ORDER: [StatusItem; STATUS_ITEMS] = [
+    StatusItem::Media,
     StatusItem::Tray, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
     StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Devices, StatusItem::Codex, StatusItem::Claude,
     StatusItem::Gemini, StatusItem::OpenCode, StatusItem::DeepSeek, StatusItem::Weather, StatusItem::Clock,
@@ -739,6 +768,7 @@ impl StatusItem {
             StatusItem::DeepSeek => "deepseek",
             StatusItem::Weather => "weather",
             StatusItem::Clock => "clock",
+            StatusItem::Media => "media",
         }
     }
 
@@ -760,13 +790,19 @@ impl StatusItem {
             StatusItem::DeepSeek => "DeepSeek",
             StatusItem::Weather => k!("Weather"),
             StatusItem::Clock => k!("Clock"),
+            StatusItem::Media => k!("Media keys"),
         }
     }
 }
 
-/// Keep the first mention of each item, then fill in any left out.
+/// Keep the first mention of each item, then fill in any left out. The media
+/// keys go to the front instead: they stand before the tray, also where an
+/// order was saved before there were any.
 pub fn normalize_status_order(configured: &[StatusItem]) -> Vec<StatusItem> {
     let mut order = Vec::with_capacity(DEFAULT_STATUS_ORDER.len());
+    if !configured.contains(&StatusItem::Media) {
+        order.push(StatusItem::Media);
+    }
     for &item in configured.iter().chain(&DEFAULT_STATUS_ORDER) {
         if !order.contains(&item) {
             order.push(item);
@@ -882,6 +918,14 @@ pub struct TaskbarCfg {
     pub deepseek: bool,
     /// The weather at `[widgets] place` (see `taskbar/weather.rs`).
     pub weather: bool,
+    /// The media keys before the tray; while a fullscreen app has their screen,
+    /// on another screen's dock (see `taskbar/media.rs`).
+    pub media: bool,
+    /// The island's tabs that are on the dock instead of on the island, by
+    /// their names in `panels` (see `taskbar/islandtabs.rs`).
+    pub tabs: Vec<String>,
+    /// Where on the dock they are.
+    pub tabs_at: TabsAt,
     /// A rounded box behind each of the items beside the clock.
     pub bubbles: bool,
     /// The mouse wheel over the dock turns the volume.
@@ -955,6 +999,9 @@ impl Default for TaskbarCfg {
             opencode: false,
             deepseek: false,
             weather: false,
+            media: false,
+            tabs: Vec::new(),
+            tabs_at: TabsAt::Start,
             bubbles: false,
             wheel_volume: false,
             height: 48.0,
@@ -1006,6 +1053,7 @@ impl TaskbarCfg {
             StatusItem::DeepSeek => self.deepseek,
             StatusItem::Weather => self.weather,
             StatusItem::Clock => self.clock,
+            StatusItem::Media => self.media,
         }
     }
 
@@ -1022,6 +1070,29 @@ impl TaskbarCfg {
     /// `second_screen` with `item` picked or not, in the usual order.
     pub fn picked(&self, item: StatusItem, on: bool) -> Vec<StatusItem> {
         DEFAULT_STATUS_ORDER.into_iter().filter(|s| if *s == item { on } else { self.second_screen.contains(s) }).collect()
+    }
+
+    /// Whether there is a dock to have the island's tabs.
+    pub fn takes_tabs(&self) -> bool {
+        self.enabled || self.preview
+    }
+
+    /// The island's tabs on the dock, in their order there: none while there
+    /// is no dock, so that they are back on the island then.
+    pub fn island_tabs(&self) -> Vec<PanelId> {
+        if self.takes_tabs() { panel_order(&self.tabs) } else { Vec::new() }
+    }
+
+    /// `tabs` with `name` on the dock, last there, or off it.
+    pub fn tabs_with(&self, name: &str, on: bool) -> Vec<String> {
+        let rest = self.tabs.iter().filter(|t| !t.eq_ignore_ascii_case(name)).cloned();
+        if !on {
+            return rest.collect();
+        }
+        if self.tabs.iter().any(|t| t.eq_ignore_ascii_case(name)) {
+            return self.tabs.clone();
+        }
+        rest.chain([name.to_string()]).collect()
     }
 
     /// Whether a dock (down a side when `vertical`) starts at its edge's top or
@@ -1358,8 +1429,8 @@ mod tests {
     #[test]
     fn the_dock_accepts_a_new_order_for_all_its_status_items() {
         use StatusItem::*;
-        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language', 'devices', 'codex', 'claude', 'gemini', 'opencode', 'deepseek', 'weather']").unwrap().taskbar;
-        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather];
+        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language', 'devices', 'codex', 'claude', 'gemini', 'opencode', 'deepseek', 'weather', 'media']").unwrap().taskbar;
+        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Media];
         assert_eq!(t.status_order, order);
         assert_eq!(resolved_status_order(&t.status_order), order);
     }
@@ -1368,14 +1439,14 @@ mod tests {
     fn a_repeated_status_item_keeps_its_first_place() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['sound', 'clock', 'sound', 'tray', 'clock']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Mic, Language, Network, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
+        assert_eq!(normalize_status_order(&t.status_order), [Media, Sound, Clock, Tray, Mic, Language, Network, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
     }
 
     #[test]
     fn missing_status_items_follow_in_their_usual_order() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['battery', 'network']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Mic, Language, Sound, Quick, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Clock]);
+        assert_eq!(normalize_status_order(&t.status_order), [Media, Battery, Network, Tray, Mic, Language, Sound, Quick, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Clock]);
     }
 
     #[test]
@@ -1383,9 +1454,9 @@ mod tests {
         use StatusItem::*;
         let order = |text: &str| parse(text).unwrap().taskbar.order();
         let old = "[taskbar]\nsystem_order = ['clock', 'wifi', 'clock', 'mic']";
-        assert_eq!(order(old), [Tray, Clock, Mic, Language, Network, Sound, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
+        assert_eq!(order(old), [Media, Tray, Clock, Mic, Language, Network, Sound, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
         // The new key wins once there is one.
-        assert_eq!(order(&format!("{old}\nstatus_order = ['sound']"))[..2], [Sound, Tray]);
+        assert_eq!(order(&format!("{old}\nstatus_order = ['sound']"))[..3], [Media, Sound, Tray]);
         assert_eq!(order(""), DEFAULT_STATUS_ORDER);
     }
 
@@ -1584,6 +1655,22 @@ speed = \"quick\"
     fn taskbar_vertical_align_defaults_to_centre_and_parses_top() {
         assert_eq!(parse("").unwrap().taskbar.vertical_align, VerticalAlign::Centre);
         assert_eq!(parse("[taskbar]\nvertical_align = \"top\"\n").unwrap().taskbar.vertical_align, VerticalAlign::Top);
+    }
+
+    #[test]
+    fn a_tab_moved_to_the_dock_is_there_only_while_there_is_one() {
+        let on = |dock: &str| parse(&format!("[taskbar]\n{dock}\ntabs = [\"shelf\", \"bogus\", \"notes\"]\ntabs_at = \"end\"\n")).unwrap().taskbar;
+        assert_eq!(on("enabled = true").island_tabs(), [PanelId::Shelf, PanelId::Notes]);
+        assert_eq!(on("preview = true").island_tabs().len(), 2);
+        assert!(on("enabled = false").island_tabs().is_empty(), "back on the island");
+        let t = on("enabled = true");
+        assert_eq!(t.tabs_at, TabsAt::End);
+        assert_eq!(t.tabs_with("music", true), ["shelf", "bogus", "notes", "music"]);
+        assert_eq!(t.tabs_with("Shelf", false), ["bogus", "notes"]);
+        assert_eq!(t.tabs_with("notes", true), t.tabs, "already there");
+        for at in TabsAt::ALL {
+            assert_eq!(parse(&format!("[taskbar]\ntabs_at = \"{}\"", at.name())).unwrap().taskbar.tabs_at, at);
+        }
     }
 
     #[test]

@@ -341,12 +341,32 @@ the money left, as it has no limits. A click opens their own pages.
 **Weather on the dock** (off at first) shows the sky, the degrees and today's high
 and low for the town typed in the Widgets tab. A click opens that tab.
 
+**Media keys on the dock** (off at first, in **Settings, Dock widgets**) puts
+previous, play and next just before the tray icons, for the player the Music tab
+shows; point at play to see the track. The icon before them is the app that plays,
+and a click on it opens its window (in a browser, not the tab). While something
+plays, a soft light in the colour of its cover, and hues next to it, breathes
+behind them. They stay there when nothing plays. With several screens they are on
+the main one's dock only; while a game or a fullscreen video has that screen, they
+are on the other one's, and go back afterwards.
+
+**The island's tabs on the dock**: in **Settings, Tabs** each tab has a second
+switch, **On the dock**. It moves the tab: its icon is then on the main screen's
+dock, a click opens it there, and the island no longer has it. It stays open until
+you click somewhere else, or on its icon again. Switched back, it returns to its
+old place. Files can be dropped on the icons of the File shelf and
+Tools. The small "+" before the icons moves them all: drag it to the start, the
+middle or the end of the dock, or right-click it and choose. A click on it adds
+more tabs. The icons can be dragged into another order. When the dock's apps start
+at the left, the tabs come after the Windows icon, never before it.
+
 **Bubbles** (off at first, in **Settings, Dock widgets**) puts a rounded box
 behind each item beside the dock's clock. The Windows logo and the search icon can
 have colours of their own, in **Settings, Taskbar**.
 
 When the dock gets too short for all of it, the apps come first: the weather, the
-batteries and the limits go until four apps fit.
+batteries, the limits and the media keys go until four apps fit, and the island's
+tabs last of all.
 
 With **theHUB on the dock** switched on (in **Settings, Dock widgets**), the mini layout of
 [theHUB](https://github.com/isoplease/theHUB) sits at the dock's right end, after

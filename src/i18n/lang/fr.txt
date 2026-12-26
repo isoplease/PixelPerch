@@ -393,6 +393,16 @@ Open height	Hauteur (ouvert)
 Open width	Largeur (ouvert)
 Open {}	Ouvrir {}
 Opens Windows' search	Ouvre la recherche Windows
+On the island	Dans l'îlot
+On the dock	Dans le dock
+Move back to the island	Remettre dans l'îlot
+Add to the dock	Ajouter au dock
+Place on the dock	Place dans le dock
+At the start	Au début
+In the middle	Au milieu
+At the end	À la fin
+Drag it to move these, click it to add more of the island's tabs	Faites-le glisser pour les déplacer, cliquez pour ajouter d'autres onglets de l'îlot
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	Où se placent ensemble les onglets déplacés dans le dock ; le + à côté peut aussi y être glissé
 Opens the Search tab from any app	Ouvre l'onglet Recherche depuis n'importe quelle application
 Over maximised windows	Sur les fenêtres agrandies
 PC screen only	Écran du PC uniquement
@@ -824,6 +834,12 @@ This is no PixelPerch backup, or it is damaged.	Ce n’est pas une sauvegarde Pi
 The backup couldn't be restored. Nothing was changed.	La sauvegarde n’a pas pu être restaurée. Rien n’a été modifié.
 Bubbles	Bulles
 A rounded box behind each item beside the dock's clock	Un cadre arrondi derrière chaque élément à côté de l'horloge du dock
+Media keys	Touches multimédias
+Media keys on the dock	Touches multimédias dans le dock
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Précédent, lecture et suivant avant les icônes de la zone de notification ; tant qu'une app en plein écran occupe leur écran, elles sont dans le dock de l'autre
+Previous track	Piste précédente
+Next track	Piste suivante
+Play or pause	Lecture ou pause
 Weather on the dock	Météo dans le dock
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	La ville saisie dans l'onglet Widgets, demandée toutes les demi-heures ; un clic ouvre cet onglet
 Codex limits on the dock	Limites de Codex dans le dock

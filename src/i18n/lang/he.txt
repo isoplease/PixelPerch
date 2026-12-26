@@ -436,6 +436,16 @@ Open width	רוחב במצב פתוח
 Open {}	פתח את {}
 Opens or closes the island from any app	פותח או סוגר את האי מכל אפליקציה
 Opens Windows' search	פותח את החיפוש של Windows
+On the island	באי
+On the dock	בתחנת העגינה
+Move back to the island	החזרה לאי
+Add to the dock	הוספה לתחנת העגינה
+Place on the dock	המקום בתחנת העגינה
+At the start	בהתחלה
+In the middle	באמצע
+At the end	בסוף
+Drag it to move these, click it to add more of the island's tabs	גוררים כדי להזיז אותן, לוחצים כדי להוסיף עוד כרטיסיות של האי
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	היכן יושבות יחד הכרטיסיות שהועברו לתחנת העגינה; אפשר לגרור לשם גם את ה-+ שלידן
 Opens the Search tab from any app	פותח את כרטיסיית החיפוש מכל יישום
 Or copy a website's link or a program's path, then press Paste link.	או העתק קישור לאתר או נתיב של תוכנה, ולאחר מכן לחץ על "הדבק קישור".
 Over maximised windows	מעל חלונות מוגדלים
@@ -825,6 +835,12 @@ This is no PixelPerch backup, or it is damaged.	זה אינו גיבוי של Pi
 The backup couldn't be restored. Nothing was changed.	לא ניתן היה לשחזר את הגיבוי. דבר לא השתנה.
 Bubbles	בועות
 A rounded box behind each item beside the dock's clock	תיבה מעוגלת מאחורי כל פריט ליד השעון
+Media keys	מקשי מדיה
+Media keys on the dock	מקשי מדיה בתחנת העגינה
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	הקודם, הפעלה והבא לפני סמלי המגש; כשיישום במסך מלא תופס את המסך שלהם, הם בתחנת העגינה של המסך השני
+Previous track	הרצועה הקודמת
+Next track	הרצועה הבאה
+Play or pause	הפעלה או השהיה
 Weather on the dock	מזג האוויר בתחנת העגינה
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	העיר שהוקלדה בלשונית הווידג'טים, נבדקת כל חצי שעה; לחיצה פותחת את הלשונית
 Codex limits on the dock	מגבלות Codex בתחנת העגינה

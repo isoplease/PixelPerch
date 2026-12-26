@@ -19,6 +19,7 @@ Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
 Add spacer
+Add to the dock
 Add your own
 Airplane mode
 All
@@ -40,6 +41,8 @@ Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
 Assistants
+At the end
+At the start
 Auto
 Auto-hide
 Automatic
@@ -158,6 +161,7 @@ Display
 Dock widgets
 Down and up beside the icon, every second
 Drag all
+Drag it to move these, click it to add more of the island's tabs
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
 Drive {}
 Drives
@@ -262,6 +266,7 @@ Icons grow under the pointer
 Icons on a side dock
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
+In the middle
 In {} days
 Install
 Install and restart
@@ -327,6 +332,8 @@ Make them… (one PDF for all)
 Maximised and snapped windows stop below it
 Maximised windows stop above it; fullscreen apps still get the whole screen
 Measuring…
+Media keys
+Media keys on the dock
 Medium
 Memory
 Microphone
@@ -351,6 +358,7 @@ Mostly clear
 Mouse
 Mouse and headset batteries
 Move
+Move back to the island
 Multitasking
 Music
 Muted
@@ -374,6 +382,7 @@ New notifications drop down from the island
 New notifications from your apps show up here
 New wallpaper every day
 Next to the original, which is unchanged
+Next track
 Next: {}
 Night light
 Night light can't be changed on this Windows build
@@ -436,6 +445,8 @@ Office took too long
 On
 On GitHub, every hour; they are installed when you say so
 On the closed island, between the cover and the bars
+On the dock
+On the island
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 On the second screen
@@ -493,6 +504,8 @@ PixelPerch isn't in that folder any more
 PixelPerch needs Windows 11, or Windows 10 version 2004 or later.
 PixelPerch's controls on the island, or Windows' quick settings
 PixelPerch's own dock
+Place on the dock
+Play or pause
 Player doesn't report progress
 Player to follow
 Point at the closed island, or click it
@@ -503,6 +516,8 @@ Power and battery
 Power plans
 Press Enter to save
 Preview files with Space
+Previous track
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock
 Printers and scanners
 Privacy and security
 Programs and Features
@@ -748,6 +763,7 @@ When a network connects or disconnects
 When nothing is playing
 When several apps have music, the island shows this one
 Where PixelPerch goes
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too
 Where things are kept, and the version
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English
 Which assistants the AI tab shows

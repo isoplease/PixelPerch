@@ -393,6 +393,16 @@ Open height	열림 상태 높이
 Open width	열림 상태 너비
 Open {}	{} 열기
 Opens Windows' search	Windows 검색을 엽니다
+On the island	아일랜드에 표시
+On the dock	독에 표시
+Move back to the island	아일랜드로 되돌리기
+Add to the dock	독에 추가
+Place on the dock	독에서의 위치
+At the start	맨 앞
+In the middle	가운데
+At the end	맨 끝
+Drag it to move these, click it to add more of the island's tabs	끌어서 함께 옮기고, 클릭해서 아일랜드 탭을 더 추가하세요
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	독으로 옮긴 탭이 함께 놓이는 곳이며, 옆의 +를 끌어서도 옮길 수 있습니다
 Opens the Search tab from any app	어느 앱에서나 검색 탭을 엽니다
 Over maximised windows	최대화된 창 위에서
 PC screen only	PC 화면만
@@ -824,6 +834,12 @@ This is no PixelPerch backup, or it is damaged.	PixelPerch 백업이 아니거�
 The backup couldn't be restored. Nothing was changed.	백업을 복원하지 못했습니다. 바뀐 것은 없습니다.
 Bubbles	말풍선
 A rounded box behind each item beside the dock's clock	독 시계 옆 항목마다 뒤에 둥근 상자를 표시합니다
+Media keys	미디어 키
+Media keys on the dock	독에 미디어 키 표시
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	트레이 아이콘 앞에 이전, 재생, 다음 버튼 표시. 해당 화면을 전체 화면 앱이 차지하는 동안에는 다른 화면의 독으로 옮겨집니다
+Previous track	이전 곡
+Next track	다음 곡
+Play or pause	재생 또는 일시 정지
 Weather on the dock	독에 날씨 표시
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	위젯 탭에 입력한 도시의 날씨를 30분마다 확인합니다. 클릭하면 그 탭이 열립니다
 Codex limits on the dock	독에 Codex 한도 표시

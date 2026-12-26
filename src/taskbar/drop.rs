@@ -22,11 +22,14 @@ use windows::core::{HSTRING, PCWSTR, Ref, Result, implement, w};
 use super::bar::BarHit;
 use super::buttons::now_ms;
 use super::hide::Place;
+use super::islandtabs::takes_files;
 use super::pins::{self, PinTarget};
 use super::tasks::Group;
 use super::{Host, enter, winwatch};
 use crate::clipboard::watch::files_in;
+use crate::events::AppEvent;
 use crate::log;
+use crate::panels::PanelId;
 
 /// How long a drag rests on a running app before its window comes (ms).
 const SPRING_MS: u64 = 600;
@@ -196,6 +199,9 @@ impl Host {
         let (x, y) = (x - self.bars[i].rect.left, y - self.bars[i].rect.top);
         let part = self.bars[i].hit(x, y);
         self.set_hover(i, part);
+        if let Some(BarHit::Tab(k)) = part {
+            return self.drag_over_tab(k, carried);
+        }
         let Some(BarHit::Task(g)) = part.filter(|p| !self.is_spacer(i, *p)) else {
             self.over = DragOver::default();
             return if carried.can_pin { DROPEFFECT_LINK } else { DROPEFFECT_NONE };
@@ -205,16 +211,37 @@ impl Host {
         if carried.files { DROPEFFECT_COPY } else { DROPEFFECT_NONE }
     }
 
+    /// A drag over one of the island's tabs: the shelf and Tools take files
+    /// right there, or once they have opened under a drag that rests.
+    fn drag_over_tab(&mut self, k: usize, carried: Carried) -> DROPEFFECT {
+        let Some(id) = self.tab_at(k).filter(|id| carried.files && takes_files(*id)) else {
+            self.over = DragOver::default();
+            return DROPEFFECT_NONE;
+        };
+        if self.rested(&format!("tab:{}", id.config_name())) {
+            self.tx.send(AppEvent::DockTab { id, toggle: false });
+        }
+        DROPEFFECT_COPY
+    }
+
+    /// Whether a drag has just rested long enough on what `key` names.
+    fn rested(&mut self, key: &str) -> bool {
+        let now = now_ms();
+        if self.over.key != key {
+            self.over = DragOver { key: key.into(), since: now, sprung: false };
+            return false;
+        }
+        let first = !self.over.sprung && now.saturating_sub(self.over.since) >= SPRING_MS;
+        self.over.sprung |= first;
+        first
+    }
+
     /// A drag resting on a running app brings its window forward.
     fn spring(&mut self, g: &Group) {
-        let now = now_ms();
-        if self.over.key != g.key {
-            self.over = DragOver { key: g.key.clone(), since: now, sprung: false };
-        } else if !self.over.sprung && now.saturating_sub(self.over.since) >= SPRING_MS {
-            self.over.sprung = true;
-            if let Some(w) = g.windows.first() {
-                winwatch::activate(*w);
-            }
+        if self.rested(&g.key)
+            && let Some(w) = g.windows.first()
+        {
+            winwatch::activate(*w);
         }
     }
 
@@ -240,6 +267,11 @@ impl Host {
                     log::debug("taskbar: dropped files failed to open");
                 }
             }
+            Some(BarHit::Tab(k)) => match self.tab_at(k) {
+                Some(PanelId::Shelf) => self.tx.send(AppEvent::Shelf(crate::shelf::News::Dropped { files, x, y, convert: false })),
+                Some(PanelId::Tools) => self.tx.send(AppEvent::Tool(crate::tools::News::Files(files))),
+                _ => {}
+            },
             _ => {
                 let list = self.cfg.pinned.clone().unwrap_or_default();
                 let new = pinnable(&files).fold(list.clone(), |l, f| pins::pinned_with(&l, f));

@@ -393,6 +393,16 @@ Open height	खुलने पर ऊँचाई
 Open width	खुलने पर चौड़ाई
 Open {}	{} खोलें
 Opens Windows' search	Windows खोज खोलता है
+On the island	आइलैंड पर
+On the dock	डॉक पर
+Move back to the island	आइलैंड पर वापस ले जाएँ
+Add to the dock	डॉक में जोड़ें
+Place on the dock	डॉक पर जगह
+At the start	शुरू में
+In the middle	बीच में
+At the end	अंत में
+Drag it to move these, click it to add more of the island's tabs	इन्हें हटाने के लिए खींचें, आइलैंड के और टैब जोड़ने के लिए क्लिक करें
+Where the tabs moved to the dock sit together; the + beside them can be dragged there too	डॉक पर ले जाए गए टैब साथ में कहाँ रहें; उनके पास वाला + भी वहाँ खींचा जा सकता है
 Opens the Search tab from any app	किसी भी ऐप से खोज टैब खोलता है
 Over maximised windows	अधिकतम विंडो पर
 PC screen only	केवल PC स्क्रीन
@@ -824,6 +834,12 @@ This is no PixelPerch backup, or it is damaged.	यह PixelPerch का बै�
 The backup couldn't be restored. Nothing was changed.	बैकअप पुनर्स्थापित नहीं हो सका। कुछ भी नहीं बदला गया।
 Bubbles	बबल
 A rounded box behind each item beside the dock's clock	डॉक की घड़ी के पास हर आइटम के पीछे एक गोल बॉक्स
+Media keys	मीडिया कुंजियाँ
+Media keys on the dock	डॉक पर मीडिया कुंजियाँ
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	ट्रे आइकन से पहले पिछला, चलाएँ और अगला; जब कोई फ़ुलस्क्रीन ऐप उनकी स्क्रीन पर हो, तब वे दूसरी स्क्रीन के डॉक पर होती हैं
+Previous track	पिछला ट्रैक
+Next track	अगला ट्रैक
+Play or pause	चलाएँ या रोकें
 Weather on the dock	डॉक पर मौसम
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	विजेट टैब में लिखा शहर, हर आधे घंटे में पूछा जाता है; क्लिक से वह टैब खुलता है
 Codex limits on the dock	डॉक पर Codex की सीमाएँ

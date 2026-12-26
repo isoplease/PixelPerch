@@ -17,7 +17,8 @@ use super::tray::parse::TrayId;
 use super::tray::settings::{self, IconSetting};
 use super::tray::{in_order, is_mic_sign, order_key, sign_page, split_icons};
 use super::tuck::{menu_against, rect_of};
-use super::{Host, TIMER_TRAY_MENU, clock, icons};
+use super::hide::Place;
+use super::{Host, TIMER_TRAY_MENU, clock, icons, media};
 use crate::config::{BarMonitors, StatusItem};
 use crate::layout::RectI;
 use crate::log;
@@ -157,8 +158,27 @@ impl Host {
 
     /// Whether dock `i` shows `item`, when there is something to show.
     pub(super) fn bar_shows(&self, i: usize, item: StatusItem) -> bool {
-        // The clock is on every dock, the rest where the tray is.
-        let usual = item == StatusItem::Clock || self.bar_is_full(i);
+        match item {
+            StatusItem::Media => media::shows_on(&self.media_docks(), i),
+            _ => self.belongs_on(i, item),
+        }
+    }
+
+    /// Each dock, as the media keys see it: theirs or not, sent away by a
+    /// fullscreen app or not.
+    pub(super) fn media_docks(&self) -> Vec<(bool, bool)> {
+        let gone = |i: usize| self.bars[i].hiding.place() == Place::Gone;
+        (0..self.bars.len()).map(|i| (self.belongs_on(i, StatusItem::Media), gone(i))).collect()
+    }
+
+    /// Whether `item` goes on dock `i` as the settings have it.
+    fn belongs_on(&self, i: usize, item: StatusItem) -> bool {
+        let usual = match item {
+            StatusItem::Clock => true,
+            // One dock has them, however many have the tray: the main one.
+            StatusItem::Media => self.main_bar() == Some(i),
+            _ => self.bar_is_full(i),
+        };
         self.cfg.shows_on(item, usual, self.second_bar().map(|b| b == i))
     }
 
@@ -452,6 +472,7 @@ impl Host {
             // The apps are opening beside it.
             BarHit::Battery | BarHit::Fold => String::new(),
             BarHit::Weather => self.weather.tip(),
+            BarHit::Media(k) => self.media.tip(k),
             BarHit::Devices => self.devices.tip(),
             BarHit::Codex => self.codex.tip(),
             BarHit::Claude => self.claude.tip(),
@@ -464,6 +485,8 @@ impl Host {
             BarHit::Sound => sound_tip(),
             BarHit::Quick => tr("Quick settings").into(),
             BarHit::Desktop => tr("Show desktop").into(),
+            BarHit::Tab(k) => self.tab_tip(k),
+            BarHit::Tabs => tr("Drag it to move these, click it to add more of the island's tabs").into(),
         };
         let Some(anchor) = self.bars[i].part_on_screen(part) else { return };
         let mon = self.bars[i].monitor.clone();
