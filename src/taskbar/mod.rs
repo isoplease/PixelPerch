@@ -995,6 +995,7 @@ impl Host {
         let hwnd = self.bars[i].hwnd;
         let tasks = self.task_cells(i);
         let (tray, chevron) = self.tray_scene(i);
+        let media = self.cfg.media.then(|| self.media_shown(i));
         let scene = BarScene {
             clock: self.cfg.clock.then(|| if self.side.is_vertical() { clock::clock_text_short() } else { clock::clock_text() }),
             accent: self.theme.accent,
@@ -1010,7 +1011,7 @@ impl Host {
             fold: self.folds(i),
             battery: self.battery,
             weather: self.weather.now(),
-            media: self.cfg.media.then(|| self.media.player()),
+            media,
             devices: self.devices.now(),
             codex: self.codex.now(),
             claude: self.claude.now(),
@@ -1705,7 +1706,7 @@ impl Host {
                     Some(BarHit::More) => self.more_menu(i),
                     Some(BarHit::Lang) => self.lang_menu(i),
                     Some(BarHit::Net) => self.toggle_speed(i),
-                    Some(BarHit::Media(k)) => self.media.press(k),
+                    Some(BarHit::Media(k)) => self.click_media(k),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
                     Some(BarHit::Start) => start::open(self.bars[i].hwnd),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),

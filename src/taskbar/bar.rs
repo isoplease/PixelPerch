@@ -248,7 +248,7 @@ pub struct BarScene {
     /// `None` when it is off, or not known yet.
     pub weather: Option<super::weather::Now>,
     /// The media keys and what they are for; `None` when they are off.
-    pub media: Option<super::media::Player>,
+    pub media: Option<super::media::Shown>,
     /// Empty when it is off, or none answers.
     pub devices: Vec<super::hid::Device>,
     /// `None` when it is off, or Codex has noted nothing.
@@ -1154,8 +1154,8 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
 }
 
 /// Where each of the media keys is.
-fn media_keys(p: &DockParts) -> Option<[(super::media::Key, RectF); 3]> {
-    // Their cell is three buttons long, and the dock less thick than that.
+fn media_keys(p: &DockParts) -> Option<[(super::media::Key, RectF); 4]> {
+    // Their cell is four buttons long, and the dock less thick than that.
     p.media.map(|r| super::media::keys_in(r, r.h > r.w, MEDIA_PAD))
 }
 
@@ -1325,8 +1325,8 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     if let (Some(cell), Some(now)) = (parts.weather, &scene.weather) {
         weather(p, cell, now, theme, side.is_vertical());
     }
-    if let (Some(keys), Some(player)) = (media_keys(parts), scene.media) {
-        super::media::draw(p, keys, player, theme);
+    if let (Some(keys), Some(shown)) = (media_keys(parts), &scene.media) {
+        super::media::draw(p, keys, shown, theme);
     }
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
         clock(p, cell, theme, now);
@@ -1750,7 +1750,7 @@ mod tests {
             accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
-            battery: Some((80, true)), weather: Some(super::super::weather::sample()), media: Some(super::super::media::Player::Playing), devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
+            battery: Some((80, true)), weather: Some(super::super::weather::sample()), media: Some(super::super::media::Shown::default()), devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
             gemini: Some(super::super::gemini::sample()), opencode: Some(super::super::keyed::sample_limits()), deepseek: Some(super::super::keyed::sample_balance()), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true, horus: 0.0, hub: 0.0,
@@ -2043,7 +2043,11 @@ mod tests {
                 fold: open.is_some(),
                 battery: Some((84, false)),
                 weather: name.contains("weather").then(super::super::weather::sample),
-                media: name.contains("media").then_some(if name.contains("idle") { super::super::media::Player::None } else { super::super::media::Player::Playing }),
+                media: name.contains("media").then(|| if name.contains("idle") {
+                    super::super::media::Shown::default()
+                } else {
+                    super::super::media::Shown { player: super::super::media::Player::Playing, icon: Some(shot::app_icon(p, 40, '\u{E768}', Rgba(0xE0, 0x2F, 0x2F, 0xFF))) }
+                }),
                 devices: if name.contains("batteries") { super::super::devices::sample() } else { Vec::new() },
                 codex: name.contains("codex").then(super::super::codex::sample),
                 claude: name.contains("claude").then(super::super::claude::sample),

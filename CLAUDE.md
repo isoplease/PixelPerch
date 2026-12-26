@@ -337,7 +337,9 @@ copies ask the newest release for `update-arm64.json`.
   fork's own): pinned before the divider, so they aren't dragged (`sys_cells` leaves
   them out) and an order saved without them gets them first
   (`normalize_status_order`). They and the Music tab share one `MusicService`:
-  `start` joins the one that runs. Without a player the key itself is sent. While a
+  `start` joins the one that runs. Without a player the key itself is sent. The
+  player's icon before them opens its window (`window_of`): the one that names the
+  track in its title, else the app's first. While a
   fullscreen app has sent every dock they belong on away (`Place::Gone`),
   `media::guest` names the dock that has them; `refresh_hiding` draws both again.
 - **Bubbles** (`DockParts::bubbles`, `[taskbar] bubbles`, off at first): a box

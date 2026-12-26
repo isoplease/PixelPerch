@@ -519,7 +519,7 @@ impl Host {
     }
 
     /// Where an app's icon can come from, best first.
-    fn icon_sources(&self, g: &Group) -> Vec<String> {
+    pub(super) fn icon_sources(&self, g: &Group) -> Vec<String> {
         let own = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
         match self.first_window(g) {
             Some(w) if winwatch::is_this_program(w.hwnd) => {

@@ -1,16 +1,23 @@
-//! The media keys on the dock (`[taskbar] media`, the fork's own): the track
-//! before, play or pause, the next one. They stay there whether something plays
-//! or not, and go to the player the Music tab shows.
+//! The media keys on the dock (`[taskbar] media`, the fork's own): the icon of
+//! the app that plays, whose click opens its window, then the track before, play
+//! or pause, the next one. They stay there whether something plays or not, and
+//! go to the player the Music tab shows.
 //!
 //! While a fullscreen app or video has the screen their dock is on, they are on
 //! another screen's dock (`shows_on`): that is when they are out of reach.
 
+use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK};
 
+use super::bar::centred;
+use super::layout::MEDIA_APP;
+use super::tasks::{self, TaskWindow};
+use super::{Host, icons, pins, winwatch};
 use crate::config::{Rgba, Theme};
 use crate::events::EventSender;
 use crate::i18n::tr;
 use crate::layout::RectF;
+use crate::music::panel::app_name;
 use crate::music::session::MusicService;
 use crate::music::{MediaSnapshot, MusicAction};
 use crate::ui::painter::Painter;
@@ -19,37 +26,36 @@ const GLYPH_PREV: char = '\u{E892}';
 const GLYPH_PLAY: char = '\u{E768}';
 const GLYPH_PAUSE: char = '\u{E769}';
 const GLYPH_NEXT: char = '\u{E893}';
-const ICON: f32 = 14.0;
-const PLAY_ICON: f32 = 17.0;
+/// In the app's place while nothing plays: a note.
+const GLYPH_MUSIC: char = '\u{E8D6}';
+const ICON: f32 = 16.0;
+const PLAY_ICON: f32 = 20.0;
+/// The app's icon: smaller than those of the apps, as it stands beside keys.
+const APP_ICON: f32 = 18.0;
 /// While there is no player to press for.
 const IDLE_ALPHA: u8 = 0x80;
 
-/// One of the three.
+/// One of the parts.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Key {
+    /// The app that plays.
+    App,
     Prev,
     Play,
     Next,
 }
 
 /// In their order along the dock.
-pub const KEYS: [Key; 3] = [Key::Prev, Key::Play, Key::Next];
+pub const KEYS: [Key; 4] = [Key::App, Key::Prev, Key::Play, Key::Next];
 
 impl Key {
-    fn action(self) -> MusicAction {
+    /// What it asks of the player, and the same key on a keyboard.
+    fn does(self) -> Option<(MusicAction, u16)> {
         match self {
-            Key::Prev => MusicAction::Prev,
-            Key::Play => MusicAction::PlayPause,
-            Key::Next => MusicAction::Next,
-        }
-    }
-
-    /// The same key on a keyboard.
-    fn code(self) -> u16 {
-        match self {
-            Key::Prev => VK_MEDIA_PREV_TRACK.0,
-            Key::Play => VK_MEDIA_PLAY_PAUSE.0,
-            Key::Next => VK_MEDIA_NEXT_TRACK.0,
+            Key::App => None,
+            Key::Prev => Some((MusicAction::Prev, VK_MEDIA_PREV_TRACK.0)),
+            Key::Play => Some((MusicAction::PlayPause, VK_MEDIA_PLAY_PAUSE.0)),
+            Key::Next => Some((MusicAction::Next, VK_MEDIA_NEXT_TRACK.0)),
         }
     }
 }
@@ -63,9 +69,19 @@ pub enum Player {
     Playing,
 }
 
+/// What a dock draws of them.
+#[derive(Clone, Default)]
+pub struct Shown {
+    pub player: Player,
+    /// The app that plays; `None` when its icon can't be found.
+    pub icon: Option<ID2D1Bitmap1>,
+}
+
 /// The player's track, as far as the dock shows it.
 #[derive(Clone, PartialEq, Debug)]
 struct Track {
+    /// The app's id, as it gives it to Windows.
+    app: String,
     playing: bool,
     title: String,
     artist: String,
@@ -94,9 +110,10 @@ impl Media {
         if self.service.is_none() {
             return false;
         }
-        let before = self.player();
-        self.track = now.map(|s| Track { playing: s.playing, title: s.title.clone(), artist: s.artist.clone() });
-        self.player() != before
+        let looks = |m: &Self| (m.player(), m.track.as_ref().map(|t| t.app.clone()));
+        let before = looks(self);
+        self.track = now.map(|s| Track { app: s.app_id.clone(), playing: s.playing, title: s.title.clone(), artist: s.artist.clone() });
+        looks(self) != before
     }
 
     pub fn player(&self) -> Player {
@@ -110,18 +127,75 @@ impl Media {
     /// Without a player Windows knows of, the key itself is pressed: some older
     /// ones listen only to that.
     pub fn press(&self, key: Key) {
+        let Some((action, code)) = key.does() else { return };
         match &self.service {
-            Some(s) if self.track.is_some() => s.act(key.action()),
-            _ => crate::controls::system::send_keys(&[key.code()]),
+            Some(s) if self.track.is_some() => s.act(action),
+            _ => crate::controls::system::send_keys(&[code]),
         }
     }
 
     pub fn tip(&self, key: Key) -> String {
         match (key, &self.track) {
+            (Key::App, Some(t)) => app_name(&t.app),
+            (Key::App, None) => tr("Nothing playing").into(),
             (Key::Prev, _) => tr("Previous track").into(),
             (Key::Next, _) => tr("Next track").into(),
             (Key::Play, Some(t)) if !t.title.is_empty() => words(&t.title, &t.artist),
             (Key::Play, _) => tr("Play or pause").into(),
+        }
+    }
+}
+
+/// The window the player `app` shows its track `title` in, of `windows` (the
+/// front one first). A browser has several, and names the page in front in the
+/// title; else it is the app's first. `None` when it has no window.
+fn window_of(windows: &[&TaskWindow], app: &str, title: &str) -> Option<isize> {
+    let app = app.to_lowercase();
+    let own = |w: &TaskWindow| w.aumid.as_ref().is_some_and(|a| !a.is_empty() && a.to_lowercase() == app);
+    // "Spotify.exe", "Chrome", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify".
+    // A website installed as an app is only its own windows, never the browser's.
+    let by_program = |w: &TaskWindow| {
+        let exe = w.exe.rsplit(['\\', '/']).next().unwrap_or_default().to_lowercase();
+        let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
+        !stem.is_empty()
+            && !tasks::is_web_app(&app)
+            && !w.aumid.as_deref().is_some_and(tasks::is_web_app)
+            && app.split(|c: char| !c.is_alphanumeric()).any(|t| t == stem)
+    };
+    let its: Vec<&TaskWindow> = windows.iter().copied().filter(|w| own(w)).chain(windows.iter().copied().filter(|w| !own(w) && by_program(w))).collect();
+    let title = title.trim().to_lowercase();
+    let shows_it = |w: &&&TaskWindow| !title.is_empty() && w.title.to_lowercase().contains(&title);
+    its.iter().find(shows_it).or(its.first()).map(|w| w.hwnd)
+}
+
+impl Host {
+    /// What dock `i` draws of the media keys: the app's icon is its button's.
+    pub(super) fn media_shown(&mut self, i: usize) -> Shown {
+        let player = self.media.player();
+        let Some(track) = &self.media.track else { return Shown { player, icon: None } };
+        let windows: Vec<&TaskWindow> = self.tasks.handles().filter_map(|h| self.tasks.window(h)).collect();
+        let group = window_of(&windows, &track.app, &track.title).and_then(|h| self.tasks.group_of(h)).map(|g| self.tasks.groups()[g].clone());
+        let (key, sources) = match group {
+            Some(g) => (g.key.clone(), self.icon_sources(&g)),
+            None if pins::valid_app_id(&track.app) => (format!("media:{}", track.app), vec![format!("shell:AppsFolder\\{}", track.app)]),
+            None => return Shown { player, icon: None },
+        };
+        let px = icons::native_icon_px(APP_ICON, self.bars[i].monitor.scale);
+        Shown { player, icon: self.icons.get(&self.dev, &key, &sources, px) }
+    }
+
+    /// A click on one of the parts.
+    pub(super) fn click_media(&mut self, key: Key) {
+        if key != Key::App {
+            return self.media.press(key);
+        }
+        let Some(track) = &self.media.track else { return };
+        let front_first = winwatch::task_handles();
+        let windows: Vec<&TaskWindow> = front_first.iter().filter_map(|h| self.tasks.window(*h)).collect();
+        match window_of(&windows, &track.app, &track.title) {
+            Some(h) => winwatch::activate(h),
+            // Closed to the tray, say: opened again, it shows its window.
+            None => crate::search::running::go_to(&track.app, &app_name(&track.app)),
         }
     }
 }
@@ -131,12 +205,14 @@ fn words(title: &str, artist: &str) -> String {
     if artist.is_empty() { title.into() } else { format!("{title} · {artist}") }
 }
 
-/// Where each key is in the `cell` they share, `pad` in from its ends.
-pub fn keys_in(cell: RectF, vertical: bool, pad: f32) -> [(Key, RectF); 3] {
+/// Where each part is in the `cell` they share, `pad` in from its ends.
+pub fn keys_in(cell: RectF, vertical: bool, pad: f32) -> [(Key, RectF); 4] {
     let long = if vertical { cell.h } else { cell.w };
-    let len = (long - 2.0 * pad) / KEYS.len() as f32;
+    let app = if vertical { (long - 2.0 * pad) / KEYS.len() as f32 } else { MEDIA_APP };
+    let key = (long - 2.0 * pad - app) / (KEYS.len() - 1) as f32;
     let mut at = pad;
     KEYS.map(|k| {
+        let len = if k == Key::App { app } else { key };
         let r = if vertical { RectF { y: cell.y + at, h: len, ..cell } } else { RectF { x: cell.x + at, w: len, ..cell } };
         at += len;
         (k, r)
@@ -157,11 +233,19 @@ pub fn guest(docks: &[(bool, bool)]) -> Option<usize> {
     away.then(|| docks.iter().position(|d| !d.1)).flatten()
 }
 
-pub fn draw(p: &mut Painter, keys: [(Key, RectF); 3], player: Player, theme: &Theme) {
+pub fn draw(p: &mut Painter, keys: [(Key, RectF); 4], shown: &Shown, theme: &Theme) {
+    let player = shown.player;
     let c = theme.text;
     let color = if player == Player::None { Rgba(c.0, c.1, c.2, IDLE_ALPHA) } else { c };
     for (key, cell) in keys {
         let (glyph, size) = match key {
+            Key::App => match &shown.icon {
+                Some(icon) => {
+                    p.crisp_image(icon, centred(cell, APP_ICON));
+                    continue;
+                }
+                None => (GLYPH_MUSIC, ICON),
+            },
             Key::Prev => (GLYPH_PREV, ICON),
             Key::Play if player == Player::Playing => (GLYPH_PAUSE, PLAY_ICON),
             Key::Play => (GLYPH_PLAY, PLAY_ICON),
@@ -196,12 +280,35 @@ mod tests {
 
     #[test]
     fn the_keys_share_their_cell_evenly() {
-        let cell = RectF { x: 100.0, y: 0.0, w: 96.0, h: 48.0 };
+        let cell = RectF { x: 100.0, y: 0.0, w: MEDIA_APP + 3.0 * 40.0 + 6.0, h: 48.0 };
         let keys = keys_in(cell, false, 3.0);
+        let first = 103.0 + MEDIA_APP;
         assert_eq!(keys.map(|(k, _)| k), KEYS);
-        assert_eq!(keys.map(|(_, r)| (r.x, r.w, r.h)), [(103.0, 30.0, 48.0), (133.0, 30.0, 48.0), (163.0, 30.0, 48.0)]);
-        let down = keys_in(RectF { x: 0.0, y: 100.0, w: 48.0, h: 96.0 }, true, 3.0);
-        assert_eq!(down.map(|(_, r)| (r.y, r.h, r.w)), [(103.0, 30.0, 48.0), (133.0, 30.0, 48.0), (163.0, 30.0, 48.0)]);
+        assert_eq!(keys.map(|(_, r)| (r.x, r.w, r.h)), [(103.0, MEDIA_APP, 48.0), (first, 40.0, 48.0), (first + 40.0, 40.0, 48.0), (first + 80.0, 40.0, 48.0)]);
+        let down = keys_in(RectF { x: 0.0, y: 100.0, w: 48.0, h: 126.0 }, true, 3.0);
+        assert_eq!(down.map(|(_, r)| (r.y, r.h, r.w)), [(103.0, 30.0, 48.0), (133.0, 30.0, 48.0), (163.0, 30.0, 48.0), (193.0, 30.0, 48.0)]);
+    }
+
+    #[test]
+    fn the_players_window_is_the_one_that_names_its_track() {
+        let win = |hwnd, title: &str, aumid: Option<&str>, exe: &str| TaskWindow { hwnd, title: title.into(), aumid: aumid.map(Into::into), exe: exe.into() };
+        let all = [
+            win(1, "Mail - Chrome", Some("Chrome"), r"C:\Chrome\chrome.exe"),
+            win(2, "Song - YouTube - Chrome", Some("Chrome.Profile2"), r"C:\Chrome\chrome.exe"),
+            win(3, "YouTube", Some("Chrome._crx_yt"), r"C:\Chrome\chrome.exe"),
+            win(4, "Band - Tune", None, r"C:\Spotify\Spotify.exe"),
+            win(5, "Page", Some("308046B0AF4A39CB"), r"C:\Firefox\firefox.exe"),
+        ];
+        let all: Vec<&TaskWindow> = all.iter().collect();
+        assert_eq!(window_of(&all, "Chrome", "song"), Some(2), "the other profile's window plays it");
+        assert_eq!(window_of(&all, "Chrome", "In a tab behind"), Some(1));
+        assert_eq!(window_of(&all, "Chrome", ""), Some(1));
+        assert_eq!(window_of(&all, "Chrome._crx_yt", "Song"), Some(3));
+        assert_eq!(window_of(&all, "Chrome._crx_gone", "Song"), None, "never the browser's");
+        assert_eq!(window_of(&all, "Spotify.exe", "Other"), Some(4));
+        assert_eq!(window_of(&all, "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "Other"), Some(4));
+        assert_eq!(window_of(&all, "308046B0AF4A39CB", "Other"), Some(5));
+        assert_eq!(window_of(&all, "vlc.exe", "Song"), None);
     }
 
     #[test]

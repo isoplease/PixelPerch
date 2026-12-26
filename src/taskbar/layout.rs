@@ -36,9 +36,13 @@ pub const BALANCE_LEN_V: f32 = 44.0;
 /// (just the degrees, under it, down a side).
 pub const WEATHER_LEN: f32 = 96.0;
 pub const WEATHER_LEN_V: f32 = 44.0;
-/// The media keys: a tray button each, inside a box of their own.
-pub const MEDIA_PAD: f32 = 3.0;
-pub const MEDIA_LEN: f32 = 3.0 * TRAY_W + 2.0 * MEDIA_PAD;
+/// The media keys: the player's icon and three wide keys, inside a box of
+/// their own (four equal ones down a side).
+pub const MEDIA_PAD: f32 = 5.0;
+pub const MEDIA_APP: f32 = 38.0;
+const MEDIA_KEY: f32 = 46.0;
+pub const MEDIA_LEN: f32 = MEDIA_APP + 3.0 * MEDIA_KEY + 2.0 * MEDIA_PAD;
+pub const MEDIA_LEN_V: f32 = 4.0 * 34.0 + 2.0 * MEDIA_PAD;
 /// Between the apps and the media keys, which no line divides.
 const MEDIA_GAP: f32 = 8.0;
 /// The keyboard language: three letters over two (one line down a side).
@@ -274,7 +278,11 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     // First in the order, the media keys stand before the line, not after it.
     let media_leads = media && divided && status_order[0] == StatusItem::Media;
     let divider_len = if divided || media { DIVIDER } else { 0.0 };
-    let media_len = if media { MEDIA_LEN } else { 0.0 };
+    let media_len = match (media, vertical) {
+        (false, _) => 0.0,
+        (true, false) => MEDIA_LEN,
+        (true, true) => MEDIA_LEN_V,
+    };
     let media_gap = if media_leads { MEDIA_GAP } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
     let mic_len = if mic { TRAY_W } else { 0.0 };
@@ -651,7 +659,7 @@ mod tests {
             let (at, len) = along(with.media.expect("the keys"));
             let (line, tray) = (along(with.divider), along(with.chevron.unwrap()));
             assert_eq!((at + len, line.0 + line.1), (line.0, tray.0));
-            assert_eq!(with.len, without.len + MEDIA_LEN + MEDIA_GAP);
+            assert_eq!(with.len, without.len + if vertical { MEDIA_LEN_V } else { MEDIA_LEN } + MEDIA_GAP);
             assert_eq!((with.start, &with.tasks), (without.start, &without.tasks));
             // Along the whole edge they stay with the tray, not with the apps.
             let full = stretch(&with, with.len + 300.0, vertical, false);
