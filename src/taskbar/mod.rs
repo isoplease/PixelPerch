@@ -39,6 +39,7 @@ pub mod jumplist;
 pub mod layout;
 pub mod lang;
 pub mod lens;
+pub mod media;
 pub mod numkeys;
 pub mod peek;
 mod peekbar;
@@ -220,6 +221,8 @@ enum Deferred {
     Hub,
     /// The weather at a place, or why there is none.
     Weather(String, weather::Answer),
+    /// What plays now.
+    Media(Option<Box<crate::music::MediaSnapshot>>),
     /// What wireless devices said of their batteries.
     Devices(hid::Found),
     /// Codex noted its limits anew.
@@ -402,6 +405,8 @@ struct Host {
     before_tab: Option<handle::Before>,
     /// The weather, when that is on.
     weather: weather::Weather,
+    /// The media keys, when they are on.
+    media: media::Media,
     /// The batteries of wireless devices, when that is on.
     devices: devices::Devices,
     /// Codex's limits, when that is on.
@@ -463,6 +468,11 @@ fn run(job: Deferred) {
         Deferred::Pins => slot.iter_mut().for_each(Host::on_windows_pins),
         Deferred::Net => slot.iter_mut().for_each(Host::on_net_changed),
         Deferred::Hub => slot.iter_mut().for_each(Host::refresh_hub),
+        Deferred::Media(now) => {
+            if let Some(h) = slot {
+                h.redraw_if(|h| h.media.take(now.as_deref()));
+            }
+        }
         Deferred::Devices(found) => {
             if let Some(h) = slot {
                 h.redraw_if(|h| h.devices.take(found));
@@ -572,6 +582,7 @@ pub fn on_event(e: &AppEvent) {
             NOTES.with_borrow_mut(|n| *n = all.clone());
             run(Deferred::Notifications(all));
         }
+        AppEvent::Media(now) => run(Deferred::Media(now.clone().map(Box::new))),
         AppEvent::Devices(found) => run(Deferred::Devices(found.clone())),
         AppEvent::Codex(news) => run(Deferred::Codex(news.clone())),
         AppEvent::Claude(news) => run(Deferred::Claude(news.clone())),
@@ -736,6 +747,7 @@ impl Host {
             horus: hub::Link::new(hub::HORUS),
             before_tab: None,
             weather: weather::Weather::default(),
+            media: media::Media::default(),
             devices: devices::Devices::default(),
             codex: codex::Codex::default(),
             claude: claude::Claude::default(),
@@ -998,6 +1010,7 @@ impl Host {
             fold: self.folds(i),
             battery: self.battery,
             weather: self.weather.now(),
+            media: self.cfg.media.then(|| self.media.player()),
             devices: self.devices.now(),
             codex: self.codex.now(),
             claude: self.claude.now(),
@@ -1167,6 +1180,7 @@ impl Host {
     fn follow_widgets(&mut self, cfg: &Config) {
         self.weather.follow(&cfg.widgets, cfg.taskbar.weather);
         self.devices.follow(cfg.taskbar.devices);
+        self.media.follow(cfg.taskbar.media, &self.tx);
         self.codex.follow(cfg.taskbar.codex);
         self.claude.follow(cfg.taskbar.claude);
         self.gemini.follow(cfg.taskbar.gemini);
@@ -1691,6 +1705,7 @@ impl Host {
                     Some(BarHit::More) => self.more_menu(i),
                     Some(BarHit::Lang) => self.lang_menu(i),
                     Some(BarHit::Net) => self.toggle_speed(i),
+                    Some(BarHit::Media(k)) => self.media.press(k),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
                     Some(BarHit::Start) => start::open(self.bars[i].hwnd),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
@@ -1841,7 +1856,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
         },
-        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net => {}
+        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net | BarHit::Media(_) => {}
     }
 }
 

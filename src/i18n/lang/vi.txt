@@ -824,6 +824,12 @@ This is no PixelPerch backup, or it is damaged.	Đây không phải bản sao l�
 The backup couldn't be restored. Nothing was changed.	Không thể khôi phục bản sao lưu. Chưa có gì thay đổi.
 Bubbles	Bong bóng
 A rounded box behind each item beside the dock's clock	Một khung bo tròn sau mỗi mục cạnh đồng hồ của dock
+Media keys	Phím đa phương tiện
+Media keys on the dock	Phím đa phương tiện trên dock
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Bài trước, phát và bài sau, nằm trước các biểu tượng khay; khi ứng dụng toàn màn hình chiếm màn hình đó, chúng chuyển sang dock của màn hình kia
+Previous track	Bài trước
+Next track	Bài sau
+Play or pause	Phát hoặc tạm dừng
 Weather on the dock	Thời tiết trên dock
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	Thành phố đã nhập trong thẻ Tiện ích, hỏi lại mỗi nửa giờ; nhấp để mở thẻ đó
 Codex limits on the dock	Giới hạn Codex trên dock

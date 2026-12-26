@@ -30,7 +30,7 @@ use super::geometry::{self, Side};
 use super::hide::{self, Hiding, Place};
 use super::drop;
 use super::fold::Fold;
-use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, TRAY_W, layout_dock, stretch};
+use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, MEDIA_PAD, TRAY_W, layout_dock, stretch};
 use super::lens::{GROWTH, Lens};
 use crate::config::glass::Rim;
 use crate::config::{BarShape, DEFAULT_STATUS_ORDER, Rgba, StartLogo, STATUS_ITEMS, StatusItem, TaskbarCfg, Theme};
@@ -160,6 +160,8 @@ pub enum BarHit {
     Battery,
     /// The weather; a click opens the Widgets tab.
     Weather,
+    /// One of the media keys.
+    Media(super::media::Key),
     /// The batteries of wireless devices; a click opens Windows' page for them.
     Devices,
     /// Codex's limits; a click opens its page about them.
@@ -245,6 +247,8 @@ pub struct BarScene {
     pub battery: Option<(u8, bool)>,
     /// `None` when it is off, or not known yet.
     pub weather: Option<super::weather::Now>,
+    /// The media keys and what they are for; `None` when they are off.
+    pub media: Option<super::media::Player>,
     /// Empty when it is off, or none answers.
     pub devices: Vec<super::hid::Device>,
     /// `None` when it is off, or Codex has noted nothing.
@@ -324,6 +328,7 @@ impl BarScene {
                 StatusItem::DeepSeek => self.deepseek = None,
                 StatusItem::Weather => self.weather = None,
                 StatusItem::Clock => self.clock = None,
+                StatusItem::Media => self.media = None,
             }
         }
         self.desktop &= desktop;
@@ -878,6 +883,7 @@ impl Bar {
             quick: scene.quick,
             battery: scene.battery.is_some(),
             weather: scene.weather.is_some(),
+            media: scene.media.is_some(),
             devices: scene.devices.len(),
             codex: scene.codex.is_some(),
             claude: scene.claude.is_some(),
@@ -978,7 +984,7 @@ impl Bar {
                 // Its whole length shows, or it couldn't be found.
                 h if spacer(h) => wide_highlight(cell, self.side, self.thick - 2.0 * HIGHLIGHT_EDGE),
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Fold | BarHit::Mic | BarHit::Sound | BarHit::Quick
-                | BarHit::Battery | BarHit::Weather | BarHit::Devices | BarHit::Codex | BarHit::Claude
+                | BarHit::Battery | BarHit::Weather | BarHit::Media(_) | BarHit::Devices | BarHit::Codex | BarHit::Claude
                 | BarHit::Gemini | BarHit::OpenCode | BarHit::DeepSeek | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
                 BarHit::Desktop => wide_highlight(without_the_end(cell, self.side), self.side, self.thick - 2.0 * WIDE_INSET),
                 _ => {
@@ -1142,8 +1148,15 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     v.extend(p.deepseek.map(|r| (r, BarHit::DeepSeek)));
     v.extend(p.weather.map(|r| (r, BarHit::Weather)));
     v.extend(p.clock.map(|r| (r, BarHit::Clock)));
+    v.extend(media_keys(p).into_iter().flatten().map(|(k, r)| (r, BarHit::Media(k))));
     v.extend(p.desktop.map(|r| (to_the_end(r), BarHit::Desktop)));
     v
+}
+
+/// Where each of the media keys is.
+fn media_keys(p: &DockParts) -> Option<[(super::media::Key, RectF); 3]> {
+    // Their cell is three buttons long, and the dock less thick than that.
+    p.media.map(|r| super::media::keys_in(r, r.h > r.w, MEDIA_PAD))
 }
 
 /// Whether a part takes any room (Start can be switched off).
@@ -1311,6 +1324,9 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     }
     if let (Some(cell), Some(now)) = (parts.weather, &scene.weather) {
         weather(p, cell, now, theme, side.is_vertical());
+    }
+    if let (Some(keys), Some(player)) = (media_keys(parts), scene.media) {
+        super::media::draw(p, keys, player, theme);
     }
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
         clock(p, cell, theme, now);
@@ -1734,7 +1750,7 @@ mod tests {
             accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
-            battery: Some((80, true)), weather: Some(super::super::weather::sample()), devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
+            battery: Some((80, true)), weather: Some(super::super::weather::sample()), media: Some(super::super::media::Player::Playing), devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
             gemini: Some(super::super::gemini::sample()), opencode: Some(super::super::keyed::sample_limits()), deepseek: Some(super::super::keyed::sample_balance()), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true, horus: 0.0, hub: 0.0,
@@ -1746,7 +1762,7 @@ mod tests {
         assert_eq!(second.clock, main.clock);
         assert!(second.start && second.search && second.tasks.len() == 1);
         assert!(second.tray.is_empty() && second.chevron.is_none());
-        assert!(second.mic.is_none() && second.lang.is_none() && second.battery.is_none() && second.weather.is_none() && second.codex.is_none() && second.claude.is_none() && second.devices.is_empty());
+        assert!(second.mic.is_none() && second.lang.is_none() && second.battery.is_none() && second.weather.is_none() && second.media.is_none() && second.codex.is_none() && second.claude.is_none() && second.devices.is_empty());
         assert!(second.gemini.is_none() && second.opencode.is_none() && second.deepseek.is_none());
         assert!(second.net.is_none() && second.net_rates.is_none() && second.sound.is_none());
         assert!(!second.quick && !second.desktop && !second.desktop_line);
@@ -1920,7 +1936,7 @@ mod tests {
             let task = |i| TaskCell { running: i == 4, ..TaskCell::default() };
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
-                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None,
+                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None, media: None,
                 devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
                 tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
@@ -1992,7 +2008,7 @@ mod tests {
         let running: &[usize] = if spacers.is_empty() { &[0, 1, 2, 3, 6] } else { &[0, 1, 3, 4, 8] };
         let contents = Contents {
             fold: open, running, search: true, tasks: 8 + spacers.len(), spacers, chevron: true, mic: true, lang: true, net: true,
-            net_speed: true, battery: true, weather: name.contains("weather"), codex: name.contains("codex"), claude: name.contains("claude"),
+            net_speed: true, battery: true, weather: name.contains("weather"), media: name.contains("media"), codex: name.contains("codex"), claude: name.contains("claude"),
             gemini: name.contains("gemini"), opencode: name.contains("opencode"), deepseek: name.contains("deepseek"), devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
         let w = layout_dock(THICK, 1200.0, false, contents, BUTTON_W).len.ceil();
@@ -2027,6 +2043,7 @@ mod tests {
                 fold: open.is_some(),
                 battery: Some((84, false)),
                 weather: name.contains("weather").then(super::super::weather::sample),
+                media: name.contains("media").then_some(if name.contains("idle") { super::super::media::Player::None } else { super::super::media::Player::Playing }),
                 devices: if name.contains("batteries") { super::super::devices::sample() } else { Vec::new() },
                 codex: name.contains("codex").then(super::super::codex::sample),
                 claude: name.contains("claude").then(super::super::claude::sample),
@@ -2066,6 +2083,13 @@ mod tests {
     #[ignore = "a picture to check the fork's widgets with"]
     fn picture_dock_weather() {
         picture("dock-batteries-codex-claude-weather", THICK, |_| Lens::default());
+    }
+
+    #[test]
+    #[ignore = "a picture to check the fork's widgets with"]
+    fn picture_dock_media() {
+        picture("dock-bubbles-media-weather", THICK, |_| Lens::default());
+        picture("dock-media-idle", THICK, |_| Lens::default());
     }
 
     #[test]

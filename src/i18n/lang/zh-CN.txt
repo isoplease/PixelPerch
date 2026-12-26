@@ -824,6 +824,12 @@ This is no PixelPerch backup, or it is damaged.	这不是 PixelPerch 备份，�
 The backup couldn't be restored. Nothing was changed.	无法恢复备份。没有任何更改。
 Bubbles	气泡
 A rounded box behind each item beside the dock's clock	程序坞时钟旁的每个项目后面都有一个圆角框
+Media keys	媒体键
+Media keys on the dock	程序坞上的媒体键
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	在托盘图标前显示上一首、播放和下一首；当全屏应用占用其屏幕时，会移到另一屏幕的程序坞
+Previous track	上一首
+Next track	下一首
+Play or pause	播放或暂停
 Weather on the dock	程序坞上的天气
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	小组件标签页中输入的城市，每半小时查询一次；点击打开该标签页
 Codex limits on the dock	程序坞上的 Codex 限额

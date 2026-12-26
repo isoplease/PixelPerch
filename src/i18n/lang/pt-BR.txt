@@ -824,6 +824,12 @@ This is no PixelPerch backup, or it is damaged.	Este não é um backup do PixelP
 The backup couldn't be restored. Nothing was changed.	Não foi possível restaurar o backup. Nada foi alterado.
 Bubbles	Bolhas
 A rounded box behind each item beside the dock's clock	Uma caixa arredondada atrás de cada item ao lado do relógio do dock
+Media keys	Teclas de mídia
+Media keys on the dock	Teclas de mídia no dock
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Anterior, reproduzir e próxima antes dos ícones da bandeja; enquanto um app em tela cheia ocupa a tela delas, ficam no dock da outra
+Previous track	Faixa anterior
+Next track	Próxima faixa
+Play or pause	Reproduzir ou pausar
 Weather on the dock	Clima no dock
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	A cidade digitada na aba Widgets, consultada a cada meia hora; um clique abre essa aba
 Codex limits on the dock	Limites do Codex no dock

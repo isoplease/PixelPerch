@@ -327,6 +327,8 @@ Make them… (one PDF for all)
 Maximised and snapped windows stop below it
 Maximised windows stop above it; fullscreen apps still get the whole screen
 Measuring…
+Media keys
+Media keys on the dock
 Medium
 Memory
 Microphone
@@ -374,6 +376,7 @@ New notifications drop down from the island
 New notifications from your apps show up here
 New wallpaper every day
 Next to the original, which is unchanged
+Next track
 Next: {}
 Night light
 Night light can't be changed on this Windows build
@@ -493,6 +496,7 @@ PixelPerch isn't in that folder any more
 PixelPerch needs Windows 11, or Windows 10 version 2004 or later.
 PixelPerch's controls on the island, or Windows' quick settings
 PixelPerch's own dock
+Play or pause
 Player doesn't report progress
 Player to follow
 Point at the closed island, or click it
@@ -503,6 +507,8 @@ Power and battery
 Power plans
 Press Enter to save
 Preview files with Space
+Previous track
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock
 Printers and scanners
 Privacy and security
 Programs and Features

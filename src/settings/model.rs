@@ -613,6 +613,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("More beside the dock's clock; drag them into the order you like"),
             colour: Rgba(0x1F, 0xA2, 0xD6, 0xFF),
             rows: vec![
+                row(k!("Media keys on the dock"), k!("Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock"), toggle("taskbar", "media", |c| c.taskbar.media)),
                 row(k!("Mouse and headset batteries"), k!("Logitech and SteelSeries devices with their own USB receiver"), toggle("taskbar", "devices", |c| c.taskbar.devices)),
                 row(k!("Codex limits on the dock"), k!("How much of its limits is used, as Codex notes it on this PC; a click opens its page"), toggle("taskbar", "codex", |c| c.taskbar.codex)),
                 row(k!("Claude limits on the dock"), k!("How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page"), toggle("taskbar", "claude", |c| c.taskbar.claude)),

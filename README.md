@@ -341,12 +341,18 @@ the money left, as it has no limits. A click opens their own pages.
 **Weather on the dock** (off at first) shows the sky, the degrees and today's high
 and low for the town typed in the Widgets tab. A click opens that tab.
 
+**Media keys on the dock** (off at first, in **Settings, Dock widgets**) puts
+previous, play and next just before the tray icons, for the player the Music tab
+shows; point at play to see the track. They stay there when nothing plays. While a
+game or a fullscreen video has their screen, they are on the other screen's dock,
+and go back with the first one.
+
 **Bubbles** (off at first, in **Settings, Dock widgets**) puts a rounded box
 behind each item beside the dock's clock. The Windows logo and the search icon can
 have colours of their own, in **Settings, Taskbar**.
 
 When the dock gets too short for all of it, the apps come first: the weather, the
-batteries and the limits go until four apps fit.
+batteries, the limits and the media keys go until four apps fit.
 
 With **theHUB on the dock** switched on (in **Settings, Dock widgets**), the mini layout of
 [theHUB](https://github.com/isoplease/theHUB) sits at the dock's right end, after

@@ -824,6 +824,12 @@ This is no PixelPerch backup, or it is damaged.	Это не резервная �
 The backup couldn't be restored. Nothing was changed.	Не удалось восстановить резервную копию. Ничего не изменено.
 Bubbles	Пузырьки
 A rounded box behind each item beside the dock's clock	Скруглённая рамка за каждым элементом рядом с часами дока
+Media keys	Кнопки мультимедиа
+Media keys on the dock	Кнопки мультимедиа в доке
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Назад, воспроизведение и вперёд перед значками в трее; пока их экран занят полноэкранным приложением, они в доке другого экрана
+Previous track	Предыдущий трек
+Next track	Следующий трек
+Play or pause	Воспроизведение или пауза
 Weather on the dock	Погода в доке
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	Город из вкладки «Виджеты», запрос каждые полчаса; щелчок открывает эту вкладку
 Codex limits on the dock	Лимиты Codex в доке

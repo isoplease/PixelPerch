@@ -95,6 +95,8 @@ struct Shown {
     duration_ms: u64,
 }
 
+/// Watched once for everyone who holds a `MusicService`, and let go with the
+/// last of them.
 struct Shared {
     tx: EventSender,
     state: Mutex<State>,
@@ -121,7 +123,29 @@ fn datetime_to_tick_ms(universal: i64) -> u64 {
 }
 
 impl MusicService {
+    /// Watches the players, or joins who does already (the Music tab, or the
+    /// dock's media keys): what plays now is then sent once more.
     pub fn start(tx: EventSender) -> Self {
+        let running = LIVE.lock().ok().and_then(|l| l.as_ref().and_then(Weak::upgrade));
+        if let Some(shared) = running {
+            let weak = Arc::downgrade(&shared);
+            // On a thread, as whoever reads the players now holds the state.
+            let spawned = std::thread::Builder::new().name("music-join".into()).spawn(move || {
+                unsafe {
+                    let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+                }
+                if let Some(shared) = weak.upgrade()
+                    && let Ok(mut st) = shared.state.lock()
+                {
+                    st.last_sent = None;
+                }
+                refresh(&weak);
+            });
+            if let Err(e) = spawned {
+                log::debug(&format!("music join: {e}"));
+            }
+            return MusicService { shared };
+        }
         let shared = Arc::new(Shared { tx, state: Mutex::new(State::default()), shown: Mutex::new(Shown::default()) });
         let weak = Arc::downgrade(&shared);
         if let Ok(mut live) = LIVE.lock() {
@@ -187,9 +211,9 @@ impl MusicService {
     }
 }
 
-impl Drop for MusicService {
+impl Drop for Shared {
     fn drop(&mut self) {
-        if let Ok(mut st) = self.shared.state.lock() {
+        if let Ok(st) = self.state.get_mut() {
             for t in st.sessions.drain(..) {
                 unsubscribe(&t);
             }

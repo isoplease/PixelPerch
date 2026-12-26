@@ -710,11 +710,14 @@ pub enum StatusItem {
     DeepSeek,
     Weather,
     Clock,
+    /// The media keys (see `taskbar/media.rs`).
+    Media,
 }
 
-pub const STATUS_ITEMS: usize = 15;
+pub const STATUS_ITEMS: usize = 16;
 
 pub const DEFAULT_STATUS_ORDER: [StatusItem; STATUS_ITEMS] = [
+    StatusItem::Media,
     StatusItem::Tray, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
     StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Devices, StatusItem::Codex, StatusItem::Claude,
     StatusItem::Gemini, StatusItem::OpenCode, StatusItem::DeepSeek, StatusItem::Weather, StatusItem::Clock,
@@ -739,6 +742,7 @@ impl StatusItem {
             StatusItem::DeepSeek => "deepseek",
             StatusItem::Weather => "weather",
             StatusItem::Clock => "clock",
+            StatusItem::Media => "media",
         }
     }
 
@@ -760,13 +764,19 @@ impl StatusItem {
             StatusItem::DeepSeek => "DeepSeek",
             StatusItem::Weather => k!("Weather"),
             StatusItem::Clock => k!("Clock"),
+            StatusItem::Media => k!("Media keys"),
         }
     }
 }
 
-/// Keep the first mention of each item, then fill in any left out.
+/// Keep the first mention of each item, then fill in any left out. The media
+/// keys go to the front instead: they stand before the tray, also where an
+/// order was saved before there were any.
 pub fn normalize_status_order(configured: &[StatusItem]) -> Vec<StatusItem> {
     let mut order = Vec::with_capacity(DEFAULT_STATUS_ORDER.len());
+    if !configured.contains(&StatusItem::Media) {
+        order.push(StatusItem::Media);
+    }
     for &item in configured.iter().chain(&DEFAULT_STATUS_ORDER) {
         if !order.contains(&item) {
             order.push(item);
@@ -882,6 +892,9 @@ pub struct TaskbarCfg {
     pub deepseek: bool,
     /// The weather at `[widgets] place` (see `taskbar/weather.rs`).
     pub weather: bool,
+    /// The media keys before the tray; while a fullscreen app has their screen,
+    /// on another screen's dock (see `taskbar/media.rs`).
+    pub media: bool,
     /// A rounded box behind each of the items beside the clock.
     pub bubbles: bool,
     /// The mouse wheel over the dock turns the volume.
@@ -955,6 +968,7 @@ impl Default for TaskbarCfg {
             opencode: false,
             deepseek: false,
             weather: false,
+            media: false,
             bubbles: false,
             wheel_volume: false,
             height: 48.0,
@@ -1006,6 +1020,7 @@ impl TaskbarCfg {
             StatusItem::DeepSeek => self.deepseek,
             StatusItem::Weather => self.weather,
             StatusItem::Clock => self.clock,
+            StatusItem::Media => self.media,
         }
     }
 
@@ -1358,8 +1373,8 @@ mod tests {
     #[test]
     fn the_dock_accepts_a_new_order_for_all_its_status_items() {
         use StatusItem::*;
-        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language', 'devices', 'codex', 'claude', 'gemini', 'opencode', 'deepseek', 'weather']").unwrap().taskbar;
-        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather];
+        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language', 'devices', 'codex', 'claude', 'gemini', 'opencode', 'deepseek', 'weather', 'media']").unwrap().taskbar;
+        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Media];
         assert_eq!(t.status_order, order);
         assert_eq!(resolved_status_order(&t.status_order), order);
     }
@@ -1368,14 +1383,14 @@ mod tests {
     fn a_repeated_status_item_keeps_its_first_place() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['sound', 'clock', 'sound', 'tray', 'clock']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Mic, Language, Network, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
+        assert_eq!(normalize_status_order(&t.status_order), [Media, Sound, Clock, Tray, Mic, Language, Network, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
     }
 
     #[test]
     fn missing_status_items_follow_in_their_usual_order() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['battery', 'network']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Mic, Language, Sound, Quick, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Clock]);
+        assert_eq!(normalize_status_order(&t.status_order), [Media, Battery, Network, Tray, Mic, Language, Sound, Quick, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Clock]);
     }
 
     #[test]
@@ -1383,9 +1398,9 @@ mod tests {
         use StatusItem::*;
         let order = |text: &str| parse(text).unwrap().taskbar.order();
         let old = "[taskbar]\nsystem_order = ['clock', 'wifi', 'clock', 'mic']";
-        assert_eq!(order(old), [Tray, Clock, Mic, Language, Network, Sound, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
+        assert_eq!(order(old), [Media, Tray, Clock, Mic, Language, Network, Sound, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
         // The new key wins once there is one.
-        assert_eq!(order(&format!("{old}\nstatus_order = ['sound']"))[..2], [Sound, Tray]);
+        assert_eq!(order(&format!("{old}\nstatus_order = ['sound']"))[..3], [Media, Sound, Tray]);
         assert_eq!(order(""), DEFAULT_STATUS_ORDER);
     }
 

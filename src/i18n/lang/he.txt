@@ -825,6 +825,12 @@ This is no PixelPerch backup, or it is damaged.	זה אינו גיבוי של Pi
 The backup couldn't be restored. Nothing was changed.	לא ניתן היה לשחזר את הגיבוי. דבר לא השתנה.
 Bubbles	בועות
 A rounded box behind each item beside the dock's clock	תיבה מעוגלת מאחורי כל פריט ליד השעון
+Media keys	מקשי מדיה
+Media keys on the dock	מקשי מדיה בתחנת העגינה
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	הקודם, הפעלה והבא לפני סמלי המגש; כשיישום במסך מלא תופס את המסך שלהם, הם בתחנת העגינה של המסך השני
+Previous track	הרצועה הקודמת
+Next track	הרצועה הבאה
+Play or pause	הפעלה או השהיה
 Weather on the dock	מזג האוויר בתחנת העגינה
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	העיר שהוקלדה בלשונית הווידג'טים, נבדקת כל חצי שעה; לחיצה פותחת את הלשונית
 Codex limits on the dock	מגבלות Codex בתחנת העגינה

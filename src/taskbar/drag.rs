@@ -269,7 +269,8 @@ fn item_moved(order: &[StatusItem], from: StatusItem, to: StatusItem) -> Vec<Sta
     moved(order, at(from), at(to))
 }
 
-/// The system button a part of the dock is, if it is one.
+/// The system button a part of the dock is, if it is one to drag: the media
+/// keys are pinned where they are.
 fn sys_item(h: BarHit) -> Option<StatusItem> {
     Some(match h {
         BarHit::Mic => StatusItem::Mic,
@@ -314,7 +315,7 @@ mod tests {
         // To the right: after the clock, past the hidden ones between.
         assert_eq!(item_moved(&o, Network, Clock).last(), Some(&Network));
         // To the left: before the network.
-        assert_eq!(item_moved(&o, Clock, Network)[..5], [Tray, Mic, Language, Clock, Network]);
+        assert_eq!(item_moved(&o, Clock, Network)[..5], [Media, Tray, Mic, Language, Clock]);
         assert_eq!(item_moved(&o, Sound, Sound), o);
     }
 

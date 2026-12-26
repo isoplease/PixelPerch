@@ -824,6 +824,12 @@ This is no PixelPerch backup, or it is damaged.	PixelPerch のバックアップ
 The backup couldn't be restored. Nothing was changed.	バックアップを復元できませんでした。何も変更されていません。
 Bubbles	バブル
 A rounded box behind each item beside the dock's clock	ドックの時計のそばの各項目の後ろに角丸の枠を表示
+Media keys	メディアキー
+Media keys on the dock	ドックにメディアキー
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	トレイアイコンの前に「前へ」「再生」「次へ」を表示。その画面が全画面アプリで隠れている間は、もう一方の画面のドックに移ります
+Previous track	前の曲
+Next track	次の曲
+Play or pause	再生または一時停止
 Weather on the dock	ドックに天気
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	ウィジェットタブに入力した街の天気を30分ごとに取得します。クリックでそのタブを開きます
 Codex limits on the dock	ドックに Codex の上限

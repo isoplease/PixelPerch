@@ -36,6 +36,11 @@ pub const BALANCE_LEN_V: f32 = 44.0;
 /// (just the degrees, under it, down a side).
 pub const WEATHER_LEN: f32 = 96.0;
 pub const WEATHER_LEN_V: f32 = 44.0;
+/// The media keys: a tray button each, inside a box of their own.
+pub const MEDIA_PAD: f32 = 3.0;
+pub const MEDIA_LEN: f32 = 3.0 * TRAY_W + 2.0 * MEDIA_PAD;
+/// Between the apps and the media keys, which no line divides.
+const MEDIA_GAP: f32 = 8.0;
 /// The keyboard language: three letters over two (one line down a side).
 pub const LANG_LEN: f32 = 48.0;
 pub const LANG_LEN_V: f32 = 36.0;
@@ -81,6 +86,8 @@ pub struct DockParts {
     pub battery: Option<RectF>,
     /// Only when it's switched on and its place is known.
     pub weather: Option<RectF>,
+    /// The media keys, when they're switched on.
+    pub media: Option<RectF>,
     /// Only when it's switched on and a wireless device answers.
     pub devices: Option<RectF>,
     /// Only when it's switched on and Codex has noted its limits.
@@ -104,8 +111,9 @@ pub struct DockParts {
 impl DockParts {
     /// The system buttons on the dock, in their order along it. The tray
     /// icons are no button of their own: they are dragged among themselves.
+    /// The media keys stay where they are.
     pub fn sys_cells(&self, order: &[StatusItem]) -> Vec<(StatusItem, RectF)> {
-        order.iter().filter_map(|s| self.sys_cell(*s).map(|r| (*s, r))).collect()
+        order.iter().filter(|s| **s != StatusItem::Media).filter_map(|s| self.sys_cell(*s).map(|r| (*s, r))).collect()
     }
 
     /// What shares a box when the items beside the clock have one each: a
@@ -114,6 +122,7 @@ impl DockParts {
     pub fn bubbles(&self, vertical: bool) -> Vec<RectF> {
         let along = |r: &RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
         let mut cells = self.sys_cells(&DEFAULT_STATUS_ORDER);
+        cells.extend(self.media.map(|r| (StatusItem::Media, r)));
         cells.sort_by(|a, b| along(&a.1).0.total_cmp(&along(&b.1).0));
         let icon = |s: StatusItem| matches!(s, StatusItem::Mic | StatusItem::Network | StatusItem::Sound | StatusItem::Quick);
         let mut out: Vec<(bool, RectF)> = Vec::new();
@@ -132,6 +141,7 @@ impl DockParts {
     fn sys_cell(&self, s: StatusItem) -> Option<RectF> {
         match s {
             StatusItem::Tray => None,
+            StatusItem::Media => self.media,
             StatusItem::Mic => self.mic,
             StatusItem::Language => self.lang,
             StatusItem::Network => self.net,
@@ -177,6 +187,7 @@ pub struct Contents<'a> {
     pub quick: bool,
     pub battery: bool,
     pub weather: bool,
+    pub media: bool,
     /// How many wireless devices show their battery.
     pub devices: usize,
     pub codex: bool,
@@ -197,7 +208,7 @@ impl Contents<'_> {
     const EMPTY: Self = Self {
         no_start: false, fold: None, running: &[], search: false, tasks: 0, spacers: &[], tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, weather: false, devices: 0, codex: false, claude: false, gemini: false, opencode: false, deepseek: false, clock: false, horus: 0.0, hub: 0.0, desktop: false,
+        quick: false, battery: false, weather: false, media: false, devices: 0, codex: false, claude: false, gemini: false, opencode: false, deepseek: false, clock: false, horus: 0.0, hub: 0.0, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
     };
 }
@@ -217,6 +228,7 @@ impl Contents<'_> {
             Self { gemini: true, .. } => Some(Self { gemini: false, ..self }),
             Self { codex: true, .. } => Some(Self { codex: false, ..self }),
             Self { claude: true, .. } => Some(Self { claude: false, ..self }),
+            Self { media: true, .. } => Some(Self { media: false, ..self }),
             // The user locked it there, so it is the last to go.
             Self { horus, .. } if horus > 0.0 => Some(Self { horus: 0.0, ..self }),
             _ => None,
@@ -233,7 +245,7 @@ impl Default for Contents<'_> {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, fold, running, search, tasks, spacers, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
+    let Contents { no_start, fold, running, search, tasks, spacers, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, media, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
@@ -258,7 +270,12 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     };
     // With nothing after it, there is nothing to divide.
     let (horus_len, hub_len) = (horus.max(0.0), hub.max(0.0));
-    let divider_len = if tray > 0 || chevron || mic || lang || net || sound || quick || battery || weather || devices > 0 || codex || claude || gemini || opencode || deepseek || clock || horus_len > 0.0 || hub_len > 0.0 || desktop { DIVIDER } else { 0.0 };
+    let divided = tray > 0 || chevron || mic || lang || net || sound || quick || battery || weather || devices > 0 || codex || claude || gemini || opencode || deepseek || clock || horus_len > 0.0 || hub_len > 0.0 || desktop;
+    // First in the order, the media keys stand before the line, not after it.
+    let media_leads = media && divided && status_order[0] == StatusItem::Media;
+    let divider_len = if divided || media { DIVIDER } else { 0.0 };
+    let media_len = if media { MEDIA_LEN } else { 0.0 };
+    let media_gap = if media_leads { MEDIA_GAP } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
     let mic_len = if mic { TRAY_W } else { 0.0 };
     let net_len = match (net, net_speed, vertical) {
@@ -275,7 +292,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         (true, false) => LANG_LEN,
         (true, true) => LANG_LEN_V,
     };
-    let tail = divider_len + if chevron { CHEVRON_W } else { 0.0 } + TRAY_W * tray as f32 + mic_len + lang_len + icons_len + battery_len + weather_len + devices_len + codex_len + claude_len + gemini_len + opencode_len + deepseek_len + clock_len + horus_len + hub_len + desktop_len;
+    let tail = media_gap + media_len + divider_len + if chevron { CHEVRON_W } else { 0.0 } + TRAY_W * tray as f32 + mic_len + lang_len + icons_len + battery_len + weather_len + devices_len + codex_len + claude_len + gemini_len + opencode_len + deepseek_len + clock_len + horus_len + hub_len + desktop_len;
     let search_len = if search { button } else { 0.0 };
     let start_len = if no_start { 0.0 } else { button };
     let fold_len = if fold.is_some() { CHEVRON_W } else { 0.0 };
@@ -321,10 +338,14 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let more_stays = running.iter().any(|i| *i >= lens.len());
     let task_cells = lens.into_iter().enumerate().map(|(i, len)| take(part(len, running.contains(&i)))).collect();
     let more = more.then(|| take(part(button, more_stays)));
+    take(media_gap);
+    let leading = media_leads.then(|| take(media_len));
     let divider = take(divider_len);
-    let mut parts = DockParts { start, fold: fold_cell, unfolded, search, tasks: task_cells, more, divider, ..DockParts::default() };
+    let mut parts = DockParts { start, fold: fold_cell, unfolded, search, tasks: task_cells, more, media: leading, divider, ..DockParts::default() };
     for item in status_order {
         match item {
+            StatusItem::Media if media_leads => {}
+            StatusItem::Media => parts.media = media.then(|| take(media_len)),
             StatusItem::Tray => {
                 parts.chevron = chevron.then(|| take(CHEVRON_W));
                 parts.tray = (0..tray).map(|_| take(TRAY_W)).collect();
@@ -412,6 +433,7 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, from_start: bool) -
         quick: parts.quick.map(t),
         battery: parts.battery.map(t),
         weather: parts.weather.map(t),
+        media: parts.media.map(t),
         devices: parts.devices.map(t),
         codex: parts.codex.map(t),
         claude: parts.claude.map(t),
@@ -448,6 +470,7 @@ impl DockParts {
             quick: self.quick.map(m),
             battery: self.battery.map(m),
             weather: self.weather.map(m),
+            media: self.media.map(m),
             devices: self.devices.map(m),
             codex: self.codex.map(m),
             claude: self.claude.map(m),
@@ -532,7 +555,7 @@ mod tests {
 
     fn reordered_dock(vertical: bool) -> DockParts {
         use StatusItem::*;
-        let status_order = [Clock, Quick, Battery, Sound, Tray, Network, Language, Mic, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather];
+        let status_order = [Media, Clock, Quick, Battery, Sound, Tray, Network, Language, Mic, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather];
         layout_dock(48.0, 900.0, vertical, Contents { status_order, ..all_status_items() }, BUTTON_W)
     }
 
@@ -616,6 +639,35 @@ mod tests {
             assert_eq!(layout_dock(48.0, 2000.0, vertical, split, BUTTON_W).bubbles(vertical).len(), 4);
         }
         assert!(layout_dock(48.0, 2000.0, false, Contents { tasks: 3, ..Contents::default() }, BUTTON_W).bubbles(false).is_empty());
+    }
+
+    #[test]
+    fn the_media_keys_stand_between_the_apps_and_the_line_before_the_tray() {
+        let all = Contents { tasks: 3, tray: 2, chevron: true, ..ENDS };
+        for vertical in [false, true] {
+            let along = |r: RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
+            let without = layout_dock(48.0, 1536.0, vertical, all, BUTTON_W);
+            let with = layout_dock(48.0, 1536.0, vertical, Contents { media: true, ..all }, BUTTON_W);
+            let (at, len) = along(with.media.expect("the keys"));
+            let (line, tray) = (along(with.divider), along(with.chevron.unwrap()));
+            assert_eq!((at + len, line.0 + line.1), (line.0, tray.0));
+            assert_eq!(with.len, without.len + MEDIA_LEN + MEDIA_GAP);
+            assert_eq!((with.start, &with.tasks), (without.start, &without.tasks));
+            // Along the whole edge they stay with the tray, not with the apps.
+            let full = stretch(&with, with.len + 300.0, vertical, false);
+            assert_eq!(along(full.media.unwrap()).0, at + 300.0);
+            // A box of their own.
+            assert!(with.bubbles(vertical).contains(&with.media.unwrap()));
+            // Put elsewhere in the order, they go there.
+            let status_order = crate::config::resolved_status_order(&[StatusItem::Clock, StatusItem::Media]);
+            let moved = layout_dock(48.0, 1536.0, vertical, Contents { media: true, status_order, ..all }, BUTTON_W);
+            let clock = along(moved.clock.unwrap());
+            assert_eq!(along(moved.media.unwrap()).0, clock.0 + clock.1);
+        }
+        // Alone, the line parts them from the apps.
+        let alone = layout_dock(48.0, 1536.0, false, Contents { tasks: 3, media: true, ..Contents::default() }, BUTTON_W);
+        assert_eq!(alone.media.unwrap().x, alone.divider.x + DIVIDER);
+        assert_eq!(alone.len, alone.media.unwrap().x + MEDIA_LEN + DOCK_PAD);
     }
 
     #[test]

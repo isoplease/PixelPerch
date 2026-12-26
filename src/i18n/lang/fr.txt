@@ -824,6 +824,12 @@ This is no PixelPerch backup, or it is damaged.	Ce n’est pas une sauvegarde Pi
 The backup couldn't be restored. Nothing was changed.	La sauvegarde n’a pas pu être restaurée. Rien n’a été modifié.
 Bubbles	Bulles
 A rounded box behind each item beside the dock's clock	Un cadre arrondi derrière chaque élément à côté de l'horloge du dock
+Media keys	Touches multimédias
+Media keys on the dock	Touches multimédias dans le dock
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Précédent, lecture et suivant avant les icônes de la zone de notification ; tant qu'une app en plein écran occupe leur écran, elles sont dans le dock de l'autre
+Previous track	Piste précédente
+Next track	Piste suivante
+Play or pause	Lecture ou pause
 Weather on the dock	Météo dans le dock
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	La ville saisie dans l'onglet Widgets, demandée toutes les demi-heures ; un clic ouvre cet onglet
 Codex limits on the dock	Limites de Codex dans le dock

@@ -824,6 +824,12 @@ This is no PixelPerch backup, or it is damaged.	PixelPerch 백업이 아니거�
 The backup couldn't be restored. Nothing was changed.	백업을 복원하지 못했습니다. 바뀐 것은 없습니다.
 Bubbles	말풍선
 A rounded box behind each item beside the dock's clock	독 시계 옆 항목마다 뒤에 둥근 상자를 표시합니다
+Media keys	미디어 키
+Media keys on the dock	독에 미디어 키 표시
+Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	트레이 아이콘 앞에 이전, 재생, 다음 버튼 표시. 해당 화면을 전체 화면 앱이 차지하는 동안에는 다른 화면의 독으로 옮겨집니다
+Previous track	이전 곡
+Next track	다음 곡
+Play or pause	재생 또는 일시 정지
 Weather on the dock	독에 날씨 표시
 The town typed in the Widgets tab, asked every half hour; a click opens that tab	위젯 탭에 입력한 도시의 날씨를 30분마다 확인합니다. 클릭하면 그 탭이 열립니다
 Codex limits on the dock	독에 Codex 한도 표시
