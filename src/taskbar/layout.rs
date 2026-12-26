@@ -54,8 +54,10 @@ pub struct DockParts {
     /// The dock's length.
     pub len: f32,
     pub start: RectF,
-    /// The ">" button that search and the apps are folded behind (`fold`).
+    /// The ">" button that search and the apps not open are folded behind (`fold`).
     pub fold: Option<RectF>,
+    /// How much longer the dock is now than with them folded away.
+    pub unfolded: f32,
     /// None when it's switched off.
     pub search: Option<RectF>,
     pub tasks: Vec<RectF>,
@@ -153,9 +155,12 @@ impl DockParts {
 pub struct Contents<'a> {
     /// Start's button switched off: it takes no room (#40).
     pub no_start: bool,
-    /// Search and the apps behind a button: how far they are open (0 to 1).
-    /// What fits is worked out as if they were, so opening them moves nothing off.
+    /// Search and the apps not in `running` behind a button: how far they show
+    /// (0 to 1). What fits is worked out as if they did, so opening them moves
+    /// nothing off.
     pub fold: Option<f32>,
+    /// The apps among `tasks` that are open, by index: these never fold away.
+    pub running: &'a [usize],
     pub search: bool,
     pub tasks: usize,
     /// The spacers among `tasks`: their index and length (DIP), in order.
@@ -190,7 +195,7 @@ pub struct Contents<'a> {
 
 impl Contents<'_> {
     const EMPTY: Self = Self {
-        no_start: false, fold: None, search: false, tasks: 0, spacers: &[], tray: 0, chevron: false,
+        no_start: false, fold: None, running: &[], search: false, tasks: 0, spacers: &[], tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
         quick: false, battery: false, weather: false, devices: 0, codex: false, claude: false, gemini: false, opencode: false, deepseek: false, clock: false, horus: 0.0, hub: 0.0, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
@@ -228,7 +233,7 @@ impl Default for Contents<'_> {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, fold, search, tasks, spacers, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
+    let Contents { no_start, fold, running, search, tasks, spacers, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
@@ -302,11 +307,22 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let start = take(start_len);
     let fold_cell = fold.map(|_| take(fold_len));
     let open = fold.unwrap_or(1.0);
-    let search = search.then(|| take(search_len * open));
-    let task_cells = lens.into_iter().map(|len| take(len * open)).collect();
-    let more = more.then(|| take(button * open));
+    // How long what is `len` in full is now, the rest of it folded away.
+    let mut unfolded = 0.0;
+    let mut part = |len: f32, stays: bool| {
+        if stays || fold.is_none() {
+            return len;
+        }
+        unfolded += len * open;
+        len * open
+    };
+    let search = search.then(|| take(part(search_len, false)));
+    // An open app that didn't fit is in "more", which then stays too.
+    let more_stays = running.iter().any(|i| *i >= lens.len());
+    let task_cells = lens.into_iter().enumerate().map(|(i, len)| take(part(len, running.contains(&i)))).collect();
+    let more = more.then(|| take(part(button, more_stays)));
     let divider = take(divider_len);
-    let mut parts = DockParts { start, fold: fold_cell, search, tasks: task_cells, more, divider, ..DockParts::default() };
+    let mut parts = DockParts { start, fold: fold_cell, unfolded, search, tasks: task_cells, more, divider, ..DockParts::default() };
     for item in status_order {
         match item {
             StatusItem::Tray => {
@@ -372,16 +388,17 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, from_start: bool) -
         return parts.clone();
     }
     let along = |r: &RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
-    let last = parts.fold.or(parts.more).or(parts.tasks.last().copied()).unwrap_or(parts.start);
+    let last = parts.more.or(parts.tasks.last().copied()).or(parts.search).or(parts.fold).unwrap_or(parts.start);
     let (from, _) = along(&parts.start);
     let (at, len) = along(&last);
-    let head = if from_start { 0.0 } else { ((span - from - (at + len)) / 2.0).clamp(0.0, room) };
+    let head = if from_start { 0.0 } else { ((span - from - (at + len - parts.unfolded)) / 2.0).clamp(0.0, room) };
     let shift = |by: f32| move |r: RectF| if vertical { RectF { y: r.y + by, ..r } } else { RectF { x: r.x + by, ..r } };
     let (h, t) = (shift(head), shift(room));
     DockParts {
         len: span,
         start: h(parts.start),
         fold: parts.fold.map(h),
+        unfolded: parts.unfolded,
         search: parts.search.map(h),
         tasks: parts.tasks.iter().copied().map(h).collect(),
         more: parts.more.map(h),
@@ -409,13 +426,6 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, from_start: bool) -
 }
 
 impl DockParts {
-    /// How much longer the dock is now than with its apps folded away.
-    pub fn unfolded(&self, vertical: bool) -> f32 {
-        let end = |r: RectF| if vertical { r.y + r.h } else { r.x + r.w };
-        let last = self.more.or(self.tasks.last().copied()).or(self.search);
-        self.fold.zip(last).map_or(0.0, |(f, l)| end(l) - end(f))
-    }
-
     /// The same parts with every cell moved by (`dx`, `dy`): from the dock's
     /// corner to its place in a larger window.
     pub fn moved(&self, dx: f32, dy: f32) -> DockParts {
@@ -424,6 +434,7 @@ impl DockParts {
             len: self.len,
             start: m(self.start),
             fold: self.fold.map(m),
+            unfolded: self.unfolded,
             search: self.search.map(m),
             tasks: self.tasks.iter().copied().map(m).collect(),
             more: self.more.map(m),
@@ -821,8 +832,8 @@ mod tests {
             assert_eq!(along(shut.fold.unwrap()), (DOCK_PAD + BUTTON_W, CHEVRON_W), "right after Start");
             assert_eq!(shut.len, plain.len + CHEVRON_W - 6.0 * BUTTON_W);
             assert_eq!(open.len, plain.len + CHEVRON_W);
-            assert_eq!((half.unfolded(vertical), open.unfolded(vertical)), (3.0 * BUTTON_W, 6.0 * BUTTON_W));
-            assert_eq!((plain.unfolded(vertical), shut.unfolded(vertical)), (0.0, 0.0));
+            assert_eq!((half.unfolded, open.unfolded), (3.0 * BUTTON_W, 6.0 * BUTTON_W));
+            assert_eq!((plain.unfolded, shut.unfolded), (0.0, 0.0));
             // Nothing under the pointer where the folded apps are.
             let (x, _) = along(shut.divider);
             let (px, py) = if vertical { (24.0, x) } else { (x, 24.0) };
@@ -839,7 +850,35 @@ mod tests {
         let at = |open| layout_dock(48.0, 1536.0, false, Contents { fold: Some(open), tasks: 4, spacers: &[(1, 48.0)], ..ENDS }, BUTTON_W);
         let widths = |open| at(open).tasks.iter().map(|r| r.w).collect::<Vec<_>>();
         assert_eq!((widths(0.0), widths(0.5), widths(1.0)), (vec![0.0; 4], vec![18.0, 24.0, 18.0, 18.0], vec![36.0, 48.0, 36.0, 36.0]));
-        assert_eq!(at(1.0).len - at(0.0).len, at(1.0).unfolded(false));
+        assert_eq!(at(1.0).len - at(0.0).len, at(1.0).unfolded);
+    }
+
+    #[test]
+    fn open_apps_stay_beside_the_button_and_the_others_open_in_their_places() {
+        // A closed pin, two open apps with one between them.
+        let c = Contents { search: true, tasks: 4, running: &[1, 3], ..ENDS };
+        for vertical in [false, true] {
+            let at = |open| layout_dock(48.0, 1536.0, vertical, Contents { fold: Some(open), ..c }, BUTTON_W);
+            let along = |r: RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
+            let (shut, open) = (at(0.0), at(1.0));
+            let button = along(shut.fold.unwrap());
+            assert_eq!(along(shut.tasks[1]), (button.0 + button.1, BUTTON_W), "right after the button");
+            assert_eq!(along(shut.tasks[3]), (button.0 + button.1 + BUTTON_W, BUTTON_W));
+            assert_eq!([0, 2].map(|i| along(shut.tasks[i]).1), [0.0; 2]);
+            assert!(open.tasks.iter().all(|r| along(*r).1 == BUTTON_W));
+            assert_eq!((shut.unfolded, open.unfolded, open.len - shut.len), (0.0, 3.0 * BUTTON_W, 3.0 * BUTTON_W));
+            // Along the whole edge, what shows is centred while the rest is folded away.
+            let wide = |p| stretch(p, 1536.0, vertical, false);
+            assert_eq!(along(wide(&shut).start), along(wide(&open).start));
+            let end = along(wide(&shut).tasks[3]);
+            assert!((along(wide(&shut).start).0 + end.0 + end.1 - 1536.0).abs() < 0.01);
+        }
+    }
+
+    #[test]
+    fn open_apps_that_do_not_fit_keep_more_beside_them() {
+        let at = |running| layout_dock(48.0, 500.0, false, Contents { fold: Some(0.0), tasks: 12, running, ..ENDS }, BUTTON_W).more.unwrap().w;
+        assert_eq!((at(&[0, 11]), at(&[0])), (BUTTON_W, 0.0));
     }
 
     #[test]

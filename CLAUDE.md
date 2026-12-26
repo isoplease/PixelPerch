@@ -205,8 +205,9 @@ copies ask the newest release for `update-arm64.json`.
   line in `only`, `label` and `has`; Settings then lists it by itself. theHUB and
   HORUS aren't among them: they say themselves where they are.
 - **Folded apps on the second screen** (`fold.rs`, `[taskbar] fold`, off at first,
-  the fork's own): search and the apps go behind a ">" after Start, only on the dock
-  `second_bar` names. `layout_dock` works out what fits as if they were open, so
+  the fork's own): search and the pinned apps that aren't open go behind a ">" after
+  Start, only on the dock `second_bar` names; open apps stay beside it
+  (`Contents::running`), and all keep one order, so the rest opens between them. `layout_dock` works out what fits as if they were open, so
   opening them sends no widget away; `Contents::fold` only scales their cells. While
   they are open the window has room for all of them (`lay_out`), or the dock shakes,
   and Start stays where it is (`geometry::starting_with`).

@@ -239,7 +239,7 @@ pub struct BarScene {
     pub bubbles: bool,
     /// With the Start button (#40).
     pub start: bool,
-    /// Search and the apps behind a ">" button (see `fold`).
+    /// Search and the apps not open behind a ">" button (see `fold`).
     pub fold: bool,
     /// (percent, charging); `None` on a PC without a battery.
     pub battery: Option<(u8, bool)>,
@@ -283,6 +283,16 @@ pub struct BarScene {
 
 impl BarScene {
     /// The spacers among the apps: their index and length (DIP).
+    /// The apps that are open, by index.
+    fn running(&self) -> Vec<usize> {
+        self.tasks.iter().enumerate().filter_map(|(i, t)| t.running.then_some(i)).collect()
+    }
+
+    /// Whether there is anything to fold away.
+    fn folds(&self) -> bool {
+        self.fold && (self.search || self.tasks.iter().any(|t| !t.running && t.spacer.is_none()))
+    }
+
     fn spacers(&self) -> Vec<(usize, f32)> {
         self.tasks.iter().enumerate().filter_map(|(i, t)| Some((i, t.spacer?))).collect()
     }
@@ -596,7 +606,7 @@ impl Bar {
     fn dock_for(&self, parts: &DockParts, swell: f32) -> RectI {
         let vertical = self.side.is_vertical();
         let of = |len| geometry::dock_rect(self.area, self.monitor.scale, self.thick + swell, self.edge_gap(), self.dock_len(len), self.side, self.from_start);
-        let unfolded = if self.full { 0.0 } else { parts.unfolded(vertical) };
+        let unfolded = if self.full { 0.0 } else { parts.unfolded };
         geometry::starting_with(of(parts.len), of(parts.len - unfolded), self.area, vertical)
     }
 
@@ -850,10 +860,11 @@ impl Bar {
         let s = self.monitor.scale;
         let vertical = self.side.is_vertical();
         let span = if vertical { self.area.height() } else { self.area.width() } as f32 / s - 2.0 * self.shoulder();
-        let spacers = scene.spacers();
+        let (spacers, running) = (scene.spacers(), scene.running());
         let contents = Contents {
             no_start: !scene.start,
-            fold: (scene.fold && (scene.search || !scene.tasks.is_empty())).then(|| self.fold.shown()),
+            fold: scene.folds().then(|| self.fold.shown()),
+            running: &running,
             tasks: scene.tasks.len(),
             spacers: &spacers,
             tray: scene.tray.len(),
@@ -890,12 +901,12 @@ impl Bar {
         let rest = self.dock_for(&parts, rest_swell());
         // While its apps open the window already has room for all of them:
         // moving it with every frame would make the dock shake.
-        let unfolding = parts.unfolded(vertical) > 0.0;
+        let unfolding = parts.unfolded > 0.0;
         let window = if unfolding { lay(Contents { fold: Some(1.0), ..contents }) } else { parts.clone() };
         let window = self.dock_for(&window, rest_swell() + BUMP);
         self.rest = Some(rest);
         // Its apps have just folded away, or its icons shrunk back: the window is larger than it needs.
-        let settles = self.parts.unfolded(vertical) > 0.0 || self.dock.is_some_and(|d| across(d, vertical) != across(rest, vertical));
+        let settles = self.parts.unfolded > 0.0 || self.dock.is_some_and(|d| across(d, vertical) != across(rest, vertical));
         let res = if unfolding || !self.lens.at_rest() {
             self.swell_to(dock, window)
         } else if settles {
@@ -1188,7 +1199,7 @@ struct Look<'a> {
     icons: f32,
     /// Its corners (DIP): square while it lies flat.
     radius: f32,
-    /// How far its apps are open (1 on a dock that doesn't fold them).
+    /// How far what folds away is open (1 on a dock that folds nothing).
     open: f32,
 }
 
@@ -1218,8 +1229,9 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.start_color, scene.accent), look.zoom(parts.start));
     }
     if let Some(cell) = parts.fold {
-        // An app that asks for attention while it is folded away.
-        if look.open <= 0.0 && scene.tasks.iter().any(|t| t.flashing) {
+        // An app that asks for attention while it is folded away: its window is
+        // on another screen, and this dock shows only its own screen's.
+        if look.open <= 0.0 && scene.tasks.iter().any(|t| t.flashing && !t.running) {
             let c = scene.accent;
             p.round_rect(tray_highlight(cell, side), HIGHLIGHT_RADIUS, Rgba(c.0, c.1, c.2, FLASH_ALPHA));
         }
@@ -1234,7 +1246,8 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         task(p, *cell, t, scene.accent, look);
     }
     if let Some(more) = parts.more.filter(seen) {
-        p.icon(GLYPH_MORE, more, ICON * 0.75 * look.icons * look.open, theme.text);
+        let open = if scene.tasks.iter().skip(parts.tasks.len()).any(|t| t.running) { 1.0 } else { look.open };
+        p.icon(GLYPH_MORE, more, ICON * 0.75 * look.icons * open, theme.text);
     }
     let faint = Rgba(theme.subtext.0, theme.subtext.1, theme.subtext.2, 0x50);
     let d = parts.divider;
@@ -1321,6 +1334,8 @@ fn desktop_mark(cell: RectF, side: Side) -> RectF {
 /// (or a plain app glyph), and the running pill.
 fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     let (theme, side) = (look.theme, look.side);
+    // An open app never folds away.
+    let open = if t.running { 1.0 } else { look.open };
     let back = if t.flashing {
         Some(Rgba(accent.0, accent.1, accent.2, FLASH_ALPHA))
     } else if t.active {
@@ -1332,14 +1347,14 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     if let Some(c) = back {
         p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c);
     }
-    let icon = centred(cell, ICON * zoom * look.open);
+    let icon = centred(cell, ICON * zoom * open);
     match (&t.icon, &t.large) {
         (_, Some(large)) if zoom >= ZOOM_MIN => p.scaled_image(large, icon),
-        (Some(bmp), _) if look.open < 1.0 => p.scaled_image(bmp, icon),
+        (Some(bmp), _) if open < 1.0 => p.scaled_image(bmp, icon),
         (Some(bmp), _) => p.crisp_image(bmp, icon),
-        (None, _) => p.icon(GLYPH_APP, icon, ICON * 0.8 * zoom * look.open, theme.subtext),
+        (None, _) => p.icon(GLYPH_APP, icon, ICON * 0.8 * zoom * open, theme.subtext),
     }
-    if let Some(n) = t.badge.as_ref().filter(|_| look.open >= 1.0) {
+    if let Some(n) = t.badge.as_ref().filter(|_| open >= 1.0) {
         let st = TextStyle { size: BADGE_TEXT, weight: 700, color: Rgba(0xFF, 0xFF, 0xFF, 0xFF), align: Align::Center, ..TextStyle::default() };
         let r = badge_rect(icon, p.text_width(n, &st));
         p.round_rect(r, BADGE_H / 2.0, BADGE_COLOR);
@@ -1347,13 +1362,7 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     }
     if t.running {
         let c = if t.active { accent } else { theme.subtext };
-        let pill = pill_rect(cell, side, t.active, zoom);
-        let pill = if side.is_vertical() {
-            RectF { y: pill.y + pill.h * (1.0 - look.open) / 2.0, h: pill.h * look.open, ..pill }
-        } else {
-            RectF { x: pill.x + pill.w * (1.0 - look.open) / 2.0, w: pill.w * look.open, ..pill }
-        };
-        p.round_rect(pill, PILL_THICK / 2.0, c);
+        p.round_rect(pill_rect(cell, side, t.active, zoom), PILL_THICK / 2.0, c);
     }
 }
 
@@ -1907,16 +1916,19 @@ mod tests {
         for (width, zoom) in [(crate::config::BarWidth::Fit, false), (crate::config::BarWidth::Fit, true), (crate::config::BarWidth::Full, true)] {
             let cfg = TaskbarCfg { width, ..TaskbarCfg::default() };
             let mut bar = Bar::new(&dev, &mon, &cfg, Side::Bottom).unwrap();
-            let task = || TaskCell { running: true, ..TaskCell::default() };
+            // One open app among closed ones: it shows all the time.
+            let task = |i| TaskCell { running: i == 4, ..TaskCell::default() };
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
                 start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None,
                 devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
-                tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task() }).collect(),
+                tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
             };
             bar.draw(&dev, &text, &theme, scene);
             let (shut, start) = (bar.dock().unwrap(), bar.part_on_screen(BarHit::Start).unwrap());
+            let app = bar.part_on_screen(BarHit::Task(4)).unwrap();
+            assert!(app.width() > 0 && bar.part_on_screen(BarHit::Task(5)).unwrap().width() == 0);
             if zoom {
                 bar.lens = Lens { on: true, ..bar.lens };
             }
@@ -1941,6 +1953,7 @@ mod tests {
             assert_eq!(open.left, shut.left);
             assert_eq!(open.width() > shut.width(), width == crate::config::BarWidth::Fit);
             assert!(bar.part_on_screen(BarHit::Task(5)).unwrap().width() > 0);
+            assert!(bar.part_on_screen(BarHit::Task(4)).unwrap().left > app.left);
             bar.fold = bar.fold.look(false).look(false).look(false);
             bar.lens.on = false;
             let closing = run(&mut bar);
@@ -1975,8 +1988,10 @@ mod tests {
         // "fold-50": its apps half open.
         let open = name.split_once("fold-").and_then(|(_, n)| n.parse::<f32>().ok()).map(|n| n / 100.0);
         let spacers: &[(usize, f32)] = if name.contains("spacers") { &[(2, 24.0), (6, 48.0)] } else { &[] };
+        // As `tasks` below has them.
+        let running: &[usize] = if spacers.is_empty() { &[0, 1, 2, 3, 6] } else { &[0, 1, 3, 4, 8] };
         let contents = Contents {
-            fold: open, search: true, tasks: 8 + spacers.len(), spacers, chevron: true, mic: true, lang: true, net: true,
+            fold: open, running, search: true, tasks: 8 + spacers.len(), spacers, chevron: true, mic: true, lang: true, net: true,
             net_speed: true, battery: true, weather: name.contains("weather"), codex: name.contains("codex"), claude: name.contains("claude"),
             gemini: name.contains("gemini"), opencode: name.contains("opencode"), deepseek: name.contains("deepseek"), devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
