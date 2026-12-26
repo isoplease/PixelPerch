@@ -28,10 +28,10 @@ const GLYPH_PAUSE: char = '\u{E769}';
 const GLYPH_NEXT: char = '\u{E893}';
 /// In the app's place while nothing plays: a note.
 const GLYPH_MUSIC: char = '\u{E8D6}';
-const ICON: f32 = 16.0;
-const PLAY_ICON: f32 = 20.0;
-/// The app's icon: smaller than those of the apps, as it stands beside keys.
-const APP_ICON: f32 = 18.0;
+const ICON: f32 = 12.0;
+const PLAY_ICON: f32 = 15.0;
+/// The app's icon: as large as the tray's.
+const APP_ICON: f32 = 16.0;
 /// While there is no player to press for.
 const IDLE_ALPHA: u8 = 0x80;
 
