@@ -51,6 +51,7 @@ use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Finished, Status};
 use crate::window::tray::{Tray, TrayCommand};
 use crate::window::hotkeys::{Hotkeys, JOBS, Job, Refused};
+use crate::window::outside::{self, Outside};
 use crate::window::{foreground, overlay};
 
 /// How strong the highlight under the pointer is (alpha of the text colour).
@@ -194,6 +195,10 @@ pub struct App {
     spot: Option<DockSpot>,
     /// That tab has closed and fades; `go_home` ends it.
     leaving: bool,
+    /// That tab was opened with a click: it stays until a click outside it, or
+    /// on its icon again.
+    stays: bool,
+    outside: Outside,
     /// The window was last popped up or away there.
     popped: bool,
     /// The tab the island comes back to after one on the dock.
@@ -574,6 +579,8 @@ impl App {
             active: 0,
             spot: None,
             leaving: false,
+            stays: false,
+            outside: Outside::default(),
             popped: false,
             home_tab: None,
             hits: Vec::new(),
@@ -1152,15 +1159,45 @@ impl App {
     fn on_dock_tab(&mut self, id: PanelId, toggle: bool) {
         if toggle && self.at_dock() && self.panels[self.active].id() == id {
             self.collapse();
-        } else if self.open_at_dock(id) && toggle && id == PanelId::Search {
-            // Clicked to search: type at once.
-            self.panel_action(&Action::Search(SearchAction::Focus));
+        } else if self.open_at_dock(id) && toggle {
+            self.stay_open();
+            if id == PanelId::Search {
+                // Clicked to search: type at once.
+                self.panel_action(&Action::Search(SearchAction::Focus));
+            }
+        }
+    }
+
+    /// Leaves the tab beside the dock open when the pointer goes.
+    fn stay_open(&mut self) {
+        self.stays = true;
+        self.outside = Outside::default();
+        outside::listen(self.hwnd(), true);
+    }
+
+    fn stay_no_longer(&mut self) {
+        if std::mem::take(&mut self.stays) {
+            outside::listen(self.hwnd(), false);
+        }
+    }
+
+    /// A mouse button went down or up anywhere while a tab stays open.
+    fn on_any_button(&mut self, b: outside::Button) {
+        let mut pt = POINT::default();
+        if unsafe { GetCursorPos(&mut pt) }.is_err() {
+            return;
+        }
+        let Some(spot) = &self.spot else { return };
+        let ours = self.target_rect.contains(pt.x, pt.y) || spot.anchor.contains(pt.x, pt.y) || self.picker.is_some() || outside::on_own_dialog(pt);
+        if self.outside.on(b, !ours) {
+            self.collapse();
         }
     }
 
     /// The tab beside the dock shrinks back to its icon; the window goes home
     /// once that is over.
     fn close_at_dock(&mut self) {
+        self.stay_no_longer();
         let Some(spot) = &self.spot else { return };
         let (x, y) = taskbar::flyout::pop_origin(self.target_rect, spot.anchor);
         if let Err(e) = self.visual.pop(Vector2 { x, y }, false) {
@@ -2350,6 +2387,9 @@ impl App {
     }
 
     fn schedule_collapse(&mut self) {
+        if self.stays {
+            return;
+        }
         self.collapse_pending = true;
         let delay = self.cfg.current.island.collapse_delay_ms;
         unsafe {
@@ -2939,7 +2979,7 @@ impl App {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_COLLAPSE);
                 }
                 self.collapse_pending = false;
-                if self.tab_drag.is_none() && self.bar_drag.is_none() && !self.cursor_inside()
+                if !self.stays && self.tab_drag.is_none() && self.bar_drag.is_none() && !self.cursor_inside()
                     && !held_open(self.held_until, Self::now_ms()) && !self.panels[self.active].holds_open()
                 {
                     self.collapse();
@@ -2955,6 +2995,9 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_INPUT => {
+                if self.stays && let Some(b) = outside::button(lparam) {
+                    self.on_any_button(b);
+                }
                 if let Some(on) = sources::caps_lock_from_raw_input(lparam) {
                     self.on_event(AppEvent::CapsLock(on));
                 }

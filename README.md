@@ -352,8 +352,9 @@ are on the other one's, and go back afterwards.
 
 **The island's tabs on the dock**: in **Settings, Tabs** each tab has a second
 switch, **On the dock**. It moves the tab: its icon is then on the main screen's
-dock, a click opens it there, and the island no longer has it. Switched back, it
-returns to its old place. Files can be dropped on the icons of the File shelf and
+dock, a click opens it there, and the island no longer has it. It stays open until
+you click somewhere else, or on its icon again. Switched back, it returns to its
+old place. Files can be dropped on the icons of the File shelf and
 Tools. The small "+" before the icons moves them all: drag it to the start, the
 middle or the end of the dock, or right-click it and choose. A click on it adds
 more tabs. The icons can be dragged into another order. When the dock's apps start

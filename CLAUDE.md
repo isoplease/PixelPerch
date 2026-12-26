@@ -354,6 +354,9 @@ copies ask the newest release for `update-arm64.json`.
   (`open_at_dock`, `place_at_dock`), where it has no row of tabs, and `go_home` puts
   it back once it has faded. `spot` is set from the click until then, `leaving` only
   while it fades; whatever places the island meanwhile goes home first (`place`).
+  Opened with a click, a tab `stays` until a click outside it (`window/outside.rs`:
+  raw mouse input, asked for only meanwhile); opened by a drag, it closes when the
+  pointer leaves.
   Paused or hidden, the island still opens there. The dock hears what is open or new
   through `set_marks`. The "+" is dragged by thirds of the dock (`place_at`);
   `stretch` keeps the group off the apps, and after Start when those begin at the
