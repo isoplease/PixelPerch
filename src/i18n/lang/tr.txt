@@ -637,6 +637,7 @@ Icons not put back: {}	Yerine dönmeyen ikon: {}
 Undone	Geri alındı
 Undo the last step	Son işlemi geri al
 Nothing saved yet	Henüz kayıt yok
+There are no icons on this screen	Bu ekranda ikon yok
 Save icon places	İkon yerlerini kaydet
 Remove spacer	Boşluğu kaldır
 Narrow	Dar

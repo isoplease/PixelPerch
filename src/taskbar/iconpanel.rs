@@ -136,6 +136,7 @@ impl Panel {
             Some(Done::Moved(0)) => tr("The icons are back in place").into(),
             Some(Done::Moved(left)) => trf("Icons not put back: {}", &[&left]),
             Some(Done::Undone) => tr("Undone").into(),
+            Some(Done::Empty) => tr("There are no icons on this screen").into(),
             Some(Done::Failed) => tr("Windows didn't allow it just now").into(),
         }
     }

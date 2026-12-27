@@ -605,6 +605,7 @@ Icons not put back: {}	되돌리지 못한 아이콘: {}
 Undone	실행 취소됨
 Undo the last step	마지막 작업 취소
 Nothing saved yet	저장된 항목 없음
+There are no icons on this screen	이 화면에는 아이콘이 없습니다
 Save icon places	아이콘 위치 저장
 Remove spacer	간격 제거
 Narrow	좁게

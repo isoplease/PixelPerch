@@ -605,6 +605,7 @@ Icons not put back: {}	वापस नहीं रखे गए आइकन: 
 Undone	पूर्ववत किया गया
 Undo the last step	पिछला चरण पूर्ववत करें
 Nothing saved yet	अभी कुछ सहेजा नहीं
+There are no icons on this screen	इस स्क्रीन पर कोई आइकन नहीं है
 Save icon places	आइकन की जगहें सहेजें
 Remove spacer	खाली जगह हटाएँ
 Narrow	संकरा

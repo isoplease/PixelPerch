@@ -605,6 +605,7 @@ Icons not put back: {}	Icônes non replacées : {}
 Undone	Annulé
 Undo the last step	Annuler la dernière action
 Nothing saved yet	Rien d'enregistré
+There are no icons on this screen	Aucune icône sur cet écran
 Save icon places	Enregistrer les places
 Remove spacer	Supprimer l'espace
 Narrow	Étroit

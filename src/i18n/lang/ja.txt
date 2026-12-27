@@ -605,6 +605,7 @@ Icons not put back: {}	戻せなかったアイコン: {}
 Undone	元に戻しました
 Undo the last step	直前の操作を取り消す
 Nothing saved yet	まだ保存なし
+There are no icons on this screen	この画面にはアイコンがありません
 Save icon places	アイコンの配置を保存
 Remove spacer	スペースを削除
 Narrow	狭い

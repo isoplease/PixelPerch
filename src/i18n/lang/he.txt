@@ -680,6 +680,7 @@ Icons not put back: {}	סמלים שלא הוחזרו: {}
 Undone	בוטל
 Undo the last step	בטל את הפעולה האחרונה
 Nothing saved yet	עוד לא נשמר דבר
+There are no icons on this screen	אין סמלים במסך הזה
 Save icon places	שמור מיקומי סמלים
 Remove spacer	הסר רווח
 Narrow	צר

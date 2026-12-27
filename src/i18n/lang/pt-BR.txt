@@ -605,6 +605,7 @@ Icons not put back: {}	Ícones não restaurados: {}
 Undone	Desfeito
 Undo the last step	Desfazer a última ação
 Nothing saved yet	Nada salvo ainda
+There are no icons on this screen	Não há ícones nesta tela
 Save icon places	Salvar posições
 Remove spacer	Remover espaço
 Narrow	Estreito

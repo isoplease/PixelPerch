@@ -605,6 +605,7 @@ Icons not put back: {}	未还原的图标：{}
 Undone	已撤销
 Undo the last step	撤销上一步
 Nothing saved yet	尚未保存
+There are no icons on this screen	此屏幕上没有图标
 Save icon places	保存图标位置
 Remove spacer	移除间隔
 Narrow	窄

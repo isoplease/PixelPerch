@@ -687,6 +687,7 @@ Theme, shape and size of the island
 Themes
 Themes without an accent of their own use it, and follow when it changes
 Then go to another folder or app and drag them out again
+There are no icons on this screen
 There is no room for the pictures
 There is no room to work in
 There is no update

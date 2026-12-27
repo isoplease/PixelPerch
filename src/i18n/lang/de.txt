@@ -605,6 +605,7 @@ Icons not put back: {}	Nicht zurückgesetzte Symbole: {}
 Undone	Rückgängig gemacht
 Undo the last step	Letzten Schritt rückgängig machen
 Nothing saved yet	Noch nichts gespeichert
+There are no icons on this screen	Auf diesem Bildschirm sind keine Symbole
 Save icon places	Positionen speichern
 Remove spacer	Abstand entfernen
 Narrow	Schmal

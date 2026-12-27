@@ -10,7 +10,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::Graphics::Gdi::{ClientToScreen, DISPLAY_DEVICEW, EnumDisplayDevicesW, ScreenToClient};
-use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree};
 use windows::Win32::UI::Shell::Common::{ITEMIDLIST, STRRET};
 use windows::Win32::UI::Shell::{FWF_AUTOARRANGE, FWF_SNAPTOGRID, IFolderView2, IShellFolder, SHGDN_FORPARSING, SHGetDesktopFolder, SVGIO_ALLVIEW, SVSI_POSITIONITEM, StrRetToStrW};
 use windows::Win32::UI::WindowsAndMessaging::EDD_GET_DEVICE_INTERFACE_NAME;
@@ -18,7 +18,7 @@ use windows::core::{Interface, PWSTR, Result};
 
 use crate::events::{AppEvent, EventSender};
 use crate::layout::RectI;
-use crate::{kept, log, monitors, net};
+use crate::{kept, log, monitors};
 
 /// How long Explorer gets to move the icons before they are looked at again.
 const SETTLE: Duration = Duration::from_millis(300);
@@ -108,6 +108,8 @@ pub enum Done {
     /// The icons were moved; so many of them couldn't be put where they belong.
     Moved(usize),
     Undone,
+    /// The screen has no icons to keep.
+    Empty,
     Failed,
 }
 
@@ -128,9 +130,24 @@ pub fn screen_key(id: &str) -> String {
     if found && end > 0 { String::from_utf16_lossy(&dev.DeviceID[..end]) } else { id.into() }
 }
 
+/// Runs `job` on a thread for the desktop's view. Not `net::spawn`: on one of its
+/// threads COM won't ask that view for its window (0x8001010D), and the
+/// main thread's kind is needed.
+fn on_thread(job: impl FnOnce() + Send + 'static) {
+    let spawned = std::thread::Builder::new().name("desktop icons".into()).spawn(move || {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        }
+        job();
+    });
+    if let Err(e) = spawned {
+        log::debug(&format!("desktop icons thread failed: {e}"));
+    }
+}
+
 /// Does `step` on a thread of its own and says how it went.
 pub fn run(step: Step, tx: EventSender) {
-    net::spawn("desktop icons", move || {
+    on_thread(move || {
         let _one = BUSY.lock();
         let done = take(&step).unwrap_or_else(|e| {
             log::debug(&format!("desktop icons: a step failed: {e}"));
@@ -151,7 +168,7 @@ fn take(step: &Step) -> std::result::Result<Done, Box<dyn std::error::Error>> {
             let shot = shot_of(&desktop.spots()?, screen(key)?, desktop.cell);
             // Kept, it would only offer to put nothing back.
             if shot.icons.is_empty() {
-                return Err("no icons there".into());
+                return Ok(Done::Empty);
             }
             k.put(shot);
             kept::save(&file, &k)?;
@@ -500,7 +517,7 @@ mod tests {
     #[test]
     #[ignore]
     fn live_desktop_is_read() {
-        use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoInitializeEx};
+        use windows::Win32::System::Com::COINIT_MULTITHREADED;
         use windows::Win32::UI::Shell::IFolderView;
         fn said<T>(what: &str, r: Result<T>) -> Option<T> {
             match &r {
@@ -549,7 +566,7 @@ mod tests {
             println!("  has a window: {}", hwnd.is_some());
             Some(())
         };
-        for (name, model) in [("as the app does", COINIT_MULTITHREADED), ("on a thread with messages", COINIT_APARTMENTTHREADED)] {
+        for (name, model) in [("as the app does", COINIT_APARTMENTTHREADED), ("on a thread of net::spawn", COINIT_MULTITHREADED)] {
             std::thread::scope(|t| {
                 t.spawn(|| {
                     println!("{name}:");
@@ -570,24 +587,47 @@ mod tests {
         }
     }
 
-    /// Moves the icons of this PC's desktop about and back again.
+    /// Puts two small files of its own on the desktop, lets them change places
+    /// and takes them away again. The other icons must stay where they are.
     #[test]
     #[ignore]
-    fn live_icons_move_and_come_back() {
+    fn live_two_icons_change_places() {
+        use windows::Win32::UI::Shell::{FOLDERID_Desktop, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+        struct Files([PathBuf; 2]);
+        impl Drop for Files {
+            fn drop(&mut self) {
+                self.0.iter().for_each(|f| drop(std::fs::remove_file(f)));
+            }
+        }
         let (tx, rx) = std::sync::mpsc::channel();
-        net::spawn("live", move || {
+        on_thread(move || {
+            let folder = unsafe { SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, None) }.expect("the desktop's folder");
+            let folder = PathBuf::from(unsafe { folder.to_string() }.expect("its path"));
+            let files = Files(["1", "2"].map(|n| folder.join(format!("pixelperch-test-{n}.txt"))));
+            for f in &files.0 {
+                assert!(!f.exists());
+                std::fs::write(f, "").expect("a file");
+            }
             let d = Desktop::open().expect("the desktop");
-            let was = d.spots().expect("the icons");
-            println!("{} icons, a cell is {:?}", was.len(), d.cell);
-            assert!(was.len() > 1);
-            // Everyone to the next one's place: the hard case on a grid.
-            let turned: Vec<Spot> = (0..was.len()).map(|i| Spot { name: was[i].name.clone(), ..was[(i + 1) % was.len()] }).collect();
-            println!("left over: {}", d.arrange(&turned, &screens()).expect("moving"));
-            let there = d.spots().expect("the icons") == turned;
-            println!("left over: {}", d.arrange(&was, &screens()).expect("moving back"));
-            let back = d.spots().expect("the icons") == was;
-            tx.send((there, back)).unwrap();
+            let at = |all: &[Spot]| files.0.each_ref().map(|f| all.iter().position(|s| f.as_os_str() == s.name.as_str()));
+            // Explorer shows new files a moment later.
+            let was = (0..20)
+                .find_map(|_| {
+                    std::thread::sleep(SETTLE);
+                    d.spots().ok().filter(|all| at(all).iter().all(Option::is_some))
+                })
+                .expect("the new icons");
+            let [Some(a), Some(b)] = at(&was) else { unreachable!() };
+            let mut turned = was.clone();
+            (turned[a].x, turned[a].y, turned[b].x, turned[b].y) = (was[b].x, was[b].y, was[a].x, was[a].y);
+            let left = d.arrange(&turned, &screens()).expect("moving");
+            let now = d.spots().expect("the icons");
+            let right = |all: &[Spot]| turned.iter().filter(|t| all.contains(t)).count();
+            println!("{} icons, {} where they belong, {left} left over", was.len(), right(&now));
+            let well = right(&now) == was.len() && left == 0;
+            drop(files);
+            tx.send(well).unwrap();
         });
-        assert_eq!(rx.recv().expect("no answer"), (true, true));
+        assert_eq!(rx.recv(), Ok(true));
     }
 }

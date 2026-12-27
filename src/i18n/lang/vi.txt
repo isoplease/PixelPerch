@@ -611,6 +611,7 @@ Icons not put back: {}	Biểu tượng chưa đưa về được: {}
 Undone	Đã hoàn tác
 Undo the last step	Hoàn tác bước cuối
 Nothing saved yet	Chưa lưu gì
+There are no icons on this screen	Không có biểu tượng trên màn hình này
 Save icon places	Lưu vị trí biểu tượng
 Remove spacer	Xóa khoảng trống
 Narrow	Hẹp

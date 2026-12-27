@@ -605,6 +605,7 @@ Icons not put back: {}	Не возвращено значков: {}
 Undone	Отменено
 Undo the last step	Отменить последнее действие
 Nothing saved yet	Пока ничего нет
+There are no icons on this screen	На этом экране нет значков
 Save icon places	Сохранить места
 Remove spacer	Убрать отступ
 Narrow	Узкий
