@@ -133,6 +133,8 @@ const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
 /// Quick settings: sliders.
 const GLYPH_QUICK: char = '\u{E9E9}';
+/// Small pictures in rows, as on the desktop.
+const GLYPH_DESK_ICONS: char = '\u{E8A9}';
 const MUTED: Rgba = Rgba(0xFF, 0x6B, 0x6B, 0xFF);
 const GLYPH_MORE: char = '\u{E712}';
 const GLYPH_SEARCH: char = '\u{E721}';
@@ -164,6 +166,8 @@ pub enum BarHit {
     /// Quick settings, on a PC without a battery.
     Quick,
     Battery,
+    /// The desktop's icons: a click opens their panel.
+    DeskIcons,
     /// The weather; a click opens the Widgets tab.
     Weather,
     /// One of the media keys.
@@ -256,6 +260,8 @@ pub struct BarScene {
     pub battery: Option<(u8, bool)>,
     /// `None` when it is off, or not known yet.
     pub weather: Option<super::weather::Now>,
+    /// With the desktop icons' button.
+    pub desk_icons: bool,
     /// The media keys and what they are for; `None` when they are off.
     pub media: Option<super::media::Shown>,
     /// The island's tabs on this dock; `None` when there are none.
@@ -340,6 +346,7 @@ impl BarScene {
                 StatusItem::Weather => self.weather = None,
                 StatusItem::Clock => self.clock = None,
                 StatusItem::Media => self.media = None,
+                StatusItem::Icons => self.desk_icons = false,
             }
         }
         self.desktop &= desktop;
@@ -898,6 +905,7 @@ impl Bar {
             quick: scene.quick,
             battery: scene.battery.is_some(),
             weather: scene.weather.is_some(),
+            desk_icons: scene.desk_icons,
             media: scene.media.is_some(),
             devices: scene.devices.len(),
             codex: scene.codex.is_some(),
@@ -1014,7 +1022,7 @@ impl Bar {
                 // Its whole length shows, or it couldn't be found.
                 h if spacer(h) => wide_highlight(cell, self.side, self.thick - 2.0 * HIGHLIGHT_EDGE),
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Fold | BarHit::Tabs | BarHit::Mic | BarHit::Sound | BarHit::Quick
-                | BarHit::Battery | BarHit::Weather | BarHit::Media(_) | BarHit::Devices | BarHit::Codex | BarHit::Claude
+                | BarHit::Battery | BarHit::Weather | BarHit::DeskIcons | BarHit::Media(_) | BarHit::Devices | BarHit::Codex | BarHit::Claude
                 | BarHit::Gemini | BarHit::OpenCode | BarHit::DeepSeek | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
                 BarHit::Desktop => wide_highlight(without_the_end(cell, self.side), self.side, self.thick - 2.0 * WIDE_INSET),
                 _ => {
@@ -1190,6 +1198,7 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     v.extend(p.opencode.map(|r| (r, BarHit::OpenCode)));
     v.extend(p.deepseek.map(|r| (r, BarHit::DeepSeek)));
     v.extend(p.weather.map(|r| (r, BarHit::Weather)));
+    v.extend(p.desk_icons.map(|r| (r, BarHit::DeskIcons)));
     v.extend(p.clock.map(|r| (r, BarHit::Clock)));
     v.extend(media_keys(p).into_iter().flatten().map(|(k, r)| (r, BarHit::Media(k))));
     v.extend(p.desktop.map(|r| (to_the_end(r), BarHit::Desktop)));
@@ -1349,6 +1358,9 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     }
     if let Some(cell) = parts.quick.filter(|_| scene.quick) {
         p.icon(GLYPH_QUICK, cell, MIC_ICON, theme.text);
+    }
+    if let Some(cell) = parts.desk_icons.filter(|_| scene.desk_icons) {
+        p.icon(GLYPH_DESK_ICONS, cell, MIC_ICON, theme.text);
     }
     if let (Some(cell), Some(level)) = (parts.battery, scene.battery) {
         battery(p, cell, level, theme, side.is_vertical());
@@ -1820,7 +1832,7 @@ mod tests {
             accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
-            battery: Some((80, true)), weather: Some(super::super::weather::sample()), media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
+            battery: Some((80, true)), weather: Some(super::super::weather::sample()), desk_icons: true, media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
             gemini: Some(super::super::gemini::sample()), opencode: Some(super::super::keyed::sample_limits()), deepseek: Some(super::super::keyed::sample_balance()), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true, horus: 0.0, hub: 0.0,
@@ -1835,6 +1847,7 @@ mod tests {
         assert!(second.mic.is_none() && second.lang.is_none() && second.battery.is_none() && second.weather.is_none() && second.media.is_none() && second.codex.is_none() && second.claude.is_none() && second.devices.is_empty());
         assert!(second.gemini.is_none() && second.opencode.is_none() && second.deepseek.is_none());
         assert!(second.net.is_none() && second.net_rates.is_none() && second.sound.is_none());
+        assert!(main.desk_icons && !second.desk_icons);
         assert!(!second.quick && !second.desktop && !second.desktop_line);
         // The network and the limits were picked for it.
         let picked = make().only(|s| matches!(s, StatusItem::Network | StatusItem::Claude), false);
@@ -2006,7 +2019,7 @@ mod tests {
             let task = |i| TaskCell { running: i == 4, ..TaskCell::default() };
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
-                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None, media: None, tabs: None,
+                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None, desk_icons: false, media: None, tabs: None,
                 devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
                 tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
@@ -2081,7 +2094,7 @@ mod tests {
         let running: &[usize] = if spacers.is_empty() { &[0, 1, 2, 3, 6] } else { &[0, 1, 3, 4, 8] };
         let contents = Contents {
             fold: open, running, search: true, tasks: 8 + spacers.len(), spacers, chevron: true, mic: true, lang: true, net: true,
-            net_speed: true, battery: true, weather: name.contains("weather"), media: name.contains("media"), codex: name.contains("codex"), claude: name.contains("claude"),
+            net_speed: true, battery: true, weather: name.contains("weather"), desk_icons: name.contains("icons"), media: name.contains("media"), codex: name.contains("codex"), claude: name.contains("claude"),
             gemini: name.contains("gemini"), opencode: name.contains("opencode"), deepseek: name.contains("deepseek"), devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
         let shown = name.split_once("tabs-").and_then(|(_, at)| TabsAt::ALL.into_iter().find(|t| at.starts_with(t.name()))).map(|at| {
@@ -2131,6 +2144,7 @@ mod tests {
                 fold: open.is_some(),
                 battery: Some((84, false)),
                 weather: name.contains("weather").then(super::super::weather::sample),
+                desk_icons: name.contains("icons"),
                 media: name.contains("media").then(|| if name.contains("idle") {
                     super::super::media::Shown::default()
                 } else {
@@ -2181,7 +2195,7 @@ mod tests {
     #[test]
     #[ignore = "a picture to check the fork's widgets with"]
     fn picture_dock_media() {
-        picture("dock-bubbles-media-weather", THICK, |_| Lens::default());
+        picture("dock-bubbles-media-weather-icons", THICK, |_| Lens::default());
         picture("dock-media-idle", THICK, |_| Lens::default());
     }
 

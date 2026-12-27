@@ -14,6 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use super::bar::{BarHit, ICON, TaskCell};
 use super::flyout::{self, Flyout, FlyoutKind, MenuOf, MenuRowKind, RowHit};
 use super::geometry;
+use super::iconpanel::Panel;
 use super::jumplist::{self, JumpAction};
 use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
@@ -372,12 +373,19 @@ pub(super) struct OpenFlyout {
     pub tracking: bool,
     /// The "^" flyout's icons, one per cell.
     pub tray: Vec<Icon>,
+    /// The desktop icons' panel.
+    pub icons: Option<Panel>,
 }
 
 impl OpenFlyout {
     /// The "^" flyout with `tray`'s icons.
     pub fn tray(flyout: Flyout, bar: usize, anchor: RectI, tray: Vec<Icon>) -> OpenFlyout {
-        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray }
+        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, icons: None }
+    }
+
+    /// The desktop icons' panel.
+    pub fn icons(flyout: Flyout, bar: usize, anchor: RectI, panel: Panel) -> OpenFlyout {
+        OpenFlyout { icons: Some(panel), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new()) }
     }
 
     fn is_menu(&self) -> bool {
@@ -394,6 +402,9 @@ impl OpenFlyout {
             let cells = flyout::overflow_cells(self.tray.len());
             let i = flyout::menu_hit(&cells, x, y)?;
             return Some((RowHit::Open(i), cells[i]));
+        }
+        if let Some(panel) = &self.icons {
+            return panel.hit(x, y).map(|(k, r)| (RowHit::Open(k), r));
         }
         if self.is_menu() {
             let kinds: Vec<MenuRowKind> = self.items.iter().map(|it| it.kind).collect();
@@ -824,7 +835,7 @@ impl Host {
         let (_, size) = flyout::menu_layout(&kinds, width);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new() };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), icons: None };
                 self.draw_menu(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -1036,7 +1047,7 @@ impl Host {
         let kind = FlyoutKind::Windows(key.to_string());
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new() };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), icons: None };
                 self.draw_windows_flyout(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -1211,6 +1222,7 @@ impl Host {
             WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_RBUTTONUP if self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow) => {
                 self.overflow_click(msg, lp);
             }
+            WM_LBUTTONUP if self.flyout.as_ref().is_some_and(|f| f.icons.is_some()) => self.icon_panel_click(lp),
             WM_LBUTTONUP => {
                 let f = self.flyout.as_ref()?;
                 let (px, py) = point(lp);

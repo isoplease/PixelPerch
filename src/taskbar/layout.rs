@@ -98,6 +98,8 @@ pub struct DockParts {
     pub battery: Option<RectF>,
     /// Only when it's switched on and its place is known.
     pub weather: Option<RectF>,
+    /// The desktop icons' button.
+    pub desk_icons: Option<RectF>,
     /// The media keys, when they're switched on.
     pub media: Option<RectF>,
     /// Only when it's switched on and a wireless device answers.
@@ -136,7 +138,7 @@ impl DockParts {
         let mut cells = self.sys_cells(&DEFAULT_STATUS_ORDER);
         cells.extend(self.media.map(|r| (StatusItem::Media, r)));
         cells.sort_by(|a, b| along(&a.1).0.total_cmp(&along(&b.1).0));
-        let icon = |s: StatusItem| matches!(s, StatusItem::Mic | StatusItem::Network | StatusItem::Sound | StatusItem::Quick);
+        let icon = |s: StatusItem| matches!(s, StatusItem::Mic | StatusItem::Network | StatusItem::Sound | StatusItem::Quick | StatusItem::Icons);
         let mut out: Vec<(bool, RectF)> = Vec::new();
         for (s, r) in cells {
             match out.last_mut() {
@@ -167,6 +169,7 @@ impl DockParts {
             StatusItem::Quick => self.quick,
             StatusItem::Battery => self.battery,
             StatusItem::Weather => self.weather,
+            StatusItem::Icons => self.desk_icons,
             StatusItem::Devices => self.devices,
             StatusItem::Codex => self.codex,
             StatusItem::Claude => self.claude,
@@ -208,6 +211,7 @@ pub struct Contents<'a> {
     pub quick: bool,
     pub battery: bool,
     pub weather: bool,
+    pub desk_icons: bool,
     pub media: bool,
     /// How many wireless devices show their battery.
     pub devices: usize,
@@ -229,7 +233,7 @@ impl Contents<'_> {
     const EMPTY: Self = Self {
         no_start: false, fold: None, running: &[], search: false, tasks: 0, spacers: &[], tabs: 0, tabs_at: TabsAt::Start, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, weather: false, media: false, devices: 0, codex: false, claude: false, gemini: false, opencode: false, deepseek: false, clock: false, horus: 0.0, hub: 0.0, desktop: false,
+        quick: false, battery: false, weather: false, desk_icons: false, media: false, devices: 0, codex: false, claude: false, gemini: false, opencode: false, deepseek: false, clock: false, horus: 0.0, hub: 0.0, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
     };
 }
@@ -249,6 +253,7 @@ impl Contents<'_> {
             Self { gemini: true, .. } => Some(Self { gemini: false, ..self }),
             Self { codex: true, .. } => Some(Self { codex: false, ..self }),
             Self { claude: true, .. } => Some(Self { claude: false, ..self }),
+            Self { desk_icons: true, .. } => Some(Self { desk_icons: false, ..self }),
             Self { media: true, .. } => Some(Self { media: false, ..self }),
             // The user locked it there.
             Self { horus, .. } if horus > 0.0 => Some(Self { horus: 0.0, ..self }),
@@ -268,7 +273,7 @@ impl Default for Contents<'_> {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, fold, running, search, tasks, spacers, tabs, tabs_at, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, media, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
+    let Contents { no_start, fold, running, search, tasks, spacers, tabs, tabs_at, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, desk_icons, media, devices, codex, claude, gemini, opencode, deepseek, clock, horus, hub, desktop, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
@@ -293,7 +298,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     };
     // With nothing after it, there is nothing to divide.
     let (horus_len, hub_len) = (horus.max(0.0), hub.max(0.0));
-    let divided = tray > 0 || chevron || mic || lang || net || sound || quick || battery || weather || devices > 0 || codex || claude || gemini || opencode || deepseek || clock || horus_len > 0.0 || hub_len > 0.0 || desktop;
+    let divided = tray > 0 || chevron || mic || lang || net || sound || quick || battery || weather || desk_icons || devices > 0 || codex || claude || gemini || opencode || deepseek || clock || horus_len > 0.0 || hub_len > 0.0 || desktop;
     // First in the order, the media keys stand before the line, not after it.
     let media_leads = media && divided && status_order[0] == StatusItem::Media;
     let divider_len = if divided || media { DIVIDER } else { 0.0 };
@@ -313,7 +318,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         (false, true, true) => SPEED_LEN_V,
     };
     let net = net || net_speed;
-    let icons_len = if net { net_len } else { 0.0 } + TRAY_W * (usize::from(sound) + usize::from(quick)) as f32;
+    let icons_len = if net { net_len } else { 0.0 } + TRAY_W * (usize::from(sound) + usize::from(quick) + usize::from(desk_icons)) as f32;
     let lang_len = match (lang, vertical) {
         (false, _) => 0.0,
         (true, false) => LANG_LEN,
@@ -401,6 +406,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
             StatusItem::Gemini => parts.gemini = gemini.then(|| take(gemini_len)),
             StatusItem::OpenCode => parts.opencode = opencode.then(|| take(opencode_len)),
             StatusItem::DeepSeek => parts.deepseek = deepseek.then(|| take(deepseek_len)),
+            StatusItem::Icons => parts.desk_icons = desk_icons.then(|| take(TRAY_W)),
             StatusItem::Weather => parts.weather = weather.then(|| take(weather_len)),
             StatusItem::Clock => parts.clock = clock.then(|| take(clock_len)),
         }
@@ -491,6 +497,7 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, from_start: bool) -
         quick: parts.quick.map(t),
         battery: parts.battery.map(t),
         weather: parts.weather.map(t),
+        desk_icons: parts.desk_icons.map(t),
         media: parts.media.map(t),
         devices: parts.devices.map(t),
         codex: parts.codex.map(t),
@@ -531,6 +538,7 @@ impl DockParts {
             quick: self.quick.map(m),
             battery: self.battery.map(m),
             weather: self.weather.map(m),
+            desk_icons: self.desk_icons.map(m),
             media: self.media.map(m),
             devices: self.devices.map(m),
             codex: self.codex.map(m),
@@ -673,7 +681,7 @@ mod tests {
 
     fn reordered_dock(vertical: bool) -> DockParts {
         use StatusItem::*;
-        let status_order = [Media, Clock, Quick, Battery, Sound, Tray, Network, Language, Mic, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather];
+        let status_order = [Media, Clock, Quick, Battery, Sound, Tray, Network, Language, Mic, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Icons];
         layout_dock(48.0, 900.0, vertical, Contents { status_order, ..all_status_items() }, BUTTON_W)
     }
 

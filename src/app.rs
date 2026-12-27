@@ -2022,6 +2022,7 @@ impl App {
             | AppEvent::BluetoothConnected { .. }
             | AppEvent::BluetoothDisconnected { .. }
             | AppEvent::WifiChanged { .. }
+            | AppEvent::DesktopIcons(_)
             | AppEvent::TrayChanged => {}
         }
     }

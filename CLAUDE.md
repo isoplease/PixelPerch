@@ -346,6 +346,15 @@ copies ask the newest release for `update-arm64.json`.
   only (`belongs_on`), also where every dock has the tray, as the owner asked. While a
   fullscreen app has sent every dock they belong on away (`Place::Gone`),
   `media::guest` names the dock that has them; `refresh_hiding` draws both again.
+- **Desktop icons** (`deskicons.rs`, the panel in `iconpanel.rs`, `[taskbar]
+  desktop_icons`, on at first, the fork's own): a button on the main dock only.
+  Each screen's icons are kept by hand, never by themselves: after a bad start the
+  scattered ones would replace the good ones. Kept from the screen's corner, under
+  the monitor's own name (`screen_key`), as Windows numbers screens anew. Explorer
+  is asked through its documented `IFolderView2`, on a thread. Snap to grid is off
+  while icons move, or one is pushed aside by the one still in its place; auto
+  arrange is switched off for good. `data\desktop-icons.json` isn't in the backup.
+  `cargo test live_icons -- --ignored --nocapture` moves the real ones and back.
 - **The island's tabs on the dock** (`islandtabs.rs`, `[taskbar] tabs`, `tabs_at`,
   the fork's own): a tab named there is on the main screen's dock and off the
   island (`all_tabs` in `app.rs`: the island's first, `island_tabs` says how many).

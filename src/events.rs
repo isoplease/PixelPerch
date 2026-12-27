@@ -106,6 +106,8 @@ pub enum AppEvent {
     /// One of the island's tabs on the dock was clicked, or files rest on it:
     /// open it beside its icon; with `toggle`, or close it.
     DockTab { id: crate::panels::PanelId, toggle: bool },
+    /// The desktop's icons were kept or put back, for the dock's panel.
+    DesktopIcons(crate::taskbar::deskicons::Done),
     /// The batteries of wireless devices, for the dock.
     Devices(crate::taskbar::hid::Found),
     /// Codex's limits, for the dock.

@@ -23,10 +23,12 @@ pub mod clock;
 pub mod codex;
 pub mod gemini;
 pub mod keyed;
+pub mod deskicons;
 pub mod devices;
 mod drag;
 mod fold;
 mod handle;
+mod iconpanel;
 pub mod drop;
 pub mod explorer;
 pub mod flyout;
@@ -220,6 +222,8 @@ enum Deferred {
     Explorer,
     /// theHUB or HORUS changed the room it wants on the dock.
     Hub,
+    /// A step of the desktop icons' panel has ended.
+    DesktopIcons(deskicons::Done),
     /// The weather at a place, or why there is none.
     Weather(String, weather::Answer),
     /// What plays now.
@@ -483,6 +487,7 @@ fn run(job: Deferred) {
             }
         }
         Deferred::Marks(m) => slot.iter_mut().for_each(|h| h.take_marks(m.clone())),
+        Deferred::DesktopIcons(done) => slot.iter_mut().for_each(|h| h.on_desktop_icons(done)),
         Deferred::Devices(found) => {
             if let Some(h) = slot {
                 h.redraw_if(|h| h.devices.take(found));
@@ -593,6 +598,7 @@ pub fn on_event(e: &AppEvent) {
             run(Deferred::Notifications(all));
         }
         AppEvent::Media(now) => run(Deferred::Media(now.clone().map(Box::new))),
+        AppEvent::DesktopIcons(done) => run(Deferred::DesktopIcons(*done)),
         AppEvent::Devices(found) => run(Deferred::Devices(found.clone())),
         AppEvent::Codex(news) => run(Deferred::Codex(news.clone())),
         AppEvent::Claude(news) => run(Deferred::Claude(news.clone())),
@@ -1022,6 +1028,7 @@ impl Host {
             fold: self.folds(i),
             battery: self.battery,
             weather: self.weather.now(),
+            desk_icons: self.cfg.desktop_icons,
             media,
             tabs: self.tabs_shown(i),
             devices: self.devices.now(),
@@ -1717,6 +1724,7 @@ impl Host {
                     }
                     Some(BarHit::More) => self.more_menu(i),
                     Some(BarHit::Lang) => self.lang_menu(i),
+                    Some(BarHit::DeskIcons) => self.toggle_icon_panel(i),
                     Some(BarHit::Net) => self.toggle_speed(i),
                     Some(BarHit::Media(k)) => self.click_media(k),
                     Some(BarHit::Tab(k)) => self.click_tab(k),
@@ -1872,7 +1880,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
         },
-        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net | BarHit::Media(_) | BarHit::Tab(_) | BarHit::Tabs => {}
+        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::DeskIcons | BarHit::Net | BarHit::Media(_) | BarHit::Tab(_) | BarHit::Tabs => {}
     }
 }
 

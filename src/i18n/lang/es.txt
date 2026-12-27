@@ -595,6 +595,17 @@ Under the record: the apps' icons, without their names	Bajo el disco: los iconos
 Unknown title	Título desconocido
 Unpin from taskbar	Desanclar de la barra de tareas
 Add spacer	Añadir espacio
+Desktop icons	Iconos del escritorio
+A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	Un botón en el dock de la pantalla principal: guarda dónde están los iconos de cada pantalla y los devuelve con un clic
+Click a screen to put its icons back	Haz clic en una pantalla para restaurarla
+Arrange your icons, then save them here	Ordena los iconos y guárdalos aquí
+Their places are saved	Posiciones guardadas
+The icons are back in place	Los iconos están de vuelta en su sitio
+Icons not put back: {}	Iconos sin restaurar: {}
+Undone	Deshecho
+Undo the last step	Deshacer el último paso
+Nothing saved yet	Nada guardado aún
+Save icon places	Guardar posiciones
 Remove spacer	Quitar espacio
 Narrow	Estrecho
 Medium	Mediano

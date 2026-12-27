@@ -360,12 +360,21 @@ middle or the end of the dock, or right-click it and choose. A click on it adds
 more tabs. The icons can be dragged into another order. When the dock's apps start
 at the left, the tabs come after the Windows icon, never before it.
 
+**Desktop icons**: a button on the main screen's dock, for when a screen that woke
+up late has pushed your icons together. It opens a small picture of each screen.
+**Save icon places** under one keeps where its icons are now; a click on the
+picture puts them back there later. Icons that came since stay where they are,
+unless one that comes back needs the place. **Undo the last step** takes back the
+last putting back, or the last save. Windows' "Auto arrange icons" is switched off
+when icons are put back, as they can't be placed with it. No file is moved. The
+button can be switched off in **Settings, Dock widgets**.
+
 **Bubbles** (off at first, in **Settings, Dock widgets**) puts a rounded box
 behind each item beside the dock's clock. The Windows logo and the search icon can
 have colours of their own, in **Settings, Taskbar**.
 
 When the dock gets too short for all of it, the apps come first: the weather, the
-batteries, the limits and the media keys go until four apps fit, and the island's
+batteries, the limits, the desktop icons and the media keys go until four apps fit, and the island's
 tabs last of all.
 
 With **theHUB on the dock** switched on (in **Settings, Dock widgets**), the mini layout of
