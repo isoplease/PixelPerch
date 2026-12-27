@@ -495,6 +495,81 @@ mod tests {
         assert_eq!(k.undo, Some(Undo::Saved("one".into(), Some(shot(0)))));
     }
 
+    /// Reads the desktop step by step, changes nothing and names no icon: says
+    /// which question Explorer doesn't answer.
+    #[test]
+    #[ignore]
+    fn live_desktop_is_read() {
+        use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoInitializeEx};
+        use windows::Win32::UI::Shell::IFolderView;
+        fn said<T>(what: &str, r: Result<T>) -> Option<T> {
+            match &r {
+                Ok(_) => println!("  {what}: ok"),
+                Err(e) => println!("  {what}: FAILED {:?} {}", e.code(), e.message()),
+            }
+            r.ok()
+        }
+        let read = || unsafe {
+            let browser = said("the desktop's browser", crate::preview::selection::desktop())?;
+            let shown = said("its view", browser.QueryActiveShellView())?;
+            let hwnd = said("the view's window", shown.GetWindow());
+            let plain: IFolderView = said("IFolderView", shown.cast())?;
+            let newer: Option<IFolderView2> = said("IFolderView2", shown.cast());
+            let mut cell = POINT::default();
+            if said("the spacing", plain.GetSpacing(&mut cell)).is_some() {
+                println!("  spacing {cell:?}");
+            }
+            if let Some(v) = newer.as_ref().and_then(|v| said("the flags", v.GetCurrentFolderFlags())) {
+                println!("  flags {v:#x}");
+            }
+            let names: IShellFolder = said("the desktop's folder", SHGetDesktopFolder())?;
+            let count = said("how many", plain.ItemCount(SVGIO_ALLVIEW))?;
+            println!("  {count} icons");
+            let mut failed: Vec<(&str, i32)> = Vec::new();
+            for i in 0..count {
+                let id = match plain.Item(i) {
+                    Ok(id) => Id(id),
+                    Err(e) => {
+                        failed.push(("item", e.code().0));
+                        continue;
+                    }
+                };
+                match plain.GetItemPosition(id.0) {
+                    Ok(p) if i < 3 => println!("  one at {p:?}"),
+                    Ok(_) => {}
+                    Err(e) => failed.push(("position", e.code().0)),
+                }
+                let mut raw = STRRET::default();
+                if let Err(e) = names.GetDisplayNameOf(id.0, SHGDN_FORPARSING, &mut raw) {
+                    failed.push(("name", e.code().0));
+                }
+            }
+            failed.sort();
+            failed.chunk_by(|a, b| a == b).for_each(|c| println!("  {} of them: no {} ({:#x})", c.len(), c[0].0, c[0].1));
+            println!("  has a window: {}", hwnd.is_some());
+            Some(())
+        };
+        for (name, model) in [("as the app does", COINIT_MULTITHREADED), ("on a thread with messages", COINIT_APARTMENTTHREADED)] {
+            std::thread::scope(|t| {
+                t.spawn(|| {
+                    println!("{name}:");
+                    let _ = unsafe { CoInitializeEx(None, model) };
+                    let _ = read();
+                    match Desktop::open().and_then(|d| Ok((d.cell, d.spots()?))) {
+                        Ok((cell, all)) => {
+                            let screens = screens();
+                            println!("  together: {} icons, {} screens", all.len(), screens.len());
+                            for s in screens {
+                                println!("  screen {:?}: {} icons", s.whole, shot_of(&all, &s, cell).icons.len());
+                            }
+                        }
+                        Err(e) => println!("  together: FAILED {:?}", e.code()),
+                    }
+                });
+            });
+        }
+    }
+
     /// Moves the icons of this PC's desktop about and back again.
     #[test]
     #[ignore]
