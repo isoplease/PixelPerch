@@ -7,16 +7,18 @@
 use windows::Foundation::Numerics::{Vector2, Vector3};
 use windows::Foundation::TimeSpan;
 use windows::UI::Color;
-use windows::UI::Composition::{CompositionLinearGradientBrush, Compositor, ContainerVisual, SpriteVisual};
+use windows::UI::Composition::{CompositionLinearGradientBrush, CompositionRadialGradientBrush, Compositor, ContainerVisual, SpriteVisual};
 use windows::core::{HSTRING, Result};
 
 use crate::config::{Rgba, Theme, glass::Rim};
 use crate::layout::RectF;
 
-/// The light behind the title: where the song began, and where it is now.
-/// Faint, as the text before it has to stay easy to read.
-const WASH: (f32, f32) = (0.07, 0.26);
-/// The line at the bottom, likewise.
+/// The light behind the title, where it is strongest: at the bottom, where the
+/// song is now. From there it dies away to the left and upwards. Faint, as the
+/// text before it has to stay easy to read, and gone at the top, or it would
+/// end in a hard edge beside the shoulders, which it doesn't reach.
+const WASH: f32 = 0.36;
+/// The line at the bottom: where the song began, and where it is now.
 const LINE: (f32, f32) = (0.3, 0.85);
 /// How softly each ends where the song is (DIP).
 const WASH_END: f32 = 14.0;
@@ -92,6 +94,8 @@ pub struct ProgressVisual {
     /// As wide as the island, and moved in from its left as the song plays.
     slider: ContainerVisual,
     wash: SpriteVisual,
+    /// The light's soft end, before the place where the song is.
+    tip: SpriteVisual,
     line: SpriteVisual,
     /// What is shown, and since when (tick ms).
     shown: Option<(Bar, Played, u64)>,
@@ -102,11 +106,12 @@ impl ProgressVisual {
         let layer = c.CreateContainerVisual()?;
         layer.SetIsVisible(false)?;
         let slider = c.CreateContainerVisual()?;
-        let (wash, line) = (c.CreateSpriteVisual()?, c.CreateSpriteVisual()?);
-        slider.Children()?.InsertAtTop(&wash)?;
-        slider.Children()?.InsertAtTop(&line)?;
+        let (wash, tip, line) = (c.CreateSpriteVisual()?, c.CreateSpriteVisual()?, c.CreateSpriteVisual()?);
+        for part in [&wash, &tip, &line] {
+            slider.Children()?.InsertAtTop(part)?;
+        }
         layer.Children()?.InsertAtTop(&slider)?;
-        Ok(Self { layer, slider, wash, line, shown: None })
+        Ok(Self { layer, slider, wash, tip, line, shown: None })
     }
 
     pub fn hide(&mut self) -> Result<()> {
@@ -141,12 +146,17 @@ impl ProgressVisual {
 
     fn look(&self, c: &Compositor, b: Bar) -> Result<()> {
         self.layer.SetOffset(Vector3 { x: b.body.x, y: b.body.y, z: 0.0 })?;
-        self.wash.SetSize(Vector2 { x: b.body.w, y: b.body.h })?;
-        self.wash.SetBrush(&light(c, b, WASH, WASH_END)?)?;
+        // Both have the same light where they meet.
+        let end = (WASH_END * b.scale).round().min(b.body.w / 2.0);
+        self.wash.SetSize(Vector2 { x: b.body.w - end, y: b.body.h })?;
+        self.wash.SetBrush(&corner_light(c, b.color, 1.0)?)?;
+        self.tip.SetOffset(Vector3 { x: b.body.w - end, y: 0.0, z: 0.0 })?;
+        self.tip.SetSize(Vector2 { x: end, y: b.body.h })?;
+        self.tip.SetBrush(&corner_light(c, b.color, 0.0)?)?;
         let (y, h) = line(b.body.h, b.scale);
         self.line.SetOffset(Vector3 { x: 0.0, y, z: 0.0 })?;
         self.line.SetSize(Vector2 { x: b.body.w, y: h })?;
-        self.line.SetBrush(&light(c, b, LINE, LINE_END)?)
+        self.line.SetBrush(&line_light(c, b)?)
     }
 
     /// From where the song is to the island's other end, in the time left.
@@ -161,13 +171,28 @@ impl ProgressVisual {
     }
 }
 
-/// Brighter from the first of `strength` to the second, then gone within `end` DIP.
-fn light(c: &Compositor, b: Bar, strength: (f32, f32), end: f32) -> Result<CompositionLinearGradientBrush> {
+fn faint(c: Rgba, alpha: f32) -> Color {
+    Color { A: (alpha * 255.0).round() as u8, R: c.0, G: c.1, B: c.2 }
+}
+
+/// Strongest in a bottom corner (`x` 0 is the left one, 1 the right one), and
+/// gone at the two sides away from it.
+fn corner_light(c: &Compositor, color: Rgba, x: f32) -> Result<CompositionRadialGradientBrush> {
+    let brush = c.CreateRadialGradientBrush()?;
+    brush.SetEllipseCenter(Vector2 { x, y: 1.0 })?;
+    brush.SetEllipseRadius(Vector2 { x: 1.0, y: 1.0 })?;
+    for (at, alpha) in [(0.0, WASH), (1.0, 0.0)] {
+        brush.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, faint(color, alpha))?)?;
+    }
+    Ok(brush)
+}
+
+/// Brighter from where the song began to where it is, then gone at once.
+fn line_light(c: &Compositor, b: Bar) -> Result<CompositionLinearGradientBrush> {
     let brush = c.CreateLinearGradientBrush()?;
-    let ends = 1.0 - (end * b.scale / b.body.w.max(1.0)).clamp(0.0, 1.0);
-    for (at, alpha) in [(0.0, strength.0), (ends, strength.1), (1.0, 0.0)] {
-        let color = Color { A: (alpha * 255.0).round() as u8, R: b.color.0, G: b.color.1, B: b.color.2 };
-        brush.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, color)?)?;
+    let ends = 1.0 - (LINE_END * b.scale / b.body.w.max(1.0)).clamp(0.0, 1.0);
+    for (at, alpha) in [(0.0, LINE.0), (ends, LINE.1), (1.0, 0.0)] {
+        brush.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, faint(b.color, alpha))?)?;
     }
     Ok(brush)
 }

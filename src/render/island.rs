@@ -1117,10 +1117,11 @@ mod tests {
                 std::fs::write(std::path::Path::new(&dir).join(format!("progress-{name}-{W}x{H}.raw")), &px).unwrap();
             }
             let at = |x: i32, y: i32| px[((y * W + x) * 4 + 2) as usize];
-            // The line: how far to the right it can be seen.
-            let end = (42..368).rev().find(|x| at(*x, 32) > 0x30).unwrap_or(42);
+            // The line: how far to the right it can be seen, up to the round
+            // corner, past which is whatever lies behind the window.
+            let end = (42..358).rev().find(|x| at(*x, 32) > 0x30).unwrap_or(42);
             println!("{name}: ends at {end}");
-            (end - 42, (60..350).all(|x| at(x, 33) < 0x60))
+            (end - 42, (64..346).all(|x| at(x, 33) < 0x90))
         };
         let long = 100_000_000;
         for share in [0.1f32, 0.5, 0.9] {
@@ -1131,7 +1132,7 @@ mod tests {
         let (end, _) = show("moving", RED, 0.2, 2_000, 1_000);
         assert!((end - 196).abs() < 30, "half of what was left has gone by: {end}");
         let (end, _) = show("end", RED, 0.2, 1_000, 1_500);
-        assert!(end > 315, "it stops at the end: {end}");
+        assert!(end > 310, "it stops at the end: {end}");
         for (name, c) in [("wine", Rgba(0x9B, 0x2C, 0x4E, 0xFF)), ("green", Rgba(0x62, 0xD9, 0xA8, 0xFF)), ("blue", Rgba(0x34, 0x1D, 0xCA, 0xFF))] {
             show(name, c, 0.6, long, 700);
         }
