@@ -386,11 +386,11 @@ How bright the rim is	가장자리의 밝기
 Cursor edge reflection	커서 가장자리 반사
 The rim lights up near the pointer	포인터 근처에서 가장자리가 빛납니다
 Glass blur	유리 흐림
-On top of Windows' own blur	Windows 자체 흐림에 더해집니다
+More is milkier, like frosted glass	높일수록 간유리처럼 뿌옇게 됩니다
 Glass vibrancy	유리 생동감
-How strong the colours behind the glass are	유리 뒤 색의 진하기
+How strong the colours behind are: 0 is grey, 100 as they are	뒤쪽 색의 진하기: 0은 회색, 100은 그대로
 Glass readability	유리 가독성
-Dims bright windows behind it	뒤의 밝은 창을 어둡게 합니다
+Less shines through, so bright windows behind don't disturb	덜 비쳐서 뒤의 밝은 창이 거슬리지 않습니다
 Glass as it came	처음 유리
 Puts these glass settings back	이 유리 설정을 되돌립니다
 Open	열기

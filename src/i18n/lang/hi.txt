@@ -386,11 +386,11 @@ How bright the rim is	किनारा कितना चमकीला ह�
 Cursor edge reflection	कर्सर के पास किनारे की चमक
 The rim lights up near the pointer	पॉइंटर के पास किनारा चमकता है
 Glass blur	ग्लास ब्लर
-On top of Windows' own blur	Windows के अपने ब्लर के ऊपर
+More is milkier, like frosted glass	ज़्यादा करने पर दूधिया, जैसे फ्रॉस्टेड ग्लास
 Glass vibrancy	ग्लास की जीवंतता
-How strong the colours behind the glass are	ग्लास के पीछे के रंग कितने गहरे हैं
+How strong the colours behind are: 0 is grey, 100 as they are	पीछे के रंग कितने गहरे हैं: 0 धूसर, 100 जैसे हैं वैसे
 Glass readability	ग्लास की पठनीयता
-Dims bright windows behind it	पीछे की चमकीली विंडो को मद्धम करता है
+Less shines through, so bright windows behind don't disturb	कम आर-पार दिखता है, ताकि पीछे की चमकीली विंडो परेशान न करें
 Glass as it came	मूल ग्लास
 Puts these glass settings back	ग्लास की ये सेटिंग वापस पहले जैसी करता है
 Open	खोलें

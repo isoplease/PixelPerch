@@ -388,11 +388,11 @@ How bright the rim is	Viền sáng đến mức nào
 Cursor edge reflection	Phản chiếu gần con trỏ
 The rim lights up near the pointer	Viền sáng lên khi con trỏ ở gần
 Glass blur	Độ mờ của kính
-On top of Windows' own blur	Thêm vào độ mờ sẵn có của Windows
+More is milkier, like frosted glass	Càng cao càng trắng đục, như kính mờ
 Glass vibrancy	Độ rực của kính
-How strong the colours behind the glass are	Màu phía sau kính đậm đến mức nào
+How strong the colours behind are: 0 is grey, 100 as they are	Màu phía sau đậm đến mức nào: 0 là xám, 100 là giữ nguyên
 Glass readability	Độ dễ đọc của kính
-Dims bright windows behind it	Làm tối các cửa sổ sáng phía sau
+Less shines through, so bright windows behind don't disturb	Ít lộ phía sau hơn, để cửa sổ sáng không gây rối mắt
 Glass as it came	Kính ban đầu
 Puts these glass settings back	Đưa các cài đặt kính này về như cũ
 Open	Mở

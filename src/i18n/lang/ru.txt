@@ -386,11 +386,11 @@ How bright the rim is	Насколько яркая кромка
 Cursor edge reflection	Отблеск у курсора
 The rim lights up near the pointer	Кромка светится рядом с указателем
 Glass blur	Размытие стекла
-On top of Windows' own blur	Вдобавок к размытию самой Windows
+More is milkier, like frosted glass	Чем больше, тем молочнее, как матовое стекло
 Glass vibrancy	Насыщенность стекла
-How strong the colours behind the glass are	Насколько яркие цвета за стеклом
+How strong the colours behind are: 0 is grey, 100 as they are	Насколько яркие цвета сзади: 0 — серые, 100 — как есть
 Glass readability	Читаемость стекла
-Dims bright windows behind it	Приглушает яркие окна за ним
+Less shines through, so bright windows behind don't disturb	Меньше просвечивает, чтобы яркие окна сзади не мешали
 Glass as it came	Исходное стекло
 Puts these glass settings back	Возвращает эти настройки стекла
 Open	Открыть

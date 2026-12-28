@@ -36,12 +36,12 @@ use windows::UI::Composition::{
 };
 use windows::Win32::Foundation::E_INVALIDARG;
 use windows::Win32::Graphics::Direct2D::{
-    CLSID_D2D1ArithmeticComposite, CLSID_D2D1ColorMatrix, CLSID_D2D1GaussianBlur, CLSID_D2D1Saturation, ID2D1Factory1,
+    CLSID_D2D1ArithmeticComposite, CLSID_D2D1ColorMatrix, CLSID_D2D1GaussianBlur, ID2D1Factory1,
 };
 use windows::Win32::System::WinRT::Graphics::Direct2D::{GRAPHICS_EFFECT_PROPERTY_MAPPING, IGraphicsEffectD2D1Interop, IGraphicsEffectD2D1Interop_Impl};
 use windows::core::{GUID, HSTRING, Interface, PCWSTR, Result, implement};
 
-use crate::config::glass::{GlassCfg, Rim};
+use crate::config::glass::{BLUR_MAX, GlassCfg, Rim};
 use crate::config::{Backdrop, Rgba, Theme};
 use crate::render::shoulder::{Edge, Shoulders, path, shoulder_corner, shoulder_curve};
 
@@ -53,13 +53,15 @@ pub struct Look {
     /// A dark theme's glass; a light one's edge is brighter, and its
     /// backdrop is lifted instead of dimmed.
     pub dark: bool,
+    /// How solid the theme's colour over it is, 0 to 1.
+    pub solid: f32,
 }
 
 impl Look {
     /// `None` for a plain theme: it has no glass.
     pub fn of(t: &Theme) -> Option<Look> {
         let bright = 0.299 * f32::from(t.tint.0) + 0.587 * f32::from(t.tint.1) + 0.114 * f32::from(t.tint.2);
-        (t.backdrop == Backdrop::Glass).then_some(Look { cfg: t.glass, dark: bright < 128.0 })
+        (t.backdrop == Backdrop::Glass).then_some(Look { cfg: t.glass, dark: bright < 128.0, solid: f32::from(t.tint.3) / 255.0 })
     }
 
     /// OpenTaskbar's own 88% is its rim as designed.
@@ -169,6 +171,82 @@ fn readability_curve(strength: f32, dark: bool) -> (f32, f32, f32) {
     if dark { (-k, 1.0, 0.0) } else { (k, 1.0 - 2.0 * k, k) }
 }
 
+/// The theme's colour lies over what is behind and hides most of it: at 75%
+/// opacity a quarter comes through. Settings that change only what is behind
+/// would hardly show, so blur, vibrancy and readability work out together how
+/// solid that colour is, and what has to be behind it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Mix {
+    /// How solid the theme's colour is now.
+    solid: f32,
+    /// What is behind: its brightness and its colours, how much stronger...
+    bright: f32,
+    vivid: f32,
+    /// ...and how much is added to it.
+    lift: f32,
+}
+
+/// Full readability takes this much of what still shines through.
+const CALM: f32 = 0.6;
+/// Full vibrancy takes this much of the theme's colour, to make room for the
+/// colours behind. Their brightness stays what it was, or words would drown.
+const ROOM: f32 = 0.6;
+
+impl Mix {
+    fn of(look: &Look) -> Mix {
+        let calm = CALM * look.cfg.readability / 100.0;
+        let before = look.solid + (1.0 - look.solid) * calm;
+        let more = (look.cfg.vibrancy / 100.0 - 1.0).clamp(0.0, 1.0);
+        if more == 0.0 || before >= 1.0 {
+            return Mix { solid: before, bright: 1.0, vivid: look.cfg.vibrancy.min(100.0) / 100.0, lift: 0.0 };
+        }
+        let through = 1.0 - before;
+        let solid = before * (1.0 - ROOM * more);
+        // At its fullest the colours are as strong as without any glass; clear
+        // glass, which shows them already, makes them half as strong again.
+        let colours = through + (f32::max(1.0, 1.5 * through) - through) * more;
+        // A light theme's colour gave light where it is thinner now.
+        let lift = if look.dark { 0.0 } else { (before - solid) / (1.0 - solid) };
+        Mix { solid, bright: through / (1.0 - solid), vivid: colours / (1.0 - solid), lift }
+    }
+
+    /// Direct2D's colour matrix: a row for each of red, green, blue and alpha,
+    /// and one that is added.
+    fn matrix(&self) -> Vec<f32> {
+        const LUMA: [f32; 3] = [0.299, 0.587, 0.114];
+        let mut m = vec![0.0; 20];
+        for (from, luma) in LUMA.into_iter().enumerate() {
+            for to in 0..3 {
+                m[from * 4 + to] = luma * (self.bright - self.vivid) + if from == to { self.vivid } else { 0.0 };
+            }
+        }
+        m[15] = 1.0;
+        m[16..19].fill(self.lift);
+        m
+    }
+}
+
+/// Glass is frosted because its surface scatters light: the more it blurs, the
+/// milkier it is. This much white at the strongest blur.
+const MILK: f32 = 0.20;
+/// The slider's pixels, on the screen: Windows has already blurred what is
+/// behind, so it takes a lot to blur it any further.
+const BLUR_REACH: f32 = 3.0;
+
+/// The colour that lies over what is behind the glass: the theme's `tint`, as
+/// solid as `look` has it, and the milk of the frosted surface over it.
+pub fn body(tint: Rgba, look: &Look) -> Rgba {
+    let g = &look.cfg;
+    let solid = Mix::of(look).solid;
+    let milk = MILK * g.blur / BLUR_MAX * (1.0 - 0.5 * g.readability / 100.0);
+    let all = 1.0 - (1.0 - solid) * (1.0 - milk);
+    if all <= 0.0 {
+        return tint;
+    }
+    let over = |c: u8| ((f32::from(c) * solid * (1.0 - milk) + 255.0 * milk) / all).round() as u8;
+    Rgba(over(tint.0), over(tint.1), over(tint.2), (all * 255.0).round() as u8)
+}
+
 /// What is behind the window, blurred by Windows, and then as `look` wants it.
 pub fn backdrop(c: &Compositor, look: &Look) -> Result<CompositionBrush> {
     through(c, look, c.CreateHostBackdropBrush()?.cast()?)
@@ -180,6 +258,7 @@ pub(super) fn through(c: &Compositor, look: &Look, host: CompositionBrush) -> Re
     if g.blur == 0.0 && g.vibrancy == 100.0 && g.readability == 0.0 {
         return Ok(host);
     }
+    const STRAIGHT_ALPHA: u32 = 2;
     let mut top = behind()?;
     if g.readability > 0.0 {
         let (a, b, off) = readability_curve(g.readability / 100.0, look.dark);
@@ -191,15 +270,14 @@ pub(super) fn through(c: &Compositor, look: &Look, host: CompositionBrush) -> Re
         for i in [0, 5, 10, 19] {
             opaque[i] = 1.0;
         }
-        const STRAIGHT_ALPHA: u32 = 2;
         top = effect(CLSID_D2D1ColorMatrix, vec![Prop::Numbers(opaque), Prop::Choice(STRAIGHT_ALPHA), Prop::Switch(true)], vec![top])?;
     }
     if g.blur > 0.0 {
         // Balanced quality; hard borders, or the glass's own edge would fade.
-        top = effect(CLSID_D2D1GaussianBlur, vec![Prop::Number(g.blur), Prop::Choice(1), Prop::Choice(1)], vec![top])?;
+        top = effect(CLSID_D2D1GaussianBlur, vec![Prop::Number(g.blur * BLUR_REACH), Prop::Choice(1), Prop::Choice(1)], vec![top])?;
     }
     if g.vibrancy != 100.0 {
-        top = effect(CLSID_D2D1Saturation, vec![Prop::Number(g.vibrancy / 100.0)], vec![top])?;
+        top = effect(CLSID_D2D1ColorMatrix, vec![Prop::Numbers(Mix::of(look).matrix()), Prop::Choice(STRAIGHT_ALPHA), Prop::Switch(true)], vec![top])?;
     }
     let brush = c.CreateEffectFactory(&top.cast::<IGraphicsEffect>()?)?.CreateBrush()?;
     brush.SetSourceParameter(&HSTRING::from(BEHIND), &host)?;
@@ -527,14 +605,14 @@ mod tests {
     #[test]
     fn only_glass_themes_have_a_look_and_light_ones_say_so() {
         let glass = Theme::default();
-        assert_eq!(Look::of(&glass), Some(Look { cfg: GlassCfg::default(), dark: true }));
+        assert_eq!(Look::of(&glass), Some(Look { cfg: GlassCfg::default(), dark: true, solid: f32::from(glass.tint.3) / 255.0 }));
         assert!(!Look::of(&Theme { tint: Rgba(0xF2, 0xF2, 0xF7, 0xB3), ..glass.clone() }).unwrap().dark);
         assert_eq!(Look::of(&Theme { backdrop: Backdrop::Solid, ..glass }), None);
     }
 
     #[test]
     fn the_glass_as_it_comes_has_nothing_on_it() {
-        let look = |cfg| Look { cfg, dark: true };
+        let look = |cfg| Look { cfg, dark: true, solid: 0.75 };
         let plain = GlassCfg::default();
         assert_eq!(look(plain).edge(), 0.0);
         assert!(look(GlassCfg { rim: Rim::Sheen, ..plain }).edge() > 0.0);
@@ -558,6 +636,69 @@ mod tests {
                 assert!(at(true, y) > at(true, x) && at(false, y) > at(false, x));
             }
         }
+    }
+
+    /// What one sees of the colour `c` (0 to 1) behind the glass.
+    fn seen(c: [f32; 3], tint: Rgba, look: &Look) -> [f32; 3] {
+        let (a, b, off) = readability_curve(look.cfg.readability / 100.0, look.dark);
+        let c = c.map(|x| a * x * x + b * x + off);
+        let m = Mix::of(look).matrix();
+        let over = body(tint, look);
+        let solid = f32::from(over.3) / 255.0;
+        let own = [over.0, over.1, over.2].map(|x| f32::from(x) / 255.0);
+        std::array::from_fn(|i| {
+            let x = (0..3).map(|j| c[j] * m[j * 4 + i]).sum::<f32>() + m[16 + i];
+            own[i] * solid + x.clamp(0.0, 1.0) * (1.0 - solid)
+        })
+    }
+
+    const DARK: Rgba = Rgba(0x1C, 0x1C, 0x1E, 0xBF);
+    const LIGHT: Rgba = Rgba(0xF2, 0xF2, 0xF7, 0xB3);
+    const WHITE: [f32; 3] = [1.0; 3];
+    const RED: [f32; 3] = [0.75, 0.3, 0.3];
+
+    fn with(tint: Rgba, cfg: GlassCfg) -> Look {
+        Look { cfg, dark: tint == DARK, solid: f32::from(tint.3) / 255.0 }
+    }
+
+    fn luma(c: [f32; 3]) -> f32 {
+        0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+    }
+
+    #[test]
+    fn the_glass_as_it_comes_keeps_the_themes_colour() {
+        for tint in [DARK, LIGHT] {
+            assert_eq!(body(tint, &with(tint, GlassCfg::default())), tint);
+        }
+    }
+
+    #[test]
+    fn vibrancy_shows_through_the_themes_colour_and_adds_no_light() {
+        for tint in [DARK, LIGHT] {
+            let at = |vibrancy| seen(RED, tint, &with(tint, GlassCfg { vibrancy, ..GlassCfg::default() }));
+            let colour = |c: [f32; 3]| c[0] - c[1];
+            assert!(colour(at(0.0)).abs() < 0.03, "grey at the bottom: {:?}", at(0.0));
+            assert!(colour(at(200.0)) > 2.0 * colour(at(100.0)), "{:?} {:?}", at(200.0), at(100.0));
+            let mut last = -1.0;
+            for v in [0.0, 50.0, 100.0, 125.0, 150.0, 175.0, 200.0] {
+                assert!(colour(at(v)) > last, "every step is stronger, {v}");
+                last = colour(at(v));
+                assert!((luma(at(v)) - luma(at(100.0))).abs() < 0.08, "as bright as before, {v}: {:?}", at(v));
+            }
+        }
+    }
+
+    #[test]
+    fn readability_calms_a_bright_window_behind_and_blur_makes_milk() {
+        let at = |g: GlassCfg| luma(seen(WHITE, DARK, &with(DARK, g)));
+        let plain = GlassCfg::default();
+        assert!(at(plain) - at(GlassCfg { readability: 100.0, ..plain }) > 0.12);
+        let black = |g: GlassCfg| luma(seen([0.0; 3], DARK, &with(DARK, g)));
+        let milk = black(GlassCfg { blur: BLUR_MAX, ..plain });
+        assert!(milk - black(plain) > 0.12 && milk < 0.4, "milky, and white words still stand out: {milk}");
+        // Opaque glass has nothing behind it, whatever the settings.
+        let full = Look { cfg: GlassCfg { vibrancy: 200.0, readability: 100.0, ..plain }, dark: true, solid: 1.0 };
+        assert!(Mix::of(&full).solid == 1.0 && Mix::of(&full).matrix().iter().all(|x| x.is_finite()));
     }
 
     #[test]

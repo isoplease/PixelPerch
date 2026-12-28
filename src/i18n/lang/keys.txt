@@ -162,7 +162,6 @@ Delete settings and history too
 Desktop PCs only
 Desktop icons
 Device Manager
-Dims bright windows behind it
 Disconnect
 Disconnected
 Disk Management
@@ -270,7 +269,7 @@ How much of its limits is used, as Codex notes it on this PC; a click opens its 
 How much of its limits is used, asked every five minutes with your key; a click opens its page
 How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page
 How quickly the island opens and closes
-How strong the colours behind the glass are
+How strong the colours behind are: 0 is grey, 100 as they are
 How thick the dock is
 How thick the line is over maximised windows
 IME mode
@@ -322,6 +321,7 @@ Last: {}
 Last: {} · {}
 Left
 Length
+Less shines through, so bright windows behind don't disturb
 LibreOffice couldn't convert that file
 LibreOffice isn't there any more
 LibreOffice took too long
@@ -371,6 +371,7 @@ More apps
 More beside the dock's clock; drag them into the order you like
 More display settings
 More files
+More is milkier, like frosted glass
 Mostly clear
 Mouse
 Mouse and headset batteries
@@ -471,7 +472,6 @@ On the island
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 On the second screen
-On top of Windows' own blur
 One moment
 Only icons on the buttons
 Only open apps

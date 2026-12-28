@@ -386,11 +386,11 @@ How bright the rim is	O quanto a borda brilha
 Cursor edge reflection	Reflexo perto do cursor
 The rim lights up near the pointer	A borda se ilumina perto do ponteiro
 Glass blur	Desfoque do vidro
-On top of Windows' own blur	Além do desfoque do próprio Windows
+More is milkier, like frosted glass	Quanto mais, mais leitoso, como vidro fosco
 Glass vibrancy	Vivacidade do vidro
-How strong the colours behind the glass are	A intensidade das cores atrás do vidro
+How strong the colours behind are: 0 is grey, 100 as they are	A intensidade das cores atrás: 0 é cinza, 100 como são
 Glass readability	Legibilidade do vidro
-Dims bright windows behind it	Escurece as janelas claras atrás dele
+Less shines through, so bright windows behind don't disturb	Deixa passar menos, para que janelas claras atrás não atrapalhem
 Glass as it came	Vidro original
 Puts these glass settings back	Restaura estes ajustes do vidro
 Open	Abrir

@@ -405,11 +405,11 @@ How bright the rim is	Kenarın ne kadar parlak olduğu
 Cursor edge reflection	İmleç kenar yansıması
 The rim lights up near the pointer	Kenar, imlecin yakınında parlar
 Glass blur	Cam bulanıklığı
-On top of Windows' own blur	Windows'un kendi bulanıklığına eklenir
+More is milkier, like frosted glass	Arttıkça buzlu cam gibi sütlü görünür
 Glass vibrancy	Cam canlılığı
-How strong the colours behind the glass are	Camın arkasındaki renklerin ne kadar güçlü olduğu
+How strong the colours behind are: 0 is grey, 100 as they are	Arkadaki renklerin gücü: 0 gri, 100 olduğu gibi
 Glass readability	Cam okunurluğu
-Dims bright windows behind it	Arkadaki parlak pencereleri kısar
+Less shines through, so bright windows behind don't disturb	Arkası daha az geçer, parlak pencereler rahatsız etmez
 Glass as it came	Camın ilk hâli
 Puts these glass settings back	Bu cam ayarlarını başa döndürür
 Open	Aç

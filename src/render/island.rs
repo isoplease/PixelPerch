@@ -379,7 +379,8 @@ impl IslandVisual {
                 self.shoulders.set_brushes(&tint, None)?;
             }
             (Backdrop::Glass, Some(back)) => {
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
+                let over = look.map_or(t.tint, |l| glass::body(t.tint, &l));
+                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(over))?.cast()?;
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(&tint)?;
                 self.shoulders.set_brushes(&back, Some(&tint))?;
@@ -1018,52 +1019,52 @@ mod tests {
         assert!(wrong.is_empty(), "these change nothing: {wrong:?}");
     }
 
-    /// Blur, vibrancy and readability on colours of our own: a PC without a
-    /// real graphics card shows nothing behind a window, only black.
+    /// Blur, vibrancy and readability, each at its ends, over colours of our
+    /// own and under a theme's colour at 75%, as it is used. A PC without a
+    /// real graphics card shows nothing behind a window, only black, so there
+    /// `NP_OWN_BACK=1` puts the colours into the glass itself. With `NP_SHOTS`
+    /// it saves what it saw.
     #[test]
     #[ignore = "shows a window and reads its pixels"]
-    fn live_glass_changes_what_is_behind_it() {
-        use crate::config::glass::GlassCfg;
-        use crate::ui::painter::{TextCache, draw_on};
+    fn live_glass_settings_can_be_seen() {
+        use crate::config::glass::{BLUR_MAX, GlassCfg};
         let (stage, mut v) = Stage::new();
+        let behind = stage.colours_behind();
+        let own = std::env::var_os("NP_OWN_BACK").is_some();
         v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, None, 0.0, false).unwrap();
         let off = GlassCfg::default();
-        let seen = |name: &str, cfg: GlassCfg, dark: bool| {
-            let look = Look { cfg, dark };
-            // Windows takes it for the real thing too.
-            glass::backdrop(&stage.dev.compositor, &look).unwrap();
-            // Left to right: white, a dull red, black.
-            let s = stage.dev.create_surface(W as f32, H as f32).unwrap();
-            draw_on(&s, &stage.dev.dwrite, &TextCache::default(), &Theme::default(), 1.0, |p| {
-                for (i, c) in [Rgba(255, 255, 255, 255), Rgba(160, 100, 100, 255), Rgba(0, 0, 0, 255)].into_iter().enumerate() {
-                    p.round_rect(RectF { x: i as f32 * 140.0, y: 0.0, w: 140.0, h: H as f32 }, 0.0, c);
-                }
-            })
-            .unwrap();
-            let source = stage.dev.compositor.CreateSurfaceBrushWithSurface(&s).unwrap().cast().unwrap();
-            v.backdrop.SetBrush(&glass::through(&stage.dev.compositor, &look, source).unwrap()).unwrap();
-            wait(300);
+        let mut seen = |name: &str, glass: GlassCfg| {
+            let theme = Theme { tint: Rgba(0x1C, 0x1C, 0x1E, 0xBF), glass, ..Theme::default() };
+            v.set_theme(&theme).unwrap();
+            if own {
+                let look = Look::of(&theme).unwrap();
+                let source = stage.dev.compositor.CreateSurfaceBrushWithSurface(behind.1.content_surface()).unwrap().cast().unwrap();
+                v.backdrop.SetBrush(&glass::through(&stage.dev.compositor, &look, source).unwrap()).unwrap();
+            }
+            wait(400);
             let px = crate::tools::capture::grab(stage.at).unwrap().px;
-            let at = |x: i32| {
-                let k = ((H / 2 * W + x) * 4) as usize;
-                (px[k + 2], px[k + 1], px[k])
-            };
-            let got = (at(70), at(210), at(350), at(285));
-            println!("{name}: white {:?}, red {:?}, black {:?}, beside the red {:?}", got.0, got.1, got.2, got.3);
-            got
+            if let Some(dir) = std::env::var_os("NP_SHOTS") {
+                std::fs::write(std::path::Path::new(&dir).join(format!("glass-set-{name}-{W}x{H}.raw")), &px).unwrap();
+            }
+            let n = (px.len() / 4) as f64;
+            let light = px.chunks_exact(4).map(|p| f64::from(p[0]) + f64::from(p[1]) + f64::from(p[2])).sum::<f64>() / 3.0 / n;
+            let colour = px.chunks_exact(4).map(|p| f64::from(p[..3].iter().max().unwrap() - p[..3].iter().min().unwrap())).sum::<f64>() / n;
+            println!("{name}: light {light:.1}, colour {colour:.1}");
+            (light, colour)
         };
-        let near = |a: u8, b: i32| (i32::from(a) - b).abs() <= 3;
-        let plain = seen("plain", off, true);
-        assert_eq!(plain, ((255, 255, 255), (160, 100, 100), (0, 0, 0), (0, 0, 0)));
-        let blur = seen("blur", GlassCfg { blur: 16.0, ..off }, true);
-        assert!(blur.3.0 > 30 && blur.3.0 < 100, "the red runs over its edge");
-        let vibrant = seen("vibrant", GlassCfg { vibrancy: 200.0, ..off }, true);
-        assert!(vibrant.1.0 > 185 && vibrant.1.1 < 90 && vibrant.0 == plain.0, "colours are stronger, white is white");
-        let dark = seen("readable", GlassCfg { readability: 100.0, ..off }, true);
-        assert!(near(dark.0.0, 128) && dark.2 == plain.2, "white is dimmed, black isn't");
-        let light = seen("readable, light", GlassCfg { readability: 100.0, ..off }, false);
-        assert!(near(light.2.0, 128) && light.0 == plain.0, "black is lifted, white isn't");
-        seen("all", GlassCfg { blur: 16.0, vibrancy: 120.0, readability: 50.0, ..off }, true);
+        let plain = seen("plain", off);
+        let milky = seen("blur", GlassCfg { blur: BLUR_MAX, ..off });
+        let grey = seen("grey", GlassCfg { vibrancy: 0.0, ..off });
+        let vivid = seen("vivid", GlassCfg { vibrancy: 200.0, ..off });
+        let calm = seen("calm", GlassCfg { readability: 100.0, ..off });
+        seen("mixed", GlassCfg { blur: 18.0, vibrancy: 150.0, readability: 35.0, ..off });
+        unsafe {
+            let _ = DestroyWindow(behind.0);
+        }
+        assert!(milky.0 > plain.0 + 20.0, "blur makes it milky");
+        assert!(grey.1 < 4.0 && vivid.1 > plain.1 * 2.0, "vibrancy goes from grey to strong colours");
+        assert!((vivid.0 - plain.0).abs() < 15.0, "and leaves it as bright");
+        assert!(calm.0 < plain.0 - 8.0, "readability dims it");
     }
 
     #[test]

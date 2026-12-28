@@ -386,11 +386,11 @@ How bright the rim is	Lo brillante que es el borde
 Cursor edge reflection	Reflejo junto al puntero
 The rim lights up near the pointer	El borde se ilumina cerca del puntero
 Glass blur	Desenfoque del cristal
-On top of Windows' own blur	Además del desenfoque de Windows
+More is milkier, like frosted glass	Cuanto más, más lechoso, como el vidrio esmerilado
 Glass vibrancy	Viveza del cristal
-How strong the colours behind the glass are	La intensidad de los colores tras el cristal
+How strong the colours behind are: 0 is grey, 100 as they are	La intensidad de los colores de detrás: 0 es gris, 100 tal como son
 Glass readability	Legibilidad del cristal
-Dims bright windows behind it	Atenúa las ventanas claras de detrás
+Less shines through, so bright windows behind don't disturb	Deja pasar menos, para que las ventanas claras de detrás no molesten
 Glass as it came	Cristal original
 Puts these glass settings back	Restablece estos ajustes del cristal
 Open	Abrir

@@ -386,11 +386,11 @@ How bright the rim is	La luminosité du bord
 Cursor edge reflection	Reflet près du pointeur
 The rim lights up near the pointer	Le bord s'éclaire près du pointeur
 Glass blur	Flou du verre
-On top of Windows' own blur	En plus du flou de Windows
+More is milkier, like frosted glass	Plus il y en a, plus c'est laiteux, comme du verre dépoli
 Glass vibrancy	Vivacité du verre
-How strong the colours behind the glass are	L'intensité des couleurs derrière le verre
+How strong the colours behind are: 0 is grey, 100 as they are	L'intensité des couleurs derrière : 0 est gris, 100 telles quelles
 Glass readability	Lisibilité du verre
-Dims bright windows behind it	Assombrit les fenêtres claires derrière
+Less shines through, so bright windows behind don't disturb	Moins de choses transparaissent, pour que les fenêtres claires derrière ne gênent pas
 Glass as it came	Verre d'origine
 Puts these glass settings back	Rétablit ces réglages du verre
 Open	Ouvrir

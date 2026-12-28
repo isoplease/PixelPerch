@@ -157,8 +157,9 @@ colour** uses the one you picked in Windows, and **Opacity** sets how much of
 what is behind shows through the island and the dock.
 
 **Glass**: see-through sets can have a rim that catches the light (**Sheen**,
-**Gradient rim** or **Soft halo**) and lights up near the pointer, more blur,
-stronger colours behind, and dimmed bright windows so words stay readable. The
+**Gradient rim** or **Soft halo**) and lights up near the pointer. **Blur** makes the
+glass milky like frosted glass, **vibrancy** takes the colours behind from grey to
+strong, and **readability** lets less shine through so words stay readable. The
 rim can have a colour of its own, picked or typed as a code. All of it is in **Settings, Appearance**; **Restore** puts it back. The
 looks follow [OpenTaskbar](https://github.com/alztrk/opentaskbar)'s glass (MIT).
 

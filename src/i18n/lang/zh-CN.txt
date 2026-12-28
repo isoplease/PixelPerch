@@ -386,11 +386,11 @@ How bright the rim is	边缘有多亮
 Cursor edge reflection	光标边缘反光
 The rim lights up near the pointer	指针附近的边缘会亮起
 Glass blur	玻璃模糊
-On top of Windows' own blur	在 Windows 自带模糊的基础上叠加
+More is milkier, like frosted glass	数值越大越朦胧，如同磨砂玻璃
 Glass vibrancy	玻璃鲜艳度
-How strong the colours behind the glass are	玻璃后面的颜色有多浓
+How strong the colours behind are: 0 is grey, 100 as they are	后面的颜色有多浓：0 为灰色，100 为原样
 Glass readability	玻璃可读性
-Dims bright windows behind it	调暗后面的明亮窗口
+Less shines through, so bright windows behind don't disturb	透过的更少，后面的明亮窗口不会干扰
 Glass as it came	初始玻璃
 Puts these glass settings back	恢复这些玻璃设置
 Open	打开

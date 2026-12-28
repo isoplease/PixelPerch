@@ -386,11 +386,11 @@ How bright the rim is	縁の明るさ
 Cursor edge reflection	カーソル付近の反射
 The rim lights up near the pointer	ポインターの近くで縁が光ります
 Glass blur	ガラスのぼかし
-On top of Windows' own blur	Windows のぼかしに加えて
+More is milkier, like frosted glass	上げるほど、すりガラスのように白く曇ります
 Glass vibrancy	ガラスの鮮やかさ
-How strong the colours behind the glass are	ガラスの後ろの色の強さ
+How strong the colours behind are: 0 is grey, 100 as they are	後ろの色の強さ。0 は灰色、100 はそのまま
 Glass readability	ガラスの読みやすさ
-Dims bright windows behind it	後ろの明るいウィンドウを暗くします
+Less shines through, so bright windows behind don't disturb	透け方を抑え、後ろの明るいウィンドウが気にならないようにします
 Glass as it came	最初のガラス
 Puts these glass settings back	これらのガラス設定を元に戻します
 Open	開く
