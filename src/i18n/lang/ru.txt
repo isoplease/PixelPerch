@@ -367,8 +367,11 @@ Gradient rim	Градиентная кромка
 Soft halo	Мягкий ореол
 For see-through themes	Для прозрачных тем
 Rim colour	Цвет кромки
-Dock clock colour	Цвет часов в доке
-The time and date, and a soft light in from their box's edge	Время и дата и мягкий свет от края их рамки внутрь
+Dock clock box colour	Цвет рамки часов в доке
+A soft light in from the box's edge	Мягкий свет от края рамки внутрь
+Dock clock time colour	Цвет времени в доке
+Dock clock date colour	Цвет даты в доке
+Without one, the theme's text colour	Если не выбран — цвет текста темы
 Dock clock size	Размер часов в доке
 As large as the dock has room for	Насколько хватает места в доке
 For every glass rim; white without one	Для любой кромки стекла; без цвета она белая

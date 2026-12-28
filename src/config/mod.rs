@@ -913,10 +913,15 @@ pub struct TaskbarCfg {
     pub width: BarWidth,
     /// The time and date on the dock too (the notch shows them when idle).
     pub clock: bool,
-    /// The dock's clock and the light in its box in this colour; `None` is the
-    /// theme's text, without a light (the fork's own).
+    /// The light in the box of the dock's clock; `None` is no light (the
+    /// fork's own, as are the next three).
     #[serde(deserialize_with = "colour_or_none")]
     pub clock_color: Option<Rgba>,
+    /// The time and the date in it; `None` is the theme's text.
+    #[serde(deserialize_with = "colour_or_none")]
+    pub clock_time_color: Option<Rgba>,
+    #[serde(deserialize_with = "colour_or_none")]
+    pub clock_date_color: Option<Rgba>,
     /// The size of its text in percent (100..=150), as far as the dock has room.
     pub clock_size: f32,
     /// The batteries of a wireless mouse, keyboard and headset (see
@@ -1012,6 +1017,8 @@ impl Default for TaskbarCfg {
             width: BarWidth::Fit,
             clock: false,
             clock_color: None,
+            clock_time_color: None,
+            clock_date_color: None,
             clock_size: CLOCK_SIZE_MIN,
             devices: false,
             codex: false,
@@ -1524,6 +1531,9 @@ mod tests {
         assert_eq!(t(125).taskbar.clock_color, Some(Rgba(0x3D, 0xDC, 0x97, 0xFF)));
         assert_eq!([50, 125, 900].map(|s| t(s).taskbar.clock_scale()), [1.0, 1.25, 1.5]);
         assert_eq!(t(125).island.clock_scale(), 1.0, "the island's clock keeps its own");
+        assert_eq!((t(125).taskbar.clock_time_color, t(125).taskbar.clock_date_color), (None, None), "the box's colour is only the box's");
+        let own = parse("[taskbar]\nclock_time_color = '#FFFFFF'\nclock_date_color = '#FF9F43'").unwrap().taskbar;
+        assert_eq!((own.clock_color, own.clock_time_color, own.clock_date_color), (None, Some(Rgba(0xFF, 0xFF, 0xFF, 0xFF)), Some(Rgba(0xFF, 0x9F, 0x43, 0xFF))));
     }
 
     #[test]

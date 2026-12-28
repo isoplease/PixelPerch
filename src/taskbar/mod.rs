@@ -1025,6 +1025,7 @@ impl Host {
             search_color: self.cfg.search_color,
             bubbles: self.cfg.bubbles,
             clock_color: self.cfg.clock_color,
+            clock_text: [self.cfg.clock_time_color, self.cfg.clock_date_color],
             clock_scale: self.cfg.clock_scale(),
             start: self.cfg.start,
             fold: self.folds(i),

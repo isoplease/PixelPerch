@@ -367,8 +367,11 @@ Gradient rim	Verlaufsrand
 Soft halo	Sanfter Schein
 For see-through themes	Für durchsichtige Designs
 Rim colour	Randfarbe
-Dock clock colour	Farbe der Dock-Uhr
-The time and date, and a soft light in from their box's edge	Uhrzeit und Datum, dazu ein sanftes Licht vom Rand ihres Felds nach innen
+Dock clock box colour	Feldfarbe der Dock-Uhr
+A soft light in from the box's edge	Ein sanftes Licht vom Rand des Felds nach innen
+Dock clock time colour	Uhrzeitfarbe der Dock-Uhr
+Dock clock date colour	Datumsfarbe der Dock-Uhr
+Without one, the theme's text colour	Ohne eigene Farbe die Textfarbe des Designs
 Dock clock size	Größe der Dock-Uhr
 As large as the dock has room for	So groß, wie im Dock Platz ist
 For every glass rim; white without one	Für jeden Glasrand; ohne Farbe weiß

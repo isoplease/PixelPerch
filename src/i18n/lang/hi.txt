@@ -367,8 +367,11 @@ Gradient rim	ग्रेडिएंट किनारा
 Soft halo	हल्की आभा
 For see-through themes	पारदर्शी थीम के लिए
 Rim colour	किनारे का रंग
-Dock clock colour	डॉक घड़ी का रंग
-The time and date, and a soft light in from their box's edge	समय और तारीख, और उनके बॉक्स के किनारे से अंदर आती हल्की रोशनी
+Dock clock box colour	डॉक घड़ी के बॉक्स का रंग
+A soft light in from the box's edge	बॉक्स के किनारे से अंदर आती हल्की रोशनी
+Dock clock time colour	डॉक घड़ी के समय का रंग
+Dock clock date colour	डॉक घड़ी की तारीख का रंग
+Without one, the theme's text colour	न चुनने पर थीम के टेक्स्ट का रंग
 Dock clock size	डॉक घड़ी का आकार
 As large as the dock has room for	जितनी डॉक में जगह हो
 For every glass rim; white without one	ग्लास के हर किनारे के लिए; रंग न हो तो सफ़ेद

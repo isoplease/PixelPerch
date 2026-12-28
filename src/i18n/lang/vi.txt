@@ -369,8 +369,11 @@ Gradient rim	Viền chuyển màu
 Soft halo	Quầng sáng dịu
 For see-through themes	Cho chủ đề trong suốt
 Rim colour	Màu viền
-Dock clock colour	Màu đồng hồ trên dock
-The time and date, and a soft light in from their box's edge	Giờ và ngày, cùng ánh sáng dịu từ viền khung hắt vào trong
+Dock clock box colour	Màu khung đồng hồ trên dock
+A soft light in from the box's edge	Ánh sáng dịu từ viền khung hắt vào trong
+Dock clock time colour	Màu giờ trên dock
+Dock clock date colour	Màu ngày trên dock
+Without one, the theme's text colour	Nếu không chọn, dùng màu chữ của chủ đề
 Dock clock size	Kích thước đồng hồ trên dock
 As large as the dock has room for	Lớn đến mức dock còn chỗ
 For every glass rim; white without one	Cho mọi viền kính; không chọn thì màu trắng

@@ -9,6 +9,7 @@ A button on the main screen's dock: keeps where each screen's icons are, and put
 A note before events
 A rounded box behind each item beside the dock's clock
 A small tab above the dock's end: one click hides the dock or brings it back
+A soft light in from the box's edge
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
@@ -163,8 +164,10 @@ Disconnect
 Disconnected
 Disk Management
 Display
-Dock clock colour
+Dock clock box colour
+Dock clock date colour
 Dock clock size
+Dock clock time colour
 Dock widgets
 Down and up beside the icon, every second
 Drag all
@@ -678,7 +681,6 @@ The one playing
 The picture service didn't answer
 The rim lights up near the pointer
 The shelf is full
-The time and date, and a soft light in from their box's edge
 The town typed in the Widgets tab, asked every half hour; a click opens that tab
 The update couldn't be put in place. Nothing has changed.
 The update is being fetched again
@@ -831,6 +833,7 @@ With a dock on every screen: picked items move to the second one, the rest stay 
 With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
+Without one, the theme's text colour
 Working on it…
 Write something down…
 W{}

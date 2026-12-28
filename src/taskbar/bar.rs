@@ -84,11 +84,10 @@ const BUBBLE_ALPHA: u8 = 0x10;
 const BUBBLE_EDGE: u8 = 0x20;
 /// The light in the clock's box: how far in from the edge it reaches (DIP; any
 /// deeper than the corners are round, and rays show in them), how strong it
-/// is there, the edge itself, and the date next to the time.
+/// is there, and the edge itself.
 const CLOCK_LIGHT: f32 = BUBBLE_RADIUS;
 const CLOCK_LIGHT_ALPHA: f32 = 165.0;
 const CLOCK_EDGE: u8 = 0xB8;
-const CLOCK_DATE: u8 = 0xD0;
 const LINE_H: f32 = 16.0;
 const TEXT_SIZE: f32 = 12.0;
 /// The network's speed, always showing: two short lines.
@@ -259,8 +258,10 @@ pub struct BarScene {
     pub search_color: Option<Rgba>,
     /// A box behind each item beside the clock.
     pub bubbles: bool,
-    /// The clock's own colour and how much larger its text is to be.
+    /// The light in the clock's box, the time's and the date's own colours, and
+    /// how much larger the text is to be.
     pub clock_color: Option<Rgba>,
+    pub clock_text: [Option<Rgba>; 2],
     pub clock_scale: f32,
     /// With the Start button (#40).
     pub start: bool,
@@ -1297,7 +1298,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, rim_colour(theme), lit, dark);
     if scene.bubbles {
         let c = theme.text;
-        // A clock with a colour of its own brings its own box.
+        // A clock with a light brings its own box.
         for r in parts.bubbles(side.is_vertical()).into_iter().filter(|r| scene.clock_color.is_none() || Some(*r) != parts.clock) {
             let r = bubble_rect(r, side);
             p.round_rect(r, BUBBLE_RADIUS, Rgba(c.0, c.1, c.2, BUBBLE_ALPHA));
@@ -1408,7 +1409,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         if let Some(c) = scene.clock_color {
             lit_box(p, r, hair, c);
         }
-        clock(p, cell, r.h, theme, now, scene.clock_color, look.clock);
+        clock(p, cell, r.h, theme, now, scene.clock_text, look.clock);
     }
     if let Some(cell) = parts.desktop.filter(|_| scene.desktop_line) {
         p.round_rect(desktop_mark(cell, side), 1.0, faint);
@@ -1686,10 +1687,9 @@ fn net_speed(p: &mut Painter, cell: RectF, icon: Option<(char, Rgba)>, rates: (f
 }
 
 /// Time over date, centred in its cell, in a box `room` high.
-fn clock(p: &mut Painter, cell: RectF, room: f32, theme: &Theme, (time, date): &(String, String), own: Option<Rgba>, scale: f32) {
-    let (first, second) = own.map_or((theme.text, theme.subtext), |c| (c, Rgba(c.0, c.1, c.2, CLOCK_DATE)));
-    let st = TextStyle { size: TEXT_SIZE * scale, color: first, align: Align::Center, ..TextStyle::default() };
-    let sub = TextStyle { color: second, ..st.clone() };
+fn clock(p: &mut Painter, cell: RectF, room: f32, theme: &Theme, (time, date): &(String, String), [own_time, own_date]: [Option<Rgba>; 2], scale: f32) {
+    let st = TextStyle { size: TEXT_SIZE * scale, color: own_time.unwrap_or(theme.text), align: Align::Center, ..TextStyle::default() };
+    let sub = TextStyle { color: own_date.unwrap_or(theme.subtext), ..st.clone() };
     let mid = cell.y + cell.h / 2.0;
     let (h, step) = clock_lines(room, scale);
     p.text(time, RectF { y: mid - (step + h) / 2.0, h, ..cell }, &st);
@@ -1884,7 +1884,7 @@ mod tests {
     fn a_secondary_dock_without_a_tray_keeps_only_the_clock_after_apps() {
         let make = || BarScene {
             clock: Some(("16:00".into(), "17/12/2026".into())),
-            accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_scale: 1.0,
+            accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
             battery: Some((80, true)), weather: Some(super::super::weather::sample()), desk_icons: true, media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
@@ -2100,7 +2100,7 @@ mod tests {
             let task = |i| TaskCell { running: i == 4, ..TaskCell::default() };
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
-                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_scale: 1.0, mic: None, lang: None, battery: None, weather: None, desk_icons: false, media: None, tabs: None,
+                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0, mic: None, lang: None, battery: None, weather: None, desk_icons: false, media: None, tabs: None,
                 devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
                 tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
@@ -2227,6 +2227,7 @@ mod tests {
                 search_color: name.contains("bubbles").then_some(Rgba(0x5B, 0x4B, 0xF0, 0xFF)),
                 bubbles: name.contains("bubbles"),
                 clock_color: name.contains("clock").then_some(if name.contains("orange") { Rgba(0xFF, 0x9F, 0x43, 0xFF) } else { Rgba(0x3D, 0xDC, 0xFF, 0xFF) }),
+                clock_text: if name.contains("texts") { [Some(Rgba(0xFF, 0xFF, 0xFF, 0xFF)), Some(Rgba(0xFF, 0x9F, 0x43, 0xFF))] } else { [None; 2] },
                 clock_scale: clock_scale(name),
                 start: true,
                 fold: open.is_some(),
@@ -2305,7 +2306,7 @@ mod tests {
     #[test]
     #[ignore = "a picture to check the clock's own colour and size with"]
     fn picture_dock_clock() {
-        for name in ["dock-bubbles-clock-100", "dock-bubbles-clock-125-orange", "dock-bubbles-clock-150", "dock-clock-150-orange"] {
+        for name in ["dock-bubbles-clock-100", "dock-bubbles-clock-125-orange", "dock-bubbles-clock-150-texts", "dock-clock-150-orange-texts"] {
             picture(name, THICK, |_| Lens::default());
         }
     }

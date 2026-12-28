@@ -367,8 +367,11 @@ Gradient rim	Bord dégradé
 Soft halo	Halo doux
 For see-through themes	Pour les thèmes translucides
 Rim colour	Couleur du bord
-Dock clock colour	Couleur de l'horloge du dock
-The time and date, and a soft light in from their box's edge	L'heure et la date, avec une douce lueur depuis le bord de leur cadre
+Dock clock box colour	Couleur du cadre de l'horloge du dock
+A soft light in from the box's edge	Une douce lueur depuis le bord du cadre
+Dock clock time colour	Couleur de l'heure du dock
+Dock clock date colour	Couleur de la date du dock
+Without one, the theme's text colour	Sans choix, la couleur du texte du thème
 Dock clock size	Taille de l'horloge du dock
 As large as the dock has room for	Aussi grande que le dock le permet
 For every glass rim; white without one	Pour chaque bord du verre ; blanc sans couleur
