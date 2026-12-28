@@ -1870,7 +1870,12 @@ mod tests {
         drawn("settings-dock-clock", &glass);
         glass.picker = Some(Picker::new("glass", "rim_color", glass.cfg.glass.rim_color));
         drawn("settings-colour", &glass);
-        drawn("settings-dock-widgets", &view("Dock widgets", Pointer::default()));
+        let mut widgets = view("Dock widgets", Pointer::default());
+        drawn("settings-dock-widgets", &widgets);
+        widgets.cfg.taskbar.bubbles = true;
+        widgets.scroll = f32::MAX;
+        widgets.clamp_scroll();
+        drawn("settings-bubbles", &widgets);
         drawn("settings-taskbar", &view("Taskbar", Pointer { at: Some((697.0, 282.0)), down: true }));
         let mut second = view("Taskbar", Pointer::default());
         let t = &mut second.cfg.taskbar;

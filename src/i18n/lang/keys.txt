@@ -67,6 +67,7 @@ Bluetooth is off
 Bottom
 Brightness
 Brightness can't be changed on this screen
+Bubble corners
 Bubbles
 Built-in screen
 Busy
@@ -220,6 +221,7 @@ Forest
 Found 1 event in {} ✓
 Found {} events in {} ✓
 Frequent
+From sharp to fully round
 From the section you switch "Daily" on for in the Wallpapers tab
 From the top
 Full over maximised windows

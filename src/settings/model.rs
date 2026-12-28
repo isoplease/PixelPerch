@@ -642,6 +642,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("theHUB on the dock"), k!("While theHUB runs in its mini layout, its bar sits at the dock's end"), toggle("taskbar", "thehub", |c| c.taskbar.thehub)),
                 row(k!("HORUS on the dock"), k!("While HORUS' mini bar is locked, it sits beside the dock's clock"), toggle("taskbar", "horus", |c| c.taskbar.horus)),
                 row(k!("Bubbles"), k!("A rounded box behind each item beside the dock's clock"), toggle("taskbar", "bubbles", |c| c.taskbar.bubbles)).apart(),
+                row(k!("Bubble corners"), k!("From sharp to fully round"), slider("taskbar", "bubble_corners", 0.0, 100.0, 5.0, "%", |c| c.taskbar.bubble_corners)),
             ],
         },
         Page {

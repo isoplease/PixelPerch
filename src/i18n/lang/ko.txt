@@ -863,6 +863,8 @@ This is no PixelPerch backup, or it is damaged.	PixelPerch 백업이 아니거�
 The backup couldn't be restored. Nothing was changed.	백업을 복원하지 못했습니다. 바뀐 것은 없습니다.
 Bubbles	말풍선
 A rounded box behind each item beside the dock's clock	독 시계 옆 항목마다 뒤에 둥근 상자를 표시합니다
+Bubble corners	말풍선 모서리
+From sharp to fully round	각진 모양부터 완전히 둥근 모양까지
 Media keys	미디어 키
 Media keys on the dock	독에 미디어 키 표시
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	트레이 아이콘 앞에 이전, 재생, 다음 버튼 표시. 해당 화면을 전체 화면 앱이 차지하는 동안에는 다른 화면의 독으로 옮겨집니다

@@ -863,6 +863,8 @@ This is no PixelPerch backup, or it is damaged.	यह PixelPerch का बै�
 The backup couldn't be restored. Nothing was changed.	बैकअप पुनर्स्थापित नहीं हो सका। कुछ भी नहीं बदला गया।
 Bubbles	बबल
 A rounded box behind each item beside the dock's clock	डॉक की घड़ी के पास हर आइटम के पीछे एक गोल बॉक्स
+Bubble corners	बबल के कोने
+From sharp to fully round	नुकीले से पूरी तरह गोल तक
 Media keys	मीडिया कुंजियाँ
 Media keys on the dock	डॉक पर मीडिया कुंजियाँ
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	ट्रे आइकन से पहले पिछला, चलाएँ और अगला; जब कोई फ़ुलस्क्रीन ऐप उनकी स्क्रीन पर हो, तब वे दूसरी स्क्रीन के डॉक पर होती हैं

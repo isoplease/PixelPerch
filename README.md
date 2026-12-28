@@ -381,7 +381,8 @@ when icons are put back, as they can't be placed with it. No file is moved. The
 button can be switched off in **Settings, Dock widgets**.
 
 **Bubbles** (off at first, in **Settings, Dock widgets**) puts a rounded box
-behind each item beside the dock's clock. The Windows logo and the search icon can
+behind each item beside the dock's clock, with corners from sharp to fully round
+(**Bubble corners**). The Windows logo and the search icon can
 have colours of their own, in **Settings, Taskbar**.
 
 **The dock's clock** can have three colours of its own, for the time, the date and a

@@ -391,7 +391,10 @@ copies ask the newest release for `update-arm64.json`.
   dock's end. On a short dock it is the last to go before an app.
 - **Bubbles** (`DockParts::bubbles`, `[taskbar] bubbles`, off at first): a box
   behind each item after the divider; plain icons in a row share one, tray icons
-  have none.
+  have none. `bubble_corners` (percent, 45 is the look they came with) rounds them, the
+  clock's box and the media keys' light alike (`bubble_radius`); at a round end a
+  button's highlight gets shorter to stay inside (`highlight_in_bubble`), and the clock's box longer
+  (`CLOCK_MORE`), or it would cut into the date.
 - **The dock's clock** (`[taskbar] clock_color`, `clock_strength`, `clock_time_color`,
   `clock_date_color`, `clock_size`, the fork's own; its rows are on the Appearance page, as the owner asked).
   `clock_color` is only the box, lit from its edge (`lit_box`), also without `bubbles`;
