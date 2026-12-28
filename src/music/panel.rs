@@ -19,6 +19,7 @@ use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Live, Panel, PanelId};
 use crate::render::image::decode_art;
+use crate::render::progress::Played;
 use crate::ui::brand::Brands;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -404,6 +405,7 @@ pub struct MusicPanel {
     drag: Option<f32>,
     lyrics_on: bool,
     closed_lyrics_on: bool,
+    progress_on: bool,
     /// Recent tracks' lyrics (empty = looked up, none found).
     lyrics: VecDeque<(TrackKey, Vec<LyricLine>)>,
     lyrics_pending: Option<TrackKey>,
@@ -436,6 +438,7 @@ impl MusicPanel {
             drag: None,
             lyrics_on: false,
             closed_lyrics_on: false,
+            progress_on: true,
             lyrics: VecDeque::new(),
             lyrics_pending: None,
             pressed: None,
@@ -516,6 +519,7 @@ impl MusicPanel {
     fn maybe_fetch_lyrics(&mut self, ctx: &Ctx) {
         self.lyrics_on = ctx.cfg.music.lyrics;
         self.closed_lyrics_on = ctx.cfg.music.closed_lyrics;
+        self.progress_on = ctx.cfg.music.progress;
         let Some(s) = &self.snap else { return };
         if !self.lyrics_on || s.title.is_empty() {
             return;
@@ -821,6 +825,7 @@ impl Panel for MusicPanel {
             artist: s.artist.clone(),
             lyric,
             next_lyric_ms,
+            played: self.progress_on.then(|| Played::new(estimate_position(s, now_ms()), s.duration_ms, s.rate)).flatten(),
         })
     }
 }
@@ -894,6 +899,18 @@ mod tests {
         m.lyrics_on = true;
         m.snap.as_mut().unwrap().playing = false;
         assert!(m.live().is_none());
+    }
+
+    #[test]
+    fn the_closed_island_hears_how_far_the_song_is_unless_switched_off() {
+        let mut m = playing();
+        let played = m.live().unwrap().played.expect("it has a length");
+        assert!((played.share - 83.0 / 214.0).abs() < 0.01, "{played:?}");
+        m.progress_on = false;
+        assert_eq!(m.live().unwrap().played, None);
+        m.progress_on = true;
+        m.snap.as_mut().unwrap().duration_ms = 0;
+        assert_eq!(m.live().unwrap().played, None, "a live stream");
     }
 
     #[test]

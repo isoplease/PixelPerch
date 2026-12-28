@@ -237,6 +237,8 @@ Installing…	Yükleniyor…
 Into Word it needs Office or LibreOffice	Word'e dönüştürmek için Office veya LibreOffice gerekir
 Into another format	Başka bir biçime
 Island	Ada
+Song progress on the island	Adada şarkının ilerlemesi
+A light that fills the closed island, in the rim's colour or else the accent	Kapalı adayı dolduran hafif bir ışık; kenar renginde, yoksa vurgu renginde
 Island in the music's colour	Müziğin renginde ada
 It couldn't be put in that folder: {}	O klasöre konamadı: {}
 It couldn't be saved	Kaydedilemedi

@@ -439,7 +439,7 @@ impl Default for PopupsCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MusicCfg {
     /// Synced lyrics from LRCLIB. The only network feature; off by default.
@@ -456,6 +456,15 @@ pub struct MusicCfg {
     pub icons_only: bool,
     /// The time between the cover and the bars on the closed island (#57).
     pub clock: bool,
+    /// How far the song is, as a light that fills the closed island (the
+    /// fork's own).
+    pub progress: bool,
+}
+
+impl Default for MusicCfg {
+    fn default() -> Self {
+        Self { lyrics: false, closed_lyrics: false, tint: false, player: String::new(), icons_only: false, clock: false, progress: true }
+    }
 }
 
 /// The AI tab (#27): which of the well-known assistants it shows, and the
@@ -1700,6 +1709,12 @@ mod tests {
         assert!(PopupsCfg::default().bluetooth);
         // A device going away is new (#74): asked for, not given to everyone.
         assert!(!PopupsCfg::default().bluetooth_gone);
+    }
+
+    #[test]
+    fn the_songs_progress_shows_until_switched_off() {
+        assert!(parse("").unwrap().music.progress);
+        assert!(!parse("[music]\nprogress = false\n").unwrap().music.progress);
     }
 
     #[test]

@@ -230,6 +230,8 @@ Installing…	Đang cài đặt…
 Into Word it needs Office or LibreOffice	Để chuyển sang Word cần có Office hoặc LibreOffice
 Into another format	Sang định dạng khác
 Island	Island
+Song progress on the island	Tiến độ bài hát trên đảo
+A light that fills the closed island, in the rim's colour or else the accent	Ánh sáng lấp đầy đảo khi đóng, theo màu viền hoặc màu nhấn
 Island in the music's colour	Đổi màu island theo nhạc
 It couldn't be put in that folder: {}	Không thể đặt vào thư mục đó: {}
 It couldn't be saved	Không thể lưu

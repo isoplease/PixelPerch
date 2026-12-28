@@ -243,6 +243,8 @@ pub struct Live {
     pub lyric: Option<String>,
     /// Delay until the next lyric timestamp (ms), for a one-shot redraw.
     pub next_lyric_ms: Option<u32>,
+    /// How far it is, when the player says so and it is to be shown.
+    pub played: Option<crate::render::progress::Played>,
 }
 
 #[cfg(test)]

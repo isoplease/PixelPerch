@@ -229,6 +229,8 @@ Installing…	Installation…
 Into Word it needs Office or LibreOffice	Pour Word, Office ou LibreOffice est nécessaire
 Into another format	Vers un autre format
 Island	Îlot
+Song progress on the island	Progression du morceau sur l'île
+A light that fills the closed island, in the rim's colour or else the accent	Une lumière remplit l'île fermée, dans la couleur du bord ou sinon celle d'accentuation
 Island in the music's colour	Îlot aux couleurs de la musique
 It couldn't be put in that folder: {}	Impossible de le placer dans ce dossier : {}
 It couldn't be saved	Impossible d’enregistrer la capture

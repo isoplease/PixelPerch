@@ -40,6 +40,7 @@ use crate::preview::{Preview, Signal};
 use crate::presence::{HoverDwell, Presence, ToggleDecision, catch_zone, closed_click_through, hover_zone, opens_on_hover, presence, rest_size, toggle_action, unseen};
 use crate::render::device::RenderDevice;
 use crate::render::island::IslandVisual;
+use crate::render::progress::{self, Bar};
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
@@ -1600,21 +1601,29 @@ impl App {
         }
     }
 
-    /// Equaliser bars on the closed pill while something plays.
+    /// Equaliser bars on the closed pill while something plays, and how far it is.
     fn update_bars(&mut self) {
         let live = self.panels.iter().find_map(|p| p.live());
         let show = !self.leaving && matches!(self.size, SizeClass::Collapsed | SizeClass::Music) && allows_island_action(self.paused, self.presence);
+        let mut progress = None;
         let place = match (show, live) {
             (true, Some(l)) => {
                 let (w, h) = island_size_dip(&self.cfg.current.island, self.size);
                 let sh = crate::layout::shoulder_dip(&self.cfg.current.island, self.size);
                 let s = self.monitor.scale;
+                progress = l.played.map(|played| {
+                    let body = RectF { x: sh * s, y: 0.0, w: (w - 2.0 * sh) * s, h: (h * s).round() };
+                    (Bar { body, scale: s, color: progress::colour(self.cfg.current.active_theme()) }, played)
+                });
                 Some(((w - sh - LIVE_PAD - 4.0 - LIVE_BARS_W) * s, (h - LIVE_BARS_H) / 2.0 * s, LIVE_BARS_H * s, s, l.color))
             }
             _ => None,
         };
         if let Err(e) = self.visual.set_bars(place) {
             log::debug(&format!("bars failed: {e}"));
+        }
+        if let Err(e) = self.visual.set_progress(progress, Self::now_ms()) {
+            log::debug(&format!("progress failed: {e}"));
         }
     }
 
@@ -3518,6 +3527,7 @@ mod tests {
             artist: "Artist".into(),
             lyric: Some("Current lyric line".into()),
             next_lyric_ms: Some(2_400),
+            played: None,
         };
         assert_eq!(live_subtitle(&live), "Current lyric line");
         live.lyric = Some(String::new());
@@ -3536,6 +3546,7 @@ mod tests {
             artist: "Artist".into(),
             lyric: Some("Line".into()),
             next_lyric_ms: Some(1_800),
+            played: None,
         };
         assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Normal, Some(&live)), Some(1_800));
         assert_eq!(closed_lyric_delay(SizeClass::Expanded, false, Presence::Normal, Some(&live)), None);

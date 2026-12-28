@@ -229,6 +229,8 @@ Installing…	Instalando…
 Into Word it needs Office or LibreOffice	Para Word, precisa do Office ou LibreOffice
 Into another format	Para outro formato
 Island	Ilha
+Song progress on the island	Progresso da música na ilha
+A light that fills the closed island, in the rim's colour or else the accent	Uma luz que preenche a ilha fechada, na cor da borda ou então na de destaque
 Island in the music's colour	Ilha na cor da música
 It couldn't be put in that folder: {}	Não foi possível colocar nessa pasta: {}
 It couldn't be saved	Não foi possível salvar a captura
