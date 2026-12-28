@@ -988,6 +988,7 @@ mod tests {
             ("blue halo", GlassCfg { rim_color: Some(Rgba(0x34, 0x1D, 0xCA, 0xFF)), pointer: true, ..lit(Rim::Halo) }),
         ];
         let mut wrong = Vec::new();
+        let mut gaps = Vec::new();
         for (shape, size, at, radius, hang, shoulder) in shapes {
             let mut plain = Vec::new();
             for (name, glass) in looks {
@@ -1011,12 +1012,31 @@ mod tests {
                 if differs < 0.05 {
                     wrong.push((shape, name));
                 }
+                // Without a gap where a shoulder's line runs into the body's: the
+                // line is as bright in every row there as a little further on.
+                if hang.is_some() && matches!(name, "red sheen" | "red gradient") {
+                    let (s, top) = (shoulder as i32, at.1 as i32);
+                    for left in [at.0 as i32, (at.0 + size.0 - shoulder) as i32] {
+                        // `from_edge`: rows away from the edge it hangs from.
+                        let line = |from_edge: i32| {
+                            let y = if hang == Some(Edge::Top) { top + from_edge } else { top + size.1 as i32 - 1 - from_edge };
+                            let red = |x: i32| ((y * W + x) * 4 + 2) as usize;
+                            (left - 3..left + s + 3).map(|x| i32::from(px[red(x)]) - i32::from(plain[red(x)])).max().unwrap()
+                        };
+                        let rows: Vec<i32> = (s / 2..s + 4).map(line).collect();
+                        println!("  along the shoulder at {left}: {rows:?}");
+                        if rows.iter().any(|&r| r * 2 < line(s + 3)) {
+                            gaps.push((shape, name, left));
+                        }
+                    }
+                }
             }
         }
         unsafe {
             let _ = DestroyWindow(behind.0);
         }
         assert!(wrong.is_empty(), "these change nothing: {wrong:?}");
+        assert!(gaps.is_empty(), "the rim has a gap: {gaps:?}");
     }
 
     /// Blur, vibrancy and readability, each at its ends, over colours of our
