@@ -8,6 +8,7 @@
 
 use std::ffi::c_void;
 use std::path::Path;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HLOCAL, LocalFree};
@@ -29,10 +30,27 @@ const MARK: &str = "Starts PixelPerch at sign-in (1)";
 const LOOK: Duration = Duration::from_millis(50);
 const AT_MOST: Duration = Duration::from_secs(20);
 
-/// Adds or removes the task for this exe. Asks the scheduler on a thread.
+/// What the last `apply` asked for.
+static WANTED: Mutex<Option<bool>> = Mutex::new(None);
+/// Held while the scheduler is asked, one after the other.
+static ASKING: Mutex<()> = Mutex::new(());
+
+/// Notes what is wanted now; whether that is news.
+fn is_news(wanted: &mut Option<bool>, on: bool) -> bool {
+    wanted.replace(on) != Some(on)
+}
+
+/// Adds or removes the task for this exe. Asks the scheduler on a thread, and
+/// only when the switch changed: every saved setting comes through here.
 pub fn apply(on: bool) {
+    if !is_news(&mut WANTED.lock().unwrap_or_else(|e| e.into_inner()), on) {
+        return;
+    }
     let Ok(exe) = std::env::current_exe() else { return };
     crate::net::spawn("sign-in task", move || {
+        let _one_by_one = ASKING.lock().unwrap_or_else(|e| e.into_inner());
+        // Switched back meanwhile: what counts is how it is now.
+        let on = WANTED.lock().unwrap_or_else(|e| e.into_inner()).unwrap_or(on);
         let done = if on { add(&exe) } else { delete() };
         if let Err(e) = done {
             log::debug(&format!("sign-in task: {e}; the Run entry does it"));
@@ -216,6 +234,14 @@ mod tests {
         assert!(is_ours(&xml, exe));
         assert!(!is_ours(&xml, Path::new(r"C:\pixelperch.exe")));
         assert!(!is_ours(&xml.replace(MARK, "Starts PixelPerch"), exe));
+    }
+
+    #[test]
+    fn the_scheduler_is_asked_at_the_start_and_when_the_switch_changes() {
+        let mut wanted = None;
+        let news = [true, true, false, false, true].map(|on| is_news(&mut wanted, on));
+        assert_eq!(news, [true, false, true, false, true]);
+        assert!(is_news(&mut None, false), "one left behind is taken away at the start");
     }
 
     #[test]
