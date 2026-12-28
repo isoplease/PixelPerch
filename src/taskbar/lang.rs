@@ -1,5 +1,5 @@
-//! The keyboard language on the dock (#21). It shows only when there is
-//! more than one to switch between; a click lists them to pick from.
+//! The keyboard language on the dock (#21), also when there is only one: the
+//! user of this fork wants to see which it is. A click lists them to pick from.
 
 use std::collections::HashSet;
 
@@ -45,16 +45,6 @@ pub fn rows(all: &[Layout], current: isize) -> Vec<(isize, String, bool)> {
 pub fn label(lang: &str, region: &str) -> Option<LangLabel> {
     let lang = lang.trim().to_uppercase();
     (!lang.is_empty()).then(|| LangLabel { lang, region: region.trim().to_uppercase() })
-}
-
-/// Shown when switched on and there is another layout to switch to.
-pub fn worth_showing(on: bool, layouts: usize) -> bool {
-    on && layouts > 1
-}
-
-/// How many keyboard layouts are installed.
-pub fn layouts() -> usize {
-    installed_hkls().len()
 }
 
 /// Windows can repeat a handle (#237). Its low word alone identifies only the language.
@@ -424,20 +414,11 @@ mod tests {
         assert!(rows(&[], 2).is_empty());
     }
 
-    #[test]
-    fn it_shows_only_with_more_than_one_layout_to_switch_between() {
-        assert!(!worth_showing(true, 0));
-        assert!(!worth_showing(true, 1));
-        assert!(!worth_showing(true, dedupe_hkls(vec![US, US]).len()));
-        assert!(worth_showing(true, 2));
-        assert!(!worth_showing(false, 3));
-    }
-
     /// Reads this PC's keyboard languages; prints only a count and yes/no.
     #[test]
     #[ignore]
     fn live_lang_reads_the_current_language() {
         let l = current();
-        println!("layouts={} current_found={} has_region={}", layouts(), l.is_some(), l.is_some_and(|l| !l.region.is_empty()));
+        println!("layouts={} current_found={} has_region={}", installed_hkls().len(), l.is_some(), l.is_some_and(|l| !l.region.is_empty()));
     }
 }

@@ -741,7 +741,7 @@ Volume with the wheel	Volumen con la rueda
 Scroll over the dock to turn the volume	Desplázate sobre el dock para cambiar el volumen
 End task	Finalizar tarea
 Keyboard language	Idioma del teclado
-Shown when you have more than one; a click switches	Aparece si hay varios idiomas de teclado. Haz clic para cambiar de idioma
+The one you type with; a click switches	El idioma en el que escribes. Haz clic para cambiar de idioma
 Start button	Botón Inicio
 The Windows logo in your accent colour, or in Windows' blue	El logotipo de Windows en tu color de énfasis o en el azul de Windows
 Start button colour	Color del botón Inicio

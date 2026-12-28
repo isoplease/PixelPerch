@@ -741,7 +741,7 @@ Volume with the wheel	Громкость колёсиком
 Scroll over the dock to turn the volume	Прокрутите над доком, чтобы изменить громкость
 End task	Снять задачу
 Keyboard language	Язык клавиатуры
-Shown when you have more than one; a click switches	Виден при нескольких языках ввода. Щелчок меняет язык
+The one you type with; a click switches	Текущий язык ввода. Щелчок меняет язык
 Start button	Кнопка «Пуск»
 The Windows logo in your accent colour, or in Windows' blue	Логотип Windows в цвете акцента или в синем цвете Windows
 Start button colour	Цвет кнопки «Пуск»

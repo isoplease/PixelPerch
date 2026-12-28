@@ -344,7 +344,7 @@ struct Host {
     mic: Option<bool>,
     /// The speaker as its button last showed it; `None` without one.
     sound: Option<Sound>,
-    /// The keyboard language as last drawn; `None` with only one.
+    /// The keyboard language as last drawn; `None` when off.
     lang: Option<lang::LangLabel>,
     /// The layout `lang` is for, so looking again is only a question.
     lang_of: isize,
@@ -1848,9 +1848,9 @@ fn mic_muted() -> Option<bool> {
     crate::controls::audio::Audio::new().ok()?.mic_muted()
 }
 
-/// The keyboard language to show: `None` when off or with only one.
+/// The keyboard language to show: `None` when off.
 fn shown_lang(on: bool) -> Option<lang::LangLabel> {
-    lang::worth_showing(on, lang::layouts()).then(lang::current).flatten()
+    on.then(lang::current).flatten()
 }
 
 /// The window an event tells of that has no button yet. A window can come

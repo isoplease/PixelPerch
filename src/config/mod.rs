@@ -894,7 +894,7 @@ pub struct TaskbarCfg {
     pub quick: QuickButton,
     /// What a click on the battery opens.
     pub battery: BatteryOpens,
-    /// The keyboard language, when there is more than one (#21).
+    /// The keyboard language, also when there is only one (#21).
     pub language: bool,
     /// What a Chinese, Japanese or Korean keyboard types now: its own
     /// letters or English (#274).

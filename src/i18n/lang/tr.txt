@@ -518,7 +518,7 @@ Show notifications	Bildirimleri göster
 Show tray icon	Tepsi simgesini göster
 Showers	Sağanak
 Shown beside the time; Windows means your short date	Saatin yanında görünür; Windows, kısa tarih biçiminizdir
-Shown when you have more than one; a click switches	Birden fazla klavye dili varsa görünür. Dili değiştirmek için tıklayın
+The one you type with; a click switches	Şu an yazdığınız dil. Değiştirmek için tıklayın
 Shows when it's muted or in use; a click opens its settings	Mikrofon sessizdeyken veya kullanımdayken görünür. Ayarları açmak için tıklayın
 Shrink to a thin line so it never covers tabs	Sekmelerin üzerini örtmemek için ince bir çizgiye dönüşür
 Side	Kenar

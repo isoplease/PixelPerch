@@ -604,7 +604,6 @@ Show the current line on the closed island while playing
 Show tray icon
 Showers
 Shown beside the time; Windows means your short date
-Shown when you have more than one; a click switches
 Shows when it's muted or in use; a click opens its settings
 Shrink to a thin line so it never covers tabs
 Side
@@ -680,6 +679,7 @@ The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
 The notch already shows the time when nothing is playing
 The one playing
+The one you type with; a click switches
 The picture service didn't answer
 The rim lights up near the pointer
 The shelf is full
