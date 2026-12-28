@@ -99,6 +99,21 @@ impl State {
         self.given += 1;
         self.keys[s as usize] = key.map(|k| (k, self.given));
     }
+
+    /// Takes in how the check of `key` went; whether there is something to
+    /// keep. One removed meanwhile stays removed.
+    fn checked(&mut self, s: Service, key: String, found: Check) -> bool {
+        if self.checks[s as usize] != Check::Checking {
+            return false;
+        }
+        self.checks[s as usize] = found;
+        // Without an answer it may still be right.
+        let keeps = found != Check::Refused;
+        if keeps {
+            self.put(s, Some(key));
+        }
+        keeps
+    }
 }
 
 static STATE: Mutex<State> = Mutex::new(State { loaded: false, keys: [None, None], checks: [Check::Idle; 2], given: 0 });
@@ -173,10 +188,7 @@ pub fn add(of: Service, text: &str) {
             Err(why) => why,
         };
         let mut s = state();
-        s.checks[of as usize] = found;
-        // Without an answer it may still be right.
-        if found != Check::Refused {
-            s.put(of, Some(key));
+        if s.checked(of, key, found) {
             save(&s);
         }
     });
@@ -295,6 +307,24 @@ mod tests {
 
     fn json(s: &str) -> Value {
         serde_json::from_str(s).unwrap()
+    }
+
+    #[test]
+    fn a_key_removed_while_it_is_checked_stays_removed() {
+        let of = Service::DeepSeek;
+        let mut s = State::default();
+        // Refused isn't kept; without an answer it is.
+        for (found, keeps) in [(Check::Refused, false), (Check::NoAnswer, true), (Check::Works, true)] {
+            s.put(of, None);
+            s.checks[of as usize] = Check::Checking;
+            assert_eq!(s.checked(of, "key".into(), found), keeps);
+            assert_eq!((s.keys[of as usize].is_some(), s.checks[of as usize]), (keeps, found));
+        }
+        // As `remove` leaves it.
+        s.put(of, None);
+        s.checks[of as usize] = Check::Idle;
+        assert!(!s.checked(of, "key".into(), Check::Works));
+        assert!(s.keys[of as usize].is_none() && s.checks[of as usize] == Check::Idle);
     }
 
     #[test]
