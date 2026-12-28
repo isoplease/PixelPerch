@@ -6,6 +6,7 @@
 7 days
 A > button beside Start opens them while the pointer is on the dock
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click
+A light that fills the closed island, in the rim's colour or else the accent
 A note before events
 A rounded box behind each item beside the dock's clock
 A small tab above the dock's end: one click hides the dock or brings it back
@@ -623,6 +624,7 @@ Snow
 Soft halo
 Solid when closed
 Some files are still in use: {}
+Song progress on the island
 Song title on the closed island
 Sound
 Sound devices

@@ -58,6 +58,13 @@ ugly; `noise` in a file is still read, and ignored. As it comes, nothing is adde
 --ignored --nocapture --test-threads=1` shows them all (they share a place on
 the screen).
 
+**How far a song is** (`render/progress.rs`, `[music] progress`, on at first, the
+fork's own): a light behind the title of the closed island and a fine line above its
+rim, in the rim's colour, else the accent. One compositor animation runs to the song's
+end; it is only made anew when the player's time disagrees (`Played::agrees`), so there
+is no timer. It comes and goes with the moving bars (`set_bars`). Without a length
+(live streams) there is none. `cargo test live_progress -- --ignored` reads its pixels.
+
 **Panels.** Each tab implements `Panel` (`src/panels/mod.rs`): `draw`,
 `on_open`, `on_close`, `on_action`, `on_event`, and more with defaults
 (`on_press` and `on_press_move` for selecting text, `on_hover` for what the

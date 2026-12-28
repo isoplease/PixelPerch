@@ -229,6 +229,8 @@ Installing…	Установка…
 Into Word it needs Office or LibreOffice	Для Word нужен Office или LibreOffice
 Into another format	В другой формат
 Island	Остров
+Song progress on the island	Ход песни на острове
+A light that fills the closed island, in the rim's colour or else the accent	Свет заполняет закрытый остров: цвета кромки или, если его нет, акцентного цвета
 Island in the music's colour	Остров в цвет музыки
 It couldn't be put in that folder: {}	Не удалось поместить в эту папку: {}
 It couldn't be saved	Не удалось сохранить снимок экрана

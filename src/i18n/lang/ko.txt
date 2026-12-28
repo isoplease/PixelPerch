@@ -229,6 +229,8 @@ Installing…	설치 중…
 Into Word it needs Office or LibreOffice	Word로 변환하려면 Office 또는 LibreOffice가 필요합니다
 Into another format	다른 형식으로
 Island	아일랜드
+Song progress on the island	아일랜드에 곡 진행 표시
+A light that fills the closed island, in the rim's colour or else the accent	닫힌 아일랜드를 채우는 빛, 가장자리 색 또는 강조 색으로 표시
 Island in the music's colour	음악 색상의 아일랜드
 It couldn't be put in that folder: {}	해당 폴더에 넣을 수 없습니다: {}
 It couldn't be saved	스크린샷을 저장할 수 없습니다

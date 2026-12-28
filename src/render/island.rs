@@ -9,6 +9,7 @@
 //!     ├── hl_layer (ContainerVisual, pinned to the window like content)
 //!     │   └── hl   (SpriteVisual: rounded hover highlight; taskbar)
 //!     ├── glow     (a breathing light, once one is asked for; see glow.rs)
+//!     ├── progress (how far the song is, once one plays; see progress.rs)
 //!     └── content  (SpriteVisual: D2D drawing surface)
 //! └── shoulders (two corner pieces for the hanging notch; see shoulder.rs)
 //! ```
@@ -36,6 +37,7 @@ use crate::events::WM_APP_ANIM_DONE;
 use crate::render::device::RenderDevice;
 use crate::render::glass::{self, Light, Look};
 use crate::render::glow::{Glow, GlowVisual};
+use crate::render::progress::{Bar, Played, ProgressVisual};
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
 
 /// Spring feel: slightly under-damped, quick.
@@ -75,6 +77,8 @@ pub struct IslandVisual {
     light: Option<Light>,
     /// Made when it is first asked for.
     glow: Option<GlowVisual>,
+    /// Likewise.
+    progress: Option<ProgressVisual>,
     /// Where the glass was last put, for a light that comes later.
     place: Option<glass::Place>,
     /// `at`: where the content's corner is in the window. The content stays
@@ -269,6 +273,7 @@ impl IslandVisual {
             behind: None,
             light: None,
             glow: None,
+            progress: None,
             place: None,
             anchor,
             content_from_island: false,
@@ -639,7 +644,8 @@ impl IslandVisual {
     }
 
     /// Shows animated equaliser bars at `(x, y)` (physical px, island-relative),
-    /// `h` tall, in `color`; `None` hides and stops them.
+    /// `h` tall, in `color`; `None` hides and stops them, and the song's
+    /// progress with them.
     pub fn set_bars(&mut self, place: Option<(f32, f32, f32, f32, Rgba)>) -> Result<()> {
         const DURATIONS_MS: [i64; 4] = [820, 640, 960, 720];
         let Some((x, y, h, scale, col)) = place else {
@@ -650,7 +656,7 @@ impl IslandVisual {
                 self.bars.SetIsVisible(false)?;
                 self.bars_on = false;
             }
-            return Ok(());
+            return self.progress.as_mut().map_or(Ok(()), ProgressVisual::hide);
         };
         let c = &self.dev_compositor;
         while self.bar_sprites.len() < DURATIONS_MS.len() {
@@ -678,6 +684,21 @@ impl IslandVisual {
         self.bars.SetIsVisible(true)?;
         self.bars_on = true;
         Ok(())
+    }
+
+    /// Shows how far a song is under the content, going on by itself from
+    /// `now` (tick ms), or hides it. See progress.rs.
+    pub fn set_progress(&mut self, to: Option<(Bar, Played)>, now: u64) -> Result<()> {
+        let c = &self.dev_compositor;
+        let Some((bar, played)) = to else {
+            return self.progress.as_mut().map_or(Ok(()), ProgressVisual::hide);
+        };
+        if self.progress.is_none() {
+            let v = ProgressVisual::new(c)?;
+            self.island.Children()?.InsertBelow(&v.layer, &self.content)?;
+            self.progress = Some(v);
+        }
+        self.progress.as_mut().map_or(Ok(()), |v| v.show(c, bar, played, now))
     }
 
     /// Resizes the content drawing surface (physical pixels) and the visual showing it.
@@ -1064,6 +1085,60 @@ mod tests {
         let light = seen("readable, light", GlassCfg { readability: 100.0, ..off }, false);
         assert!(near(light.2.0, 128) && light.0 == plain.0, "black is lifted, white isn't");
         seen("all", GlassCfg { blur: 16.0, vibrancy: 120.0, readability: 50.0, ..off }, true);
+    }
+
+    /// The song's progress: where it should be, going on by itself, and never
+    /// under the island. `NP_SHOTS` gets the pictures.
+    /// cargo test live_progress -- --ignored --nocapture --test-threads=1
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_progress_fills_the_island() {
+        use crate::ui::painter::{TextCache, TextStyle, draw_on};
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(Rgba(0x1C, 0x1C, 0x1E, 0xFF))).unwrap();
+        v.set_shape(Vector2 { x: 350.0, y: 34.0 }, Vector2 { x: 30.0, y: 0.0 }, 17.0, Some(Edge::Top), 12.0, false).unwrap();
+        v.anchor.InsertVector3(&HSTRING::from("at"), Vector3 { x: 30.0, y: 0.0, z: 0.0 }).unwrap();
+        draw_on(v.content_surface(), &stage.dev.dwrite, &TextCache::default(), &Theme::default(), 1.0, |p| {
+            p.round_rect(RectF { x: 19.0, y: 6.0, w: 22.0, h: 22.0 }, 7.0, Rgba(0x60, 0x70, 0x90, 0xFF));
+            let title = TextStyle { size: 12.0, weight: 600, color: Rgba(0xFF, 0xFF, 0xFF, 0xFF), ..TextStyle::default() };
+            p.text("Evening over the hills", RectF { x: 50.0, y: 2.0, w: 240.0, h: 15.0 }, &title);
+            let artist = TextStyle { size: 11.0, color: Rgba(0xFF, 0xFF, 0xFF, 0xA0), ..TextStyle::default() };
+            p.text("The Paper Lanterns", RectF { x: 50.0, y: 17.0, w: 240.0, h: 14.0 }, &artist);
+        })
+        .unwrap();
+        let body = RectF { x: 12.0, y: 0.0, w: 326.0, h: 34.0 };
+        let now = || unsafe { windows::Win32::System::SystemInformation::GetTickCount64() };
+        let mut show = |name: &str, color: Rgba, share: f32, left_ms: u64, ms: u64| {
+            v.set_bars(Some((303.5, 10.0, 14.0, 1.0, color))).unwrap();
+            v.set_progress(Some((Bar { body, scale: 1.0, color }, Played { share, left_ms })), now()).unwrap();
+            wait(ms);
+            let px = crate::tools::capture::grab(stage.at).unwrap().px;
+            if let Some(dir) = std::env::var_os("NP_SHOTS") {
+                std::fs::write(std::path::Path::new(&dir).join(format!("progress-{name}-{W}x{H}.raw")), &px).unwrap();
+            }
+            let at = |x: i32, y: i32| px[((y * W + x) * 4 + 2) as usize];
+            // The line: how far to the right it can be seen.
+            let end = (42..368).rev().find(|x| at(*x, 32) > 0x30).unwrap_or(42);
+            println!("{name}: ends at {end}");
+            (end - 42, (60..350).all(|x| at(x, 33) < 0x60))
+        };
+        let long = 100_000_000;
+        for share in [0.1f32, 0.5, 0.9] {
+            let (end, clear) = show(&format!("{}", (share * 100.0) as i32), RED, share, long, 700);
+            assert!((end as f32 - 326.0 * share).abs() <= 6.0, "{share}: {end}");
+            assert!(clear, "nothing in the row for the rim");
+        }
+        let (end, _) = show("moving", RED, 0.2, 2_000, 1_000);
+        assert!((end - 196).abs() < 30, "half of what was left has gone by: {end}");
+        let (end, _) = show("end", RED, 0.2, 1_000, 1_500);
+        assert!(end > 315, "it stops at the end: {end}");
+        for (name, c) in [("wine", Rgba(0x9B, 0x2C, 0x4E, 0xFF)), ("green", Rgba(0x62, 0xD9, 0xA8, 0xFF)), ("blue", Rgba(0x34, 0x1D, 0xCA, 0xFF))] {
+            show(name, c, 0.6, long, 700);
+        }
+        v.set_bars(None).unwrap();
+        wait(200);
+        let px = crate::tools::capture::grab(stage.at).unwrap().px;
+        assert_eq!(px[((32 * W + 100) * 4 + 2) as usize], 0x1C, "gone with the bars");
     }
 
     #[test]

@@ -229,6 +229,8 @@ Installing…	インストール中…
 Into Word it needs Office or LibreOffice	Word への変換には Office か LibreOffice が必要です
 Into another format	別の形式に
 Island	アイランド
+Song progress on the island	アイランドに曲の進み具合を表示
+A light that fills the closed island, in the rim's colour or else the accent	閉じたアイランドを光が満たします。色は縁の色、なければアクセントカラー
 Island in the music's colour	アイランドを音楽の色に
 It couldn't be put in that folder: {}	そのフォルダーに配置できませんでした：{}
 It couldn't be saved	スクリーンショットを保存できませんでした

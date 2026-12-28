@@ -81,3 +81,4 @@ mod tests {
     }
 }
 pub mod picture;
+pub mod progress;
