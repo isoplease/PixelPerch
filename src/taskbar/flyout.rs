@@ -59,6 +59,8 @@ pub enum FlyoutKind {
     Windows(String),
     Menu(MenuOf),
     TrayOverflow,
+    /// The screens with their icons (see `iconpanel.rs`).
+    DesktopIcons,
 }
 
 /// Which menu a flyout is.

@@ -595,6 +595,18 @@ Under the record: the apps' icons, without their names	रिकॉर्ड क
 Unknown title	अज्ञात शीर्षक
 Unpin from taskbar	टास्कबार से अनपिन करें
 Add spacer	खाली जगह जोड़ें
+Desktop icons	डेस्कटॉप आइकन
+A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	मुख्य स्क्रीन के डॉक पर एक बटन: हर स्क्रीन के आइकन की जगह याद रखता है और एक क्लिक में वापस रखता है
+Click a screen to put its icons back	आइकन वापस रखने के लिए स्क्रीन पर क्लिक करें
+Arrange your icons, then save them here	आइकन सजाएँ, फिर यहाँ सहेजें
+Their places are saved	उनकी जगहें सहेजी गईं
+The icons are back in place	आइकन अपनी जगह पर वापस हैं
+Icons not put back: {}	वापस नहीं रखे गए आइकन: {}
+Undone	पूर्ववत किया गया
+Undo the last step	पिछला चरण पूर्ववत करें
+Nothing saved yet	अभी कुछ सहेजा नहीं
+There are no icons on this screen	इस स्क्रीन पर कोई आइकन नहीं है
+Save icon places	आइकन की जगहें सहेजें
 Remove spacer	खाली जगह हटाएँ
 Narrow	संकरा
 Medium	मध्यम

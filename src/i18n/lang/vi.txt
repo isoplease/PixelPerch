@@ -601,6 +601,18 @@ Under the record: the apps' icons, without their names	Dưới đĩa: biểu tư
 Unknown title	Không rõ tiêu đề
 Unpin from taskbar	Bỏ ghim khỏi thanh tác vụ
 Add spacer	Thêm khoảng trống
+Desktop icons	Biểu tượng màn hình nền
+A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	Một nút trên dock của màn hình chính: lưu vị trí biểu tượng của từng màn hình và đưa về chỗ cũ bằng một cú nhấp
+Click a screen to put its icons back	Nhấp vào màn hình để đưa biểu tượng về
+Arrange your icons, then save them here	Sắp xếp biểu tượng rồi lưu tại đây
+Their places are saved	Đã lưu vị trí
+The icons are back in place	Biểu tượng đã về chỗ cũ
+Icons not put back: {}	Biểu tượng chưa đưa về được: {}
+Undone	Đã hoàn tác
+Undo the last step	Hoàn tác bước cuối
+Nothing saved yet	Chưa lưu gì
+There are no icons on this screen	Không có biểu tượng trên màn hình này
+Save icon places	Lưu vị trí biểu tượng
 Remove spacer	Xóa khoảng trống
 Narrow	Hẹp
 Medium	Vừa

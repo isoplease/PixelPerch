@@ -176,7 +176,7 @@ impl Host {
         let usual = match item {
             StatusItem::Clock => true,
             // One dock has them, however many have the tray: the main one.
-            StatusItem::Media => self.main_bar() == Some(i),
+            StatusItem::Media | StatusItem::Icons => self.main_bar() == Some(i),
             _ => self.bar_is_full(i),
         };
         self.cfg.shows_on(item, usual, self.second_bar().map(|b| b == i))
@@ -471,6 +471,7 @@ impl Host {
             BarHit::Lang => tr("Keyboard language").into(),
             // The apps are opening beside it.
             BarHit::Battery | BarHit::Fold => String::new(),
+            BarHit::DeskIcons => tr("Desktop icons").into(),
             BarHit::Weather => self.weather.tip(),
             BarHit::Media(k) => self.media.tip(k),
             BarHit::Devices => self.devices.tip(),

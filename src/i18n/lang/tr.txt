@@ -627,6 +627,18 @@ Under the record: the apps' icons, without their names	Plağın altında: uygula
 Unknown title	Bilinmeyen başlık
 Unpin from taskbar	Görev çubuğundan sabitlemeyi kaldır
 Add spacer	Boşluk ekle
+Desktop icons	Masaüstü ikonları
+A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	Ana ekranın dock'unda bir düğme: her ekranın ikon yerlerini saklar ve tek tıkla geri dizer
+Click a screen to put its icons back	İkonları geri dizmek için ekrana tıklayın
+Arrange your icons, then save them here	İkonlarınızı dizin, sonra buradan kaydedin
+Their places are saved	Yerleri kaydedildi
+The icons are back in place	İkonlar yerlerine döndü
+Icons not put back: {}	Yerine dönmeyen ikon: {}
+Undone	Geri alındı
+Undo the last step	Son işlemi geri al
+Nothing saved yet	Henüz kayıt yok
+There are no icons on this screen	Bu ekranda ikon yok
+Save icon places	İkon yerlerini kaydet
 Remove spacer	Boşluğu kaldır
 Narrow	Dar
 Medium	Orta

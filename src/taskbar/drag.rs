@@ -310,6 +310,7 @@ fn sys_item(h: BarHit) -> Option<StatusItem> {
         BarHit::OpenCode => StatusItem::OpenCode,
         BarHit::DeepSeek => StatusItem::DeepSeek,
         BarHit::Weather => StatusItem::Weather,
+        BarHit::DeskIcons => StatusItem::Icons,
         BarHit::Clock => StatusItem::Clock,
         _ => return None,
     })

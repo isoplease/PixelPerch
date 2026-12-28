@@ -670,6 +670,18 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Unknown title	כותרת לא ידועה
 Unpin from taskbar	בטל הצמדה משורת המשימות
 Add spacer	הוסף רווח
+Desktop icons	סמלי שולחן העבודה
+A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	לחצן בעגינה של המסך הראשי: שומר היכן הסמלים של כל מסך ומחזיר אותם בלחיצה
+Click a screen to put its icons back	לחץ על מסך כדי להחזיר את סמליו
+Arrange your icons, then save them here	סדר את הסמלים ואז שמור אותם כאן
+Their places are saved	המיקומים נשמרו
+The icons are back in place	הסמלים חזרו למקומם
+Icons not put back: {}	סמלים שלא הוחזרו: {}
+Undone	בוטל
+Undo the last step	בטל את הפעולה האחרונה
+Nothing saved yet	עוד לא נשמר דבר
+There are no icons on this screen	אין סמלים במסך הזה
+Save icon places	שמור מיקומי סמלים
 Remove spacer	הסר רווח
 Narrow	צר
 Medium	בינוני

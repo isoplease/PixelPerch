@@ -5,6 +5,7 @@
 24 or 12 hours
 7 days
 A > button beside Start opens them while the pointer is on the dock
+A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click
 A note before events
 A rounded box behind each item beside the dock's clock
 A small tab above the dock's end: one click hides the dock or brings it back
@@ -40,6 +41,7 @@ Apps on each screen
 Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
+Arrange your icons, then save them here
 Assistants
 At the end
 At the start
@@ -89,6 +91,7 @@ Clear sky
 Clear unpinned?
 Clear?
 Click
+Click a screen to put its icons back
 Click one to show or hide it in the AI tab
 Click to add
 Clicking an item also pastes it where you were typing
@@ -152,6 +155,7 @@ Default apps
 Delete it?
 Delete settings and history too
 Desktop PCs only
+Desktop icons
 Device Manager
 Dims bright windows behind it
 Disconnect
@@ -263,6 +267,7 @@ Icon alignment
 Icon size
 Icon zoom
 Icons grow under the pointer
+Icons not put back: {}
 Icons on a side dock
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
@@ -425,6 +430,7 @@ Nothing copied yet
 Nothing counted here yet
 Nothing on this day
 Nothing playing
+Nothing saved yet
 Nothing to do
 Notification access is off
 Notifications
@@ -550,6 +556,7 @@ Right
 Rim colour
 Rose
 Same as Windows
+Save icon places
 Saved as {}
 Saved just now
 Saved {} ago
@@ -659,6 +666,7 @@ The clipboard has no link or program path.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
 The dock's search icon in a colour of your own
+The icons are back in place
 The key works ✓
 The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
@@ -673,11 +681,13 @@ The update is being fetched again
 The weather service didn't answer
 The window couldn't be opened.
 Their copies stay out of the history
+Their places are saved
 Theme
 Theme, shape and size of the island
 Themes
 Themes without an accent of their own use it, and follow when it changes
 Then go to another folder or app and drag them out again
+There are no icons on this screen
 There is no room for the pictures
 There is no room to work in
 There is no update
@@ -724,6 +734,8 @@ Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.
+Undo the last step
+Undone
 Unknown title
 Unpin from taskbar
 Unread badges
