@@ -361,7 +361,8 @@ copies ask the newest release for `update-arm64.json`.
   is asked through its documented `IFolderView2`, on a single-threaded COM thread of
   its own (`on_thread`): on one from `net::spawn` it refuses. Snap to grid is off
   while icons move, or one is pushed aside by the one still in its place; auto
-  arrange is switched off for good. `data\desktop-icons.json` isn't in the backup.
+  arrange is switched off for good. An undo never leaves a screen without a save, and
+  says what it undoes: the owner took a plain "undo" for putting icons back. `data\desktop-icons.json` isn't in the backup.
   `cargo test live_desktop_is_read -- --ignored --nocapture` asks Explorer all there
   is to ask; `live_two_icons_change_places` moves two files of its own.
 - **The island's tabs on the dock** (`islandtabs.rs`, `[taskbar] tabs`, `tabs_at`,

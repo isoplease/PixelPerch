@@ -48,7 +48,8 @@ pub struct Shot {
 enum Undo {
     /// Where all icons were before some were put back.
     Moved(Vec<Spot>),
-    /// What was kept for this screen before, if anything.
+    /// What was kept for this screen before. `None` is no longer written: it
+    /// took away the only places there were.
     Saved(String, Option<Shot>),
 }
 
@@ -76,21 +77,33 @@ impl Kept {
         Some(self.shots.swap_remove(i))
     }
 
-    pub fn can_undo(&self) -> bool {
-        self.undo.is_some()
+    /// What can be taken back.
+    pub fn undo(&self) -> Option<Back> {
+        match self.undo {
+            Some(Undo::Moved(_)) => Some(Back::Moved),
+            Some(Undo::Saved(_, Some(_))) => Some(Back::Saved),
+            _ => None,
+        }
     }
 
     /// Keeps `new` in place of what was there for its screen, which can be had
-    /// back.
+    /// back. The first time there is nothing to go back to.
     fn put(&mut self, new: Shot) {
         let old = self.shot(&new.screen).cloned();
         if old.as_ref() == Some(&new) {
             return;
         }
         self.shots.retain(|s| s.screen != new.screen);
-        self.undo = Some(Undo::Saved(new.screen.clone(), old));
+        self.undo = old.map(|o| Undo::Saved(new.screen.clone(), Some(o)));
         self.shots.push(new);
     }
+}
+
+/// What an undo would take back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Back {
+    Moved,
+    Saved,
 }
 
 /// What the panel can be asked for, with the screen it is for.
@@ -190,12 +203,12 @@ fn take(step: &Step) -> std::result::Result<Done, Box<dyn std::error::Error>> {
         Step::Undo => {
             let left = match k.undo.take() {
                 Some(Undo::Moved(before)) => Desktop::open()?.arrange(&before, &screens)?,
-                Some(Undo::Saved(key, before)) => {
-                    k.shots.retain(|s| s.screen != key);
-                    k.shots.extend(before);
+                // The two change places, so no save is ever lost by it.
+                Some(Undo::Saved(_, Some(before))) => {
+                    k.put(before);
                     0
                 }
-                None => 0,
+                _ => 0,
             };
             kept::save(&file, &k)?;
             Ok(if left == 0 { Done::Undone } else { Done::Moved(left) })
@@ -502,8 +515,9 @@ mod tests {
         let shot = |x| Shot { screen: "one".into(), cell: CELL, icons: vec![spot("a", x, 0)] };
         let mut k = Kept::default();
         k.put(shot(0));
-        assert_eq!(k.undo, Some(Undo::Saved("one".into(), None)));
+        assert_eq!(k.undo(), None, "an undo right after the first save would only lose it");
         k.put(Shot { screen: "two".into(), ..shot(5) });
+        assert_eq!(k.undo(), None);
         k.put(shot(900));
         assert_eq!((k.shots.len(), k.shot("one")), (2, Some(&shot(900))));
         assert_eq!(k.undo, Some(Undo::Saved("one".into(), Some(shot(0)))));
@@ -587,8 +601,8 @@ mod tests {
         }
     }
 
-    /// Puts two small files of its own on the desktop, lets them change places
-    /// and takes them away again. The other icons must stay where they are.
+    /// Puts two small files of its own on the desktop, saves, lets them change
+    /// places, puts them back as the panel does, and takes them away again. The other icons must stay where they are.
     #[test]
     #[ignore]
     fn live_two_icons_change_places() {
@@ -618,13 +632,21 @@ mod tests {
                 })
                 .expect("the new icons");
             let [Some(a), Some(b)] = at(&was) else { unreachable!() };
+            // Kept as the panel does it, before they move.
+            let on_it = screens().into_iter().find(|s| on(&s.whole, (was[a].x, was[a].y), d.cell)).expect("its screen").key;
+            assert_eq!(take(&Step::Save(on_it.clone())).expect("saving"), Done::Saved);
             let mut turned = was.clone();
             (turned[a].x, turned[a].y, turned[b].x, turned[b].y) = (was[b].x, was[b].y, was[a].x, was[a].y);
             let left = d.arrange(&turned, &screens()).expect("moving");
             let now = d.spots().expect("the icons");
             let right = |all: &[Spot]| turned.iter().filter(|t| all.contains(t)).count();
             println!("{} icons, {} where they belong, {left} left over", was.len(), right(&now));
-            let well = right(&now) == was.len() && left == 0;
+            let moved = right(&now) == was.len() && left == 0;
+            let done = take(&Step::PutBack(on_it)).expect("putting back");
+            let back = d.spots().expect("the icons");
+            println!("put back: {done:?}, {} where they were", was.iter().filter(|s| back.contains(s)).count());
+            let well = moved && done == Done::Moved(0) && was.iter().all(|s| back.contains(s));
+            let _ = std::fs::remove_file(file());
             drop(files);
             tx.send(well).unwrap();
         });

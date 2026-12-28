@@ -610,14 +610,16 @@ Unpin from taskbar	从任务栏取消固定
 Add spacer	添加间隔
 Desktop icons	桌面图标
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	主屏幕程序坞上的按钮：保存每个屏幕的图标位置，单击即可还原
-Click a screen to put its icons back	单击屏幕即可还原其图标
 Arrange your icons, then save them here	排列好图标，然后在此保存
 Their places are saved	位置已保存
 The icons are back in place	图标已回到原位
 Icons not put back: {}	未还原的图标：{}
 Undone	已撤销
-Undo the last step	撤销上一步
 Nothing saved yet	尚未保存
+Put icons back	还原图标
+The saved places can be put back any time	可随时还原到已保存的位置
+Undo putting back	撤销还原
+Go back to the earlier save	返回上一次保存
 There are no icons on this screen	此屏幕上没有图标
 Save icon places	保存图标位置
 Remove spacer	移除间隔
