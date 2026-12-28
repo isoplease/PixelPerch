@@ -866,6 +866,8 @@ Codex limits on the dock	מגבלות Codex בתחנת העגינה
 How much of its limits is used, as Codex notes it on this PC; a click opens its page	כמה מהמגבלות נוצל, כפי ש-Codex רושם במחשב הזה; לחיצה פותחת את הדף שלו
 Claude limits on the dock	מגבלות Claude בתחנת העגינה
 How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page	כמה מהמגבלות נוצל, לפי שאילתה ל-Claude Code כל חמש דקות; הוא צריך להיות מותקן ומחובר לחשבון. לחיצה פותחת את הדף שלו
+Claude Code isn't installed on this PC (the Claude app alone isn't enough)	Claude Code לא מותקן במחשב הזה (אפליקציית Claude לבדה לא מספיקה)
+Claude Code didn't tell its limits. Is it up to date and signed in?	Claude Code לא מסר את המגבלות שלו. האם הוא מעודכן ומחובר לחשבון?
 Gemini limits on the dock	מגבלות Gemini בתחנת העגינה
 Told by Antigravity's agy while it runs, through a status line added to its settings	agy של Antigravity מוסר אותן בזמן שהוא פועל, דרך שורת מצב שנוספת להגדרות שלו
 OpenCode Go limits on the dock	מגבלות OpenCode Go בתחנת העגינה

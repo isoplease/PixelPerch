@@ -281,7 +281,8 @@ pub struct BarScene {
     pub devices: Vec<super::hid::Device>,
     /// `None` when it is off, or Codex has noted nothing.
     pub codex: Option<Vec<super::codex::Limit>>,
-    /// `None` when it is off, or Claude Code hasn't told them.
+    /// `None` when it is off, or not asked yet; empty when Claude
+    /// Code told none.
     pub claude: Option<Vec<super::codex::Limit>>,
     /// `None` when it is off, or agy has said nothing.
     pub gemini: Option<Vec<super::codex::Limit>>,
