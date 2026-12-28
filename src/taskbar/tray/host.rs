@@ -250,7 +250,7 @@ fn bring_to_front(hwnd: HWND) {
 }
 
 /// Where Windows looks for the part of the taskbar that holds the buttons.
-const BAND: PCWSTR = w!("TaskbandHWND");
+pub(in crate::taskbar) const BAND: PCWSTR = w!("TaskbandHWND");
 
 /// Apps take their windows off the taskbar and put them back through the
 /// first `Shell_TrayWnd`. Ours leads them on to Windows' taskbar: without it

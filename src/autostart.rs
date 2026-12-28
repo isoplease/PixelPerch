@@ -1,4 +1,5 @@
-//! Start with Windows: a per-user "Run" entry pointing at this exe.
+//! Start with Windows: a per-user "Run" entry pointing at this exe, and a task
+//! that is quicker (`signin.rs`).
 
 use std::path::Path;
 
@@ -9,7 +10,7 @@ use windows::Win32::System::Registry::{
 use windows::core::{PCWSTR, w};
 
 const RUN_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
-const VALUE: PCWSTR = w!("PixelPerch");
+pub const VALUE: PCWSTR = w!("PixelPerch");
 
 /// The Run value for `exe`: the quoted path and a flag to distinguish sign-in from a click.
 pub fn run_command(exe: &Path) -> String {
@@ -28,6 +29,7 @@ pub fn apply(enabled: bool) -> windows::core::Result<()> {
         crate::store::start_with_windows(enabled);
         return Ok(());
     }
+    crate::signin::apply(enabled);
     let exe = std::env::current_exe().map_err(|e| windows::core::Error::new(windows::core::HRESULT(-1), e.to_string()))?;
     let want = enabled.then(|| run_command(&exe));
     let current = read();
@@ -51,6 +53,7 @@ pub fn apply(enabled: bool) -> windows::core::Result<()> {
 
 /// When the app is removed from this PC.
 pub fn remove() -> windows::core::Result<()> {
+    crate::signin::remove();
     if read().is_none() {
         return Ok(());
     }

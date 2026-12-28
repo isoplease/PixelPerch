@@ -65,6 +65,13 @@ impl Weather {
         !self.place.is_empty() && self.asked.is_none_or(|t| now.saturating_sub(t) >= keep)
     }
 
+    /// The connection is back: what got no answer is due now.
+    pub fn try_again(&mut self) {
+        if self.failed || self.report.is_none() {
+            self.asked = None;
+        }
+    }
+
     /// Takes the answer for `place`, whoever asked. True when the dock is to
     /// draw it.
     pub fn answered(&mut self, place: &str, answer: Answer) -> bool {

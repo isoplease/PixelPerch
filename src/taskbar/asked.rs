@@ -48,6 +48,13 @@ impl<T: PartialEq> Asked<T> {
         self.of.is_some() && self.asked.is_none_or(|t| now.saturating_sub(t) >= wait)
     }
 
+    /// The connection is back: what got no answer is due now.
+    pub fn try_again(&mut self) {
+        if self.failed > 0 || self.last.is_none() {
+            (self.asked, self.failed) = (None, 0);
+        }
+    }
+
     /// Takes an answer; true when the dock is to draw it.
     pub fn take(&mut self, answer: Option<T>) -> bool {
         self.take_at(answer, now_ms())
@@ -110,6 +117,20 @@ mod tests {
         assert_eq!(a.at(OLD_MS + 1), None);
         a.follow(None);
         assert_eq!(a.at(2), None);
+    }
+
+    #[test]
+    fn with_the_connection_back_only_what_failed_is_asked_again() {
+        let mut a = Asked::default();
+        a.follow(Some(0));
+        a.asked = Some(0);
+        a.take_at(None, 0);
+        a.try_again();
+        assert!(a.is_due(1));
+        a.asked = Some(1);
+        a.take_at(Some(1), 1);
+        a.try_again();
+        assert!(!a.is_due(2));
     }
 
     #[test]

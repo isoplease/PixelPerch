@@ -51,6 +51,10 @@ impl Claude {
         });
     }
 
+    pub fn try_again(&mut self) {
+        self.0.try_again();
+    }
+
     /// Takes an answer; true when the dock is to draw it.
     pub fn take(&mut self, news: News) -> bool {
         self.0.take(news)

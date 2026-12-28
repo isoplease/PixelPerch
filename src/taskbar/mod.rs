@@ -1238,7 +1238,7 @@ impl Host {
         self.battery = crate::controls::system::battery();
         self.read_lang();
         // Signal bars change without a word from Windows.
-        self.net = net::link();
+        self.take_net(net::link());
         self.ask_widgets();
         self.redraw_all();
         // One that crashed said nothing: its room goes now.

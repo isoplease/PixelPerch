@@ -119,7 +119,7 @@ comments and order stay.
 | `setup/`, `update/` | installing, package identity, removing; updates |
 | `winver.rs`, `launch.rs` | which Windows this is; when a second start brings Settings forward |
 | `backup.rs` | Export and Restore: settings, notes, tasks and reminders in one file |
-| `kept.rs`, `net.rs`, `log.rs`, `support.rs`, `autostart.rs` | small files in `data\`, web requests, debug output (never to disk), "this PC doesn't have that", starting with Windows |
+| `kept.rs`, `net.rs`, `log.rs`, `support.rs`, `autostart.rs`, `signin.rs` | small files in `data\`, web requests, debug output (never to disk), "this PC doesn't have that", starting with Windows |
 
 Every file starts with a `//!` comment saying what it is for. Read that first.
 
@@ -411,7 +411,17 @@ There is **one exe with several jobs** (`src/setup/mod.rs`):
 | anything else | the app |
 
 Installing is per user: no administrator, an entry in `HKCU\...\Uninstall`, a
-Start menu shortcut, and the Run entry the app itself writes at its start.
+Start menu shortcut, and the Run entry and sign-in task the app itself writes at
+its start.
+
+**Starting with Windows** (`signin.rs`, the fork's own). Explorer holds back what is
+in the Run list until the PC is idle, so a scheduled task of the user's own starts
+the app at the sign-in itself. Its trigger must name the user: only then no
+administrator is needed. The Run entry stays as the way without a task; the second
+copy it starts ends at once (`Local\` mutex). `--startup` waits until Explorer's
+taskbar is made and shows (`explorer::is_up`), since the dock reads and hides it.
+Switched off in Task Manager counts for the task too (`is_switched_off`). What
+failed before there was a connection is asked again when it comes (`take_net`).
 
 **Package identity** (`setup/identity.rs`). Reading notifications needs one. A
 small signed package (`package\pixelperch.msix`) with an "external location"
@@ -554,7 +564,8 @@ it.
 - **Declined in December 2026:** hover previews on the real desktop (Aero Peek,
   #75), more dock shortcuts and a default tab (#105: they make it messy), a
   Fences-style organiser (#106), and starting before
-  Windows' own startup list (#109: it needs administrator rights). Files in
+  Windows' own startup list (#109: it needs administrator rights; the fork does it
+  without them, see "Setup"). Files in
   `package\` that sign or pack never come from a pull request.
   Also: a password for Notes (#125), a widget ecosystem (#126), dots for apps
   with several windows (#129), a Task View button (#132), moving the island or
@@ -775,6 +786,8 @@ The wiki is a git repository of its own (`PixelPerch.wiki.git`, branch
 
 ## Not proven yet
 
+- The sign-in task on a real sign-in: how much sooner the dock is there, and that
+  it takes over a taskbar Explorer has only just made.
 - An update of the Store's copy through the Store.
 - Two screens with different scales have only been tested as logic, and so have
   the choices for several screens (#184, #185, #213).
