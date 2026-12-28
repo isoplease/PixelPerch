@@ -25,7 +25,7 @@
 //! geometry that clips the island, so it springs along with it and the app
 //! still does no work per frame. The clip cuts the line's outer half off.
 
-use windows::Foundation::Numerics::Vector2;
+use windows::Foundation::Numerics::{Vector2, Vector3};
 use windows::Foundation::{IPropertyValue, PropertyValue};
 use windows::Graphics::Effects::{IGraphicsEffect, IGraphicsEffect_Impl, IGraphicsEffectSource, IGraphicsEffectSource_Impl};
 use windows::UI::Color;
@@ -303,7 +303,26 @@ fn fade_ends(p: &Place) -> (Vector2, Vector2) {
     }
 }
 
-/// The light on one piece of the glass: the body, or one of its shoulders.
+/// Room around a join's curve (px), so its line isn't cut off.
+const JOIN_ROOM: f32 = 8.0;
+
+/// The curve of a shoulder as the body's join has it: `JOIN_ROOM` in.
+fn join_curve(edge: Edge, s: f32, first: bool) -> Vec<Vector2> {
+    shoulder_curve(edge, s, first).into_iter().map(|p| Vector2 { x: p.x + JOIN_ROOM, y: p.y + JOIN_ROOM }).collect()
+}
+
+/// What a piece of light lies on.
+#[derive(Clone, Copy, PartialEq)]
+enum On {
+    /// The body, or one of its shoulders.
+    Glass,
+    /// The body where a shoulder's curve runs into its side. The curve's line
+    /// is as thick there as everywhere, but the shoulder itself gets thinner
+    /// than the line: the rest of it is the body's, or the rim has a gap.
+    Join,
+}
+
+/// The light on one piece of the glass.
 struct Piece {
     parent: ContainerVisual,
     layer: ContainerVisual,
@@ -319,7 +338,7 @@ struct Piece {
 }
 
 impl Piece {
-    fn new(c: &Compositor, look: &Look, parent: &ContainerVisual, outline: &CompositionGeometry) -> Result<Piece> {
+    fn new(c: &Compositor, look: &Look, parent: &ContainerVisual, outline: &CompositionGeometry, lies: On) -> Result<Piece> {
         let full = Vector2 { x: 1.0, y: 1.0 };
         let sprite = |b: &CompositionBrush| -> Result<SpriteVisual> {
             let v = c.CreateSpriteVisual()?;
@@ -347,11 +366,14 @@ impl Piece {
             Ok((s, dip))
         };
         let shade = usize::from(!look.dark);
-        let sheen = linear(c, SHEEN[shade], (colour, edge))?;
-        on.InsertAtTop(&sprite(&sheen.cast()?)?)?;
-        p.sheen = Some(sheen);
+        // On a join, the body has its own sheen and glow.
+        if lies == On::Glass {
+            let sheen = linear(c, SHEEN[shade], (colour, edge))?;
+            on.InsertAtTop(&sprite(&sheen.cast()?)?)?;
+            p.sheen = Some(sheen);
+        }
 
-        if look.cfg.rim == Rim::Halo {
+        if lies == On::Glass && look.cfg.rim == Rim::Halo {
             // Not clipped as the line is: it would end all at once.
             let halo = lines()?;
             for (dip, bright) in HALO {
@@ -436,6 +458,9 @@ pub struct Light {
     body: Piece,
     shoulders: [Piece; 2],
     curves: [CompositionPathGeometry; 2],
+    /// The shoulders' lines where they run on over the body.
+    joins: [Piece; 2],
+    join_curves: [CompositionPathGeometry; 2],
     factory: ID2D1Factory1,
     /// For which edge and size the curves are.
     curved: Option<(Edge, f32)>,
@@ -459,17 +484,27 @@ impl Light {
         if look.edge() <= 0.0 {
             return Ok(None);
         }
-        let body = Piece::new(c, &look, island, outline)?;
+        let body = Piece::new(c, &look, island, outline, On::Glass)?;
         island.Children()?.InsertAbove(&body.layer, under)?;
         let curves = [c.CreatePathGeometry()?, c.CreatePathGeometry()?];
         let piece = |i: usize| -> Result<Piece> {
             let root = shoulders.roots()[i];
-            let p = Piece::new(c, &look, root, &curves[i].cast()?)?;
+            let p = Piece::new(c, &look, root, &curves[i].cast()?, On::Glass)?;
             root.Children()?.InsertAtTop(&p.layer)?;
             Ok(p)
         };
         let shoulders = [piece(0)?, piece(1)?];
-        Ok(Some(Light { look, body, shoulders, curves, factory: factory.clone(), curved: None, place: None, pointer: None }))
+        let join_curves = [c.CreatePathGeometry()?, c.CreatePathGeometry()?];
+        // In the island, so its clip leaves the shoulders' own part to them.
+        let join = |i: usize| -> Result<Piece> {
+            let p = Piece::new(c, &look, island, &join_curves[i].cast()?, On::Join)?;
+            p.layer.SetRelativeSizeAdjustment(Vector2 { x: 0.0, y: 0.0 })?;
+            p.layer.SetIsVisible(false)?;
+            island.Children()?.InsertAbove(&p.layer, &body.layer)?;
+            Ok(p)
+        };
+        let joins = [join(0)?, join(1)?];
+        Ok(Some(Light { look, body, shoulders, curves, joins, join_curves, factory: factory.clone(), curved: None, place: None, pointer: None }))
     }
 
     pub fn look(&self) -> &Look {
@@ -479,6 +514,11 @@ impl Light {
     fn corner(place: &Place, first: bool) -> Vector2 {
         let (ax, ay) = shoulder_corner(place.hang.unwrap_or(Edge::Top), first);
         Vector2 { x: ax * (place.size.x - place.shoulder), y: ay * (place.size.y - place.shoulder) }
+    }
+
+    fn join_corner(place: &Place, first: bool) -> Vector2 {
+        let c = Self::corner(place, first);
+        Vector2 { x: c.x - JOIN_ROOM, y: c.y - JOIN_ROOM }
     }
 
     /// The glass is now at `place` (or springs there: the light on it is a
@@ -494,12 +534,29 @@ impl Light {
         self.body.clip.SetRightInset(r)?;
         self.body.clip.SetBottomInset(b)?;
         self.body.put(&self.look, &place, Vector2 { x: 0.0, y: 0.0 })?;
-        if let Some(edge) = place.hang.filter(|_| place.shoulder > 0.0) {
+        let hangs = place.hang.filter(|_| place.shoulder > 0.0);
+        for p in &self.joins {
+            p.layer.SetIsVisible(hangs.is_some())?;
+        }
+        if let Some(edge) = hangs {
             for (i, p) in self.shoulders.iter().enumerate() {
                 if self.curved != Some((edge, place.shoulder)) {
                     self.curves[i].SetPath(&path(&self.factory, &shoulder_curve(edge, place.shoulder, i == 0), false)?)?;
                 }
                 p.put(&self.look, &place, Self::corner(&place, i == 0))?;
+            }
+            for (i, p) in self.joins.iter().enumerate() {
+                let (first, s) = (i == 0, place.shoulder);
+                if self.curved != Some((edge, s)) {
+                    self.join_curves[i].SetPath(&path(&self.factory, &join_curve(edge, s, first), false)?)?;
+                    let side = s + 2.0 * JOIN_ROOM;
+                    p.layer.SetSize(Vector2 { x: side, y: side })?;
+                    // From the island's own corner, so it springs with it.
+                    let (ax, ay) = shoulder_corner(edge, first);
+                    p.layer.SetRelativeOffsetAdjustment(Vector3 { x: ax, y: ay, z: 0.0 })?;
+                    p.layer.SetOffset(Vector3 { x: -ax * s - JOIN_ROOM, y: -ay * s - JOIN_ROOM, z: 0.0 })?;
+                }
+                p.put(&self.look, &place, Self::join_corner(&place, first))?;
             }
             self.curved = Some((edge, place.shoulder));
         }
@@ -514,6 +571,10 @@ impl Light {
         self.body.point(on)?;
         for (i, p) in self.shoulders.iter().enumerate() {
             let c = Self::corner(place, i == 0);
+            p.point(on.map(|v| Vector2 { x: v.x - c.x, y: v.y - c.y }))?;
+        }
+        for (i, p) in self.joins.iter().enumerate() {
+            let c = Self::join_corner(place, i == 0);
             p.point(on.map(|v| Vector2 { x: v.x - c.x, y: v.y - c.y }))?;
         }
         Ok(())
@@ -571,6 +632,18 @@ mod tests {
             let (from, to) = fade_ends(&p);
             assert!(from.y < to.y && to.y < 0.0, "all there on the glass");
         }
+    }
+
+    #[test]
+    fn a_joins_curve_has_room_for_its_line_all_around() {
+        for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
+            for first in [true, false] {
+                let c = join_curve(edge, 12.0, first);
+                assert!(c.iter().all(|p| (JOIN_ROOM..=JOIN_ROOM + 12.0).contains(&p.x) && (JOIN_ROOM..=JOIN_ROOM + 12.0).contains(&p.y)));
+            }
+        }
+        // The thickest line, on a screen at 500%.
+        assert!(GLINT_LINE.max(GRADIENT_RIM_LINE) * 5.0 < JOIN_ROOM);
     }
 
     #[test]
