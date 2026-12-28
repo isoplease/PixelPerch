@@ -891,8 +891,11 @@ That key was refused, or has no subscription	A chave foi recusada ou não tem as
 No answer yet: the key is kept and tried again	Ainda sem resposta: a chave fica guardada e será tentada de novo
 {} left	Restam {}
 Balance	Saldo
-{}: {} used	{}: {} usado
-{}: {} used, resets {}	{}: {} usado, renova em {}
+AI limits	Limites das IAs
+Show on the dock	Mostrar no dock
+resets {}	renova em {}
+Nothing known yet	Nada conhecido ainda
+Paste its key in Settings first	Primeiro cole a chave nas Configurações
 Dock widgets	Widgets do dock
 More beside the dock's clock; drag them into the order you like	Mais ao lado do relógio do dock; arraste para a ordem que quiser
 Mouse and headset batteries	Bateria do mouse e do headset

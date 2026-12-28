@@ -308,6 +308,15 @@ copies ask the newest release for `update-arm64.json`.
   questions are sent, and never to Logitech's webcams, which can hang. The
   protocols were learned from OpenTaskbar (MIT): keep its notice in `hid.rs`.
   `cargo test live_batteries -- --ignored --nocapture` asks the real ones.
+- **The AIs' limits are one item** (`quotas.rs`, `StatusItem::Quotas`, the fork's own;
+  the owner's dock was too full with one for each). The switches `codex`, `claude`
+  and so on say who is asked; `[taskbar] quotas_shown` (`["claude"]` at first) says
+  who is on the dock itself, and with none of them there is an icon. The list is a
+  `Flyout` that never takes the focus: it opens as the pointer rests on the item, or
+  with a click on the icon, and closes once the pointer has left both (`on_quotas_timer`).
+  The names of the five items there were before still count in `status_order` and
+  `second_screen` (serde aliases). On a short dock they go one by one, the icon last
+  (`QuotaRoom::less`). A new AI needs a `Quota`, and its line in `quotas.rs`.
 - **Codex limits on the dock** (`codex.rs`, `[taskbar] codex`, off at first): read
   from the last `token_count` line of Codex's session files (`~\.codex\sessions`),
   on a thread at the minute tick and only when a file changed. Codex packs
@@ -322,7 +331,7 @@ copies ask the newest release for `update-arm64.json`.
   or use Claude Code's sign-in token ourselves**: other programs may not. The
   status line's `rate_limits` was passed over: it needs a script in the user's
   settings and runs in the terminal only. It draws with `codex.rs`. When there are
-  no limits the dock shows "?" and its tooltip says why (`Trouble`).
+  no limits the dock shows "?" and the list says why (`Trouble`).
   `cargo test live_claude -- --ignored --nocapture` asks the real one.
 - **OpenCode Go's limits and DeepSeek's balance** (`keyed.rs`, `[taskbar] opencode`,
   `deepseek`, off at first): each service's own documented address, asked with a key

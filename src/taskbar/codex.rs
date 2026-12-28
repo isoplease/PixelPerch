@@ -46,7 +46,7 @@ const BAR_H: f32 = 4.0;
 const PERCENT_W: f32 = 32.0;
 const ROW_H: f32 = 15.0;
 const TEXT: f32 = 11.0;
-/// Instead of a percentage nobody told; the tooltip says why.
+/// Instead of a percentage nobody told; the list says why.
 const UNKNOWN: &str = "?";
 
 /// One limit: so much of it used in a window of so many minutes.
@@ -65,12 +65,12 @@ impl Limit {
     }
 
     /// "5h", "7d"
-    fn name(&self) -> String {
+    pub fn name(&self) -> String {
         let hours = (self.minutes + 30) / 60;
         if hours >= 24 { trf("{}d", &[&((hours + 12) / 24).to_string()]) } else { trf("{}h", &[&hours.max(1).to_string()]) }
     }
 
-    fn percent(&self) -> String {
+    pub fn percent(&self) -> String {
         format!("{}%", self.used.round() as u32)
     }
 }
@@ -130,11 +130,6 @@ impl Codex {
     pub fn now(&self) -> Option<Vec<Limit>> {
         (!self.limits.is_empty()).then(|| as_of_now(&self.limits))
     }
-
-    /// "Codex  5h: 31% used, resets 24 Dec 21:30"
-    pub fn tip(&self) -> String {
-        tip("Codex", &self.now().unwrap_or_default())
-    }
 }
 
 /// The limits as they are by now: those that started anew are unused.
@@ -143,22 +138,12 @@ pub fn as_of_now(limits: &[Limit]) -> Vec<Limit> {
     limits.iter().map(|l| l.at(now)).collect()
 }
 
-/// `of` and each of its limits; empty without any.
-pub fn tip(of: &str, limits: &[Limit]) -> String {
-    let one = |l: &Limit| match l.resets.and_then(when) {
-        Some(t) => trf("{}: {} used, resets {}", &[&l.name(), &l.percent(), &t]),
-        None => trf("{}: {} used", &[&l.name(), &l.percent()]),
-    };
-    let all: Vec<String> = limits.iter().map(one).collect();
-    if all.is_empty() { String::new() } else { format!("{of}  {}", all.join(" \u{00B7} ")) }
-}
-
 fn unix_now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
 /// "24 Dec 21:30", in the user's time zone and formats.
-fn when(unix: i64) -> Option<String> {
+pub fn when(unix: i64) -> Option<String> {
     let t = u64::try_from(unix.checked_add(11_644_473_600)?).ok()?.checked_mul(10_000_000)?;
     let ft = FILETIME { dwLowDateTime: t as u32, dwHighDateTime: (t >> 32) as u32 };
     let (mut utc, mut local) = (SYSTEMTIME::default(), SYSTEMTIME::default());
@@ -261,10 +246,12 @@ fn limits_in(line: &str) -> Option<Vec<Limit>> {
     (!all.is_empty()).then_some(all)
 }
 
+pub const RED: Rgba = Rgba(0xF0, 0x4F, 0x4F, 0xFF);
+
 /// Green, then amber from 70 %, red from 90 %.
-fn colour(used: f32) -> Rgba {
+pub fn colour(used: f32) -> Rgba {
     match used {
-        u if u >= 90.0 => Rgba(0xF0, 0x4F, 0x4F, 0xFF),
+        u if u >= 90.0 => RED,
         u if u >= 70.0 => Rgba(0xF2, 0xB0, 0x2E, 0xFF),
         _ => Rgba(0x34, 0xC7, 0x6A, 0xFF),
     }
@@ -274,11 +261,15 @@ thread_local! {
     static LOGOS: RefCell<Brands> = RefCell::default();
 }
 
+pub fn logo(p: &mut Painter, of: Brand, r: RectF) {
+    LOGOS.with_borrow_mut(|l| l.draw(p, of, r));
+}
+
 /// The logo of whose limits they are, with a bar for each limit beside it; down a side, the logo
 /// over the fullest one's percentage.
 pub fn draw(p: &mut Painter, cell: RectF, of: Brand, limits: &[Limit], theme: &Theme, narrow: bool) {
     let mid = cell.y + cell.h / 2.0;
-    let logo = |p: &mut Painter, x: f32, y: f32| LOGOS.with_borrow_mut(|l| l.draw(p, of, RectF { x, y, w: LOGO, h: LOGO }));
+    let logo = |p: &mut Painter, x: f32, y: f32| logo(p, of, RectF { x, y, w: LOGO, h: LOGO });
     let st = TextStyle { size: TEXT, color: theme.text, align: Align::Left, ..TextStyle::default() };
     if narrow {
         let most = limits.iter().max_by(|a, b| a.used.total_cmp(&b.used)).map_or(UNKNOWN.into(), Limit::percent);
@@ -418,7 +409,7 @@ mod tests {
         let mut c = Codex::default();
         assert!(!c.take(news(sample())) && c.now().is_none());
         c.follow(true);
-        assert!(!c.take(news(vec![])) && c.now().is_none() && c.tip().is_empty());
+        assert!(!c.take(news(vec![])) && c.now().is_none());
         assert!(c.take(news(sample())) && !c.take(news(sample())), "drawn once");
         assert!(!c.take(news(vec![])) && c.now() == Some(sample()));
         c.follow(false);

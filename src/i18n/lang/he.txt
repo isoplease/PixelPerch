@@ -892,8 +892,11 @@ That key was refused, or has no subscription	המפתח נדחה, או שאין 
 No answer yet: the key is kept and tried again	אין תשובה עדיין: המפתח נשמר וינוסה שוב
 {} left	נשארו {}
 Balance	יתרה
-{}: {} used	{}: {} נוצלו
-{}: {} used, resets {}	{}: {} נוצלו, מתאפס ב-{}
+AI limits	מגבלות AI
+Show on the dock	הצג בתחנת העגינה
+resets {}	מתאפס ב-{}
+Nothing known yet	עדיין לא ידוע דבר
+Paste its key in Settings first	הדבק קודם את המפתח בהגדרות
 Dock widgets	ווידג'טים בתחנת העגינה
 More beside the dock's clock; drag them into the order you like	עוד ליד השעון שבתחנת העגינה; אפשר לגרור אותם לסדר הרצוי
 Mouse and headset batteries	סוללות העכבר והאוזניות

@@ -13,11 +13,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::claude::unix;
-use super::codex::Limit;
+use super::codex::{Limit, RED};
 use crate::clipboard::secret;
-use crate::config::{Rgba, Theme, data_dir};
+use crate::config::{Theme, data_dir};
 use crate::events::{AppEvent, EventSender};
-use crate::i18n::{tr, trf};
+use crate::i18n::tr;
 use crate::layout::RectF;
 use crate::net::{self, Net};
 use crate::ui::brand::{Brand, Brands};
@@ -258,11 +258,6 @@ fn money(n: f64, currency: &str) -> String {
     if n >= 1000.0 { format!("{sign}{n:.0}") } else { format!("{sign}{n:.2}") }
 }
 
-/// "DeepSeek  $12.34 left"
-pub fn tip(b: Option<&Balance>) -> String {
-    b.map_or(String::new(), |b| format!("DeepSeek  {}", trf("{} left", &[&b.left])))
-}
-
 const LOGO: f32 = 18.0;
 const GAP: f32 = 6.0;
 const ROW_H: f32 = 15.0;
@@ -275,7 +270,7 @@ thread_local! {
 pub fn draw(p: &mut Painter, cell: RectF, b: &Balance, theme: &Theme, narrow: bool) {
     let mid = cell.y + cell.h / 2.0;
     let logo = |p: &mut Painter, x: f32, y: f32| LOGOS.with_borrow_mut(|l| l.draw(p, Brand::DeepSeek, RectF { x, y, w: LOGO, h: LOGO }));
-    let color = if b.is_empty { Rgba(0xF0, 0x4F, 0x4F, 0xFF) } else { theme.text };
+    let color = if b.is_empty { RED } else { theme.text };
     let st = TextStyle { size: 11.0, color, align: Align::Left, ..TextStyle::default() };
     if narrow {
         logo(p, cell.x + (cell.w - LOGO) / 2.0, mid - LOGO - 1.0);

@@ -168,6 +168,7 @@ impl Host {
             }
             self.tip.hide();
             self.close_peek();
+            self.close_flyout();
         }
         self.drag_to(i, x, y);
         true
@@ -304,11 +305,7 @@ fn sys_item(h: BarHit) -> Option<StatusItem> {
         BarHit::Quick => StatusItem::Quick,
         BarHit::Battery => StatusItem::Battery,
         BarHit::Devices => StatusItem::Devices,
-        BarHit::Codex => StatusItem::Codex,
-        BarHit::Claude => StatusItem::Claude,
-        BarHit::Gemini => StatusItem::Gemini,
-        BarHit::OpenCode => StatusItem::OpenCode,
-        BarHit::DeepSeek => StatusItem::DeepSeek,
+        BarHit::Quotas => StatusItem::Quotas,
         BarHit::Weather => StatusItem::Weather,
         BarHit::DeskIcons => StatusItem::Icons,
         BarHit::Clock => StatusItem::Clock,

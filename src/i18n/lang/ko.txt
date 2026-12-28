@@ -891,8 +891,11 @@ That key was refused, or has no subscription	키가 거부되었거나 구독이
 No answer yet: the key is kept and tried again	아직 응답이 없습니다. 키를 보관하고 다시 시도합니다
 {} left	{} 남음
 Balance	잔액
-{}: {} used	{}: {} 사용
-{}: {} used, resets {}	{}: {} 사용, {}에 초기화
+AI limits	AI 한도
+Show on the dock	독에 표시
+resets {}	{}에 초기화
+Nothing known yet	아직 정보가 없습니다
+Paste its key in Settings first	먼저 설정에서 키를 붙여넣으세요
 Dock widgets	독 위젯
 More beside the dock's clock; drag them into the order you like	독의 시계 옆에 더 표시합니다. 끌어서 순서를 바꿀 수 있습니다
 Mouse and headset batteries	마우스와 헤드셋 배터리

@@ -891,8 +891,11 @@ That key was refused, or has no subscription	La clave fue rechazada o no tiene s
 No answer yet: the key is kept and tried again	Aún sin respuesta: la clave se guarda y se volverá a probar
 {} left	Quedan {}
 Balance	Saldo
-{}: {} used	{}: {} usado
-{}: {} used, resets {}	{}: {} usado, se renueva el {}
+AI limits	Límites de IA
+Show on the dock	Mostrar en el dock
+resets {}	se renueva el {}
+Nothing known yet	Aún no se sabe nada
+Paste its key in Settings first	Primero pega su clave en Configuración
 Dock widgets	Widgets del dock
 More beside the dock's clock; drag them into the order you like	Más junto al reloj del dock; arrástralos al orden que quieras
 Mouse and headset batteries	Batería del ratón y los auriculares

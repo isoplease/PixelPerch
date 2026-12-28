@@ -13,6 +13,7 @@ A soft light in from the box's edge
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
+AI limits
 About this PC
 Accent colour
 Accessibility
@@ -439,6 +440,7 @@ Notes
 Nothing came out of that file
 Nothing copied yet
 Nothing counted here yet
+Nothing known yet
 Nothing on this day
 Nothing playing
 Nothing saved yet
@@ -502,6 +504,7 @@ Over maximised windows
 PC screen only
 Paired
 Partly cloudy
+Paste its key in Settings first
 Paste key
 Paste link
 Paste on click
@@ -605,6 +608,7 @@ Show hidden icons
 Show it
 Show notch
 Show notifications
+Show on the dock
 Show the current line on the closed island while playing
 Show tray icon
 Showers
@@ -855,6 +859,7 @@ min
 not on this PC yet
 now
 permission wasn't given
+resets {}
 theHUB on the dock
 there is no app to update
 under 1 min
@@ -886,8 +891,6 @@ under 1 min
 {}, feels like {}
 {}, plugged in
 {}: open the island and click Update
-{}: {} used
-{}: {} used, resets {}
 {}d
 {}h
 {}m

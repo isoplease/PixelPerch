@@ -48,7 +48,7 @@ fn in_triangle(p: (i32, i32), a: (i32, i32), b: (i32, i32), c: (i32, i32)) -> bo
     !(left && right)
 }
 
-fn pointer_in(r: RectI) -> bool {
+pub(super) fn pointer_in(r: RectI) -> bool {
     let mut p = POINT::default();
     unsafe { GetCursorPos(&mut p) }.is_ok() && r.contains(p.x, p.y)
 }

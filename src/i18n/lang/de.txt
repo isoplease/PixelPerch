@@ -891,8 +891,11 @@ That key was refused, or has no subscription	Der Schlüssel wurde abgelehnt oder
 No answer yet: the key is kept and tried again	Noch keine Antwort: Der Schlüssel bleibt und wird erneut versucht
 {} left	{} übrig
 Balance	Guthaben
-{}: {} used	{}: {} verbraucht
-{}: {} used, resets {}	{}: {} verbraucht, neu ab {}
+AI limits	KI-Limits
+Show on the dock	Im Dock zeigen
+resets {}	neu ab {}
+Nothing known yet	Noch nichts bekannt
+Paste its key in Settings first	Füge zuerst den Schlüssel in den Einstellungen ein
 Dock widgets	Dock-Widgets
 More beside the dock's clock; drag them into the order you like	Mehr neben der Uhr im Dock; ziehe sie in deine Reihenfolge
 Mouse and headset batteries	Akkus von Maus und Headset

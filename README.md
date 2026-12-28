@@ -321,6 +321,12 @@ Logitech mice and keyboards and SteelSeries Arctis Nova 7 headsets that use thei
 own USB receiver. What is switched off doesn't show; a mouse that sleeps keeps its
 last level for an hour.
 
+**The AIs' limits** share one place beside the dock's clock. Rest the pointer on it
+and a list opens with every AI you switched on in **Settings, Dock widgets**: how much
+is used, and when it starts anew. **Show on the dock** beside each puts that one on
+the dock itself, too. With none of them there, a small icon stays; a click on it
+opens the list. At first only Claude's shows on the dock.
+
 **Codex limits on the dock** (off at first) shows how much of Codex's limits is
 used, from the notes Codex keeps on this PC: nothing is asked online. A click opens
 Codex's own page about it.
@@ -340,7 +346,7 @@ and takes it out again. What you use elsewhere shows the next time agy runs.
 two services every five minutes, with your own API key: copy it and press
 **Paste key** in **Settings, Dock widgets**. The key is kept sealed for your Windows
 account and sent to its own service only. OpenCode shows the five hours and the
-fuller of the week and the month (all three when you point at it); DeepSeek shows
+fuller of the week and the month (all three in the list); DeepSeek shows
 the money left, as it has no limits. A click opens their own pages.
 
 **Weather on the dock** (off at first) shows the sky, the degrees and today's high

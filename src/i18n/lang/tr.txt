@@ -891,8 +891,11 @@ That key was refused, or has no subscription	Anahtar reddedildi ya da aboneliği
 No answer yet: the key is kept and tried again	Henüz yanıt yok: anahtar saklandı, yeniden denenecek
 {} left	{} kaldı
 Balance	Bakiye
-{}: {} used	{}: {} kullanıldı
-{}: {} used, resets {}	{}: {} kullanıldı, sıfırlanma {}
+AI limits	Yapay zekâ kotaları
+Show on the dock	Dock'ta göster
+resets {}	sıfırlanma {}
+Nothing known yet	Henüz bilgi yok
+Paste its key in Settings first	Önce Ayarlar'da anahtarını yapıştır
 Dock widgets	Dock öğeleri
 More beside the dock's clock; drag them into the order you like	Dock'taki saatin yanında daha fazlası; sürükleyerek istediğin sıraya koy
 Mouse and headset batteries	Mouse ve kulaklık pili

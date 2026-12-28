@@ -891,8 +891,11 @@ That key was refused, or has no subscription	Cette clé a été refusée, ou n'a
 No answer yet: the key is kept and tried again	Pas encore de réponse : la clé est gardée et sera réessayée
 {} left	Il reste {}
 Balance	Solde
-{}: {} used	{} : {} utilisés
-{}: {} used, resets {}	{} : {} utilisés, remis à zéro le {}
+AI limits	Limites des IA
+Show on the dock	Afficher dans le dock
+resets {}	remis à zéro le {}
+Nothing known yet	Rien de connu pour l'instant
+Paste its key in Settings first	Collez d'abord sa clé dans les paramètres
 Dock widgets	Widgets du dock
 More beside the dock's clock; drag them into the order you like	Plus à côté de l'horloge du dock ; faites-les glisser dans l'ordre voulu
 Mouse and headset batteries	Batterie de la souris et du casque

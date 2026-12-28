@@ -44,7 +44,6 @@ use crate::render::device::RenderDevice;
 use crate::render::glow::Glow;
 use crate::render::island::IslandVisual;
 use crate::render::shoulder::Edge;
-use crate::ui::brand::Brand;
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 
 pub const CLASS: PCWSTR = w!("PixelPerchBar");
@@ -183,15 +182,8 @@ pub enum BarHit {
     Tabs,
     /// The batteries of wireless devices; a click opens Windows' page for them.
     Devices,
-    /// Codex's limits; a click opens its page about them.
-    Codex,
-    /// Claude's limits; a click opens its page about them.
-    Claude,
-    /// Gemini's limits.
-    Gemini,
-    /// OpenCode Go's limits, and DeepSeek's balance; a click opens their pages.
-    OpenCode,
-    DeepSeek,
+    /// The AIs' limits; the pointer resting there opens their list.
+    Quotas,
     Clock,
     /// The strip that shows the desktop.
     Desktop,
@@ -280,16 +272,9 @@ pub struct BarScene {
     pub tabs: Option<super::islandtabs::Shown>,
     /// Empty when it is off, or none answers.
     pub devices: Vec<super::hid::Device>,
-    /// `None` when it is off, or Codex has noted nothing.
-    pub codex: Option<Vec<super::codex::Limit>>,
-    /// `None` when it is off, or not asked yet; empty when Claude
-    /// Code told none.
-    pub claude: Option<Vec<super::codex::Limit>>,
-    /// `None` when it is off, or agy has said nothing.
-    pub gemini: Option<Vec<super::codex::Limit>>,
-    /// `None` when it is off, or without a key that works.
-    pub opencode: Option<Vec<super::codex::Limit>>,
-    pub deepseek: Option<super::keyed::Balance>,
+    /// The AIs on the dock itself, with what they told; `None` while none is
+    /// switched on.
+    pub quotas: Option<Vec<super::quotas::Shown>>,
     /// `None` when its button is off.
     pub net: Option<Net>,
     /// The speed each way (bytes a second), when it always shows.
@@ -351,11 +336,7 @@ impl BarScene {
                 StatusItem::Battery => self.battery = None,
                 StatusItem::Quick => self.quick = false,
                 StatusItem::Devices => self.devices.clear(),
-                StatusItem::Codex => self.codex = None,
-                StatusItem::Claude => self.claude = None,
-                StatusItem::Gemini => self.gemini = None,
-                StatusItem::OpenCode => self.opencode = None,
-                StatusItem::DeepSeek => self.deepseek = None,
+                StatusItem::Quotas => self.quotas = None,
                 StatusItem::Weather => self.weather = None,
                 StatusItem::Clock => self.clock = None,
                 StatusItem::Media => self.media = None,
@@ -921,11 +902,7 @@ impl Bar {
             desk_icons: scene.desk_icons,
             media: scene.media.is_some(),
             devices: scene.devices.len(),
-            codex: scene.codex.is_some(),
-            claude: scene.claude.is_some(),
-            gemini: scene.gemini.is_some(),
-            opencode: scene.opencode.is_some(),
-            deepseek: scene.deepseek.is_some(),
+            quotas: scene.quotas.as_deref().map(super::quotas::room),
             clock: scene.clock.is_some(),
             clock_scale: clock_fit(scene.clock_scale, self.thick, vertical),
             // Their bars are rows: they fit only a dock that lies along them.
@@ -1036,8 +1013,8 @@ impl Bar {
                 // Its whole length shows, or it couldn't be found.
                 h if spacer(h) => wide_highlight(cell, self.side, self.thick - 2.0 * HIGHLIGHT_EDGE),
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Fold | BarHit::Tabs | BarHit::Mic | BarHit::Sound | BarHit::Quick
-                | BarHit::Battery | BarHit::Weather | BarHit::DeskIcons | BarHit::Media(_) | BarHit::Devices | BarHit::Codex | BarHit::Claude
-                | BarHit::Gemini | BarHit::OpenCode | BarHit::DeepSeek | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
+                | BarHit::Battery | BarHit::Weather | BarHit::DeskIcons | BarHit::Media(_) | BarHit::Devices | BarHit::Quotas
+                | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
                 BarHit::Desktop => wide_highlight(without_the_end(cell, self.side), self.side, self.thick - 2.0 * WIDE_INSET),
                 _ => {
                     highlight_rect(cell, self.side, if grows { 1.0 + GROWTH } else { 1.0 } * if app { self.icons } else { 1.0 })
@@ -1055,6 +1032,13 @@ impl Bar {
     pub fn hit(&self, x_px: i32, y_px: i32) -> Option<BarHit> {
         let s = self.monitor.scale;
         hit_at(&self.hits, x_px as f32 / s, y_px as f32 / s)
+    }
+
+    /// The page of the AI at a client point (physical px).
+    pub fn quota_page(&self, x_px: i32, y_px: i32) -> Option<&'static str> {
+        let s = self.monitor.scale;
+        let shown = self.scene.as_ref()?.quotas.as_ref()?;
+        super::quotas::page_at(self.parts.quotas?, shown, self.side.is_vertical(), x_px as f32 / s, y_px as f32 / s)
     }
 
     /// Where a part is on screen (physical px).
@@ -1201,11 +1185,7 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     v.extend(p.lang.map(|r| (r, BarHit::Lang)));
     v.extend(p.battery.map(|r| (r, BarHit::Battery)));
     v.extend(p.devices.map(|r| (r, BarHit::Devices)));
-    v.extend(p.codex.map(|r| (r, BarHit::Codex)));
-    v.extend(p.claude.map(|r| (r, BarHit::Claude)));
-    v.extend(p.gemini.map(|r| (r, BarHit::Gemini)));
-    v.extend(p.opencode.map(|r| (r, BarHit::OpenCode)));
-    v.extend(p.deepseek.map(|r| (r, BarHit::DeepSeek)));
+    v.extend(p.quotas.map(|r| (r, BarHit::Quotas)));
     v.extend(p.weather.map(|r| (r, BarHit::Weather)));
     v.extend(p.desk_icons.map(|r| (r, BarHit::DeskIcons)));
     v.extend(p.clock.map(|r| (r, BarHit::Clock)));
@@ -1383,20 +1363,8 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     if let Some(cell) = parts.devices {
         super::devices::draw(p, cell, &scene.devices, theme, battery_color(true, theme), side.is_vertical());
     }
-    if let (Some(cell), Some(limits)) = (parts.codex, &scene.codex) {
-        super::codex::draw(p, cell, Brand::ChatGpt, limits, theme, side.is_vertical());
-    }
-    if let (Some(cell), Some(limits)) = (parts.claude, &scene.claude) {
-        super::codex::draw(p, cell, Brand::Claude, limits, theme, side.is_vertical());
-    }
-    if let (Some(cell), Some(limits)) = (parts.gemini, &scene.gemini) {
-        super::codex::draw(p, cell, Brand::Gemini, limits, theme, side.is_vertical());
-    }
-    if let (Some(cell), Some(limits)) = (parts.opencode, &scene.opencode) {
-        super::codex::draw(p, cell, Brand::OpenCode, limits, theme, side.is_vertical());
-    }
-    if let (Some(cell), Some(left)) = (parts.deepseek, &scene.deepseek) {
-        super::keyed::draw(p, cell, left, theme, side.is_vertical());
+    if let (Some(cell), Some(shown)) = (parts.quotas, &scene.quotas) {
+        super::quotas::draw(p, cell, shown, theme, side.is_vertical());
     }
     if let (Some(cell), Some(now)) = (parts.weather, &scene.weather) {
         weather(p, cell, now, theme, side.is_vertical());
@@ -1887,8 +1855,8 @@ mod tests {
             accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
-            battery: Some((80, true)), battery_look: BatteryLook::Inside, weather: Some(super::super::weather::sample()), desk_icons: true, media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
-            gemini: Some(super::super::gemini::sample()), opencode: Some(super::super::keyed::sample_limits()), deepseek: Some(super::super::keyed::sample_balance()), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
+            battery: Some((80, true)), battery_look: BatteryLook::Inside, weather: Some(super::super::weather::sample()), desk_icons: true, media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), quotas: Some(quotas("claude")),
+            net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true, horus: 0.0, hub: 0.0,
             tasks: vec![TaskCell { running: true, ..TaskCell::default() }],
@@ -1899,15 +1867,14 @@ mod tests {
         assert_eq!(second.clock, main.clock);
         assert!(second.start && second.search && second.tasks.len() == 1);
         assert!(second.tray.is_empty() && second.chevron.is_none());
-        assert!(second.mic.is_none() && second.lang.is_none() && second.battery.is_none() && second.weather.is_none() && second.media.is_none() && second.codex.is_none() && second.claude.is_none() && second.devices.is_empty());
-        assert!(second.gemini.is_none() && second.opencode.is_none() && second.deepseek.is_none());
+        assert!(second.mic.is_none() && second.lang.is_none() && second.battery.is_none() && second.weather.is_none() && second.media.is_none() && second.quotas.is_none() && second.devices.is_empty());
         assert!(second.net.is_none() && second.net_rates.is_none() && second.sound.is_none());
         assert!(main.desk_icons && !second.desk_icons);
         assert!(!second.quick && !second.desktop && !second.desktop_line);
         // The network and the limits were picked for it.
-        let picked = make().only(|s| matches!(s, StatusItem::Network | StatusItem::Claude), false);
-        assert!(picked.net.is_some() && picked.net_rates.is_some() && picked.claude.is_some());
-        assert!(picked.codex.is_none() && picked.clock.is_none() && picked.chevron.is_none());
+        let picked = make().only(|s| matches!(s, StatusItem::Network | StatusItem::Quotas), false);
+        assert!(picked.net.is_some() && picked.net_rates.is_some() && picked.quotas.is_some());
+        assert!(picked.weather.is_none() && picked.clock.is_none() && picked.chevron.is_none());
     }
 
     #[test]
@@ -2101,7 +2068,7 @@ mod tests {
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
                 start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0, mic: None, lang: None, battery: None, battery_look: BatteryLook::Inside, weather: None, desk_icons: false, media: None, tabs: None,
-                devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
+                devices: Vec::new(), quotas: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
                 tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
             };
@@ -2157,6 +2124,16 @@ mod tests {
 
     const THICK: f32 = 48.0;
 
+    /// The AIs named in a picture's name, on the dock.
+    fn quotas(name: &str) -> Vec<super::super::quotas::Shown> {
+        crate::config::Quota::ALL.into_iter().filter(|q| name.contains(q.name())).map(|q| (q, super::super::quotas::sample(q))).collect()
+    }
+
+    /// "ai-list": none of them on the dock, just the icon.
+    fn with_quotas(name: &str) -> bool {
+        name.contains("ai-list") || !quotas(name).is_empty()
+    }
+
     /// "clock-125": its text that much larger.
     fn clock_scale(name: &str) -> f32 {
         name.split_once("clock-").and_then(|(_, n)| n.get(..3)?.parse::<f32>().ok()).map_or(1.0, |n| clock_fit(n / 100.0, THICK, false))
@@ -2186,8 +2163,8 @@ mod tests {
         let running: &[usize] = if spacers.is_empty() { &[0, 1, 2, 3, 6] } else { &[0, 1, 3, 4, 8] };
         let contents = Contents {
             fold: open, running, search: true, tasks: 8 + spacers.len(), spacers, chevron: true, mic: true, lang: true, net: true,
-            net_speed: true, battery: true, weather: name.contains("weather"), desk_icons: name.contains("icons"), clock_scale: clock_scale(name), media: name.contains("media"), codex: name.contains("codex"), claude: name.contains("claude"),
-            gemini: name.contains("gemini"), opencode: name.contains("opencode"), deepseek: name.contains("deepseek"), devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
+            net_speed: true, battery: true, weather: name.contains("weather"), desk_icons: name.contains("icons"), clock_scale: clock_scale(name), media: name.contains("media"), quotas: with_quotas(name).then(|| super::super::quotas::room(&quotas(name))),
+            devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
         let shown = name.split_once("tabs-").and_then(|(_, at)| TabsAt::ALL.into_iter().find(|t| at.starts_with(t.name()))).map(|at| {
             use crate::panels::PanelId;
@@ -2248,11 +2225,7 @@ mod tests {
                 }),
                 tabs: shown.clone(),
                 devices: if name.contains("batteries") { super::super::devices::sample() } else { Vec::new() },
-                codex: name.contains("codex").then(super::super::codex::sample),
-                claude: name.contains("claude").then(super::super::claude::sample),
-                gemini: name.contains("gemini").then(super::super::gemini::sample),
-                opencode: name.contains("opencode").then(super::super::keyed::sample_limits),
-                deepseek: name.contains("deepseek").then(super::super::keyed::sample_balance),
+                quotas: with_quotas(name).then(|| quotas(name)),
                 net: Some(Net::Wifi(Some(3))),
                 net_rates: Some((250.0, 125.0)),
                 sound: Some(Sound::of(0.5, false)),
@@ -2307,7 +2280,9 @@ mod tests {
     #[test]
     #[ignore = "a picture to check the fork's widgets with"]
     fn picture_dock_limits() {
-        picture("dock-bubbles-claude-gemini-opencode-deepseek", THICK, |_| Lens::default());
+        for name in ["dock-bubbles-claude-gemini-opencode-deepseek", "dock-bubbles-claude-weather", "dock-bubbles-ai-list-weather"] {
+            picture(name, THICK, |_| Lens::default());
+        }
     }
 
     #[test]

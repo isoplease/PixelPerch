@@ -891,8 +891,11 @@ That key was refused, or has no subscription	कुंजी अस्वीक�
 No answer yet: the key is kept and tried again	अभी कोई जवाब नहीं: कुंजी रखी गई है और फिर कोशिश होगी
 {} left	{} बाकी
 Balance	बैलेंस
-{}: {} used	{}: {} इस्तेमाल
-{}: {} used, resets {}	{}: {} इस्तेमाल, {} को रीसेट
+AI limits	AI की सीमाएँ
+Show on the dock	डॉक पर दिखाएँ
+resets {}	{} को रीसेट
+Nothing known yet	अभी कुछ पता नहीं
+Paste its key in Settings first	पहले सेटिंग्स में इसकी कुंजी पेस्ट करें
 Dock widgets	डॉक विजेट
 More beside the dock's clock; drag them into the order you like	डॉक की घड़ी के पास और चीज़ें; खींचकर मनचाहे क्रम में रखें
 Mouse and headset batteries	माउस और हेडसेट की बैटरी

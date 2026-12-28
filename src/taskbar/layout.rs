@@ -104,14 +104,8 @@ pub struct DockParts {
     pub media: Option<RectF>,
     /// Only when it's switched on and a wireless device answers.
     pub devices: Option<RectF>,
-    /// Only when it's switched on and Codex has noted its limits.
-    pub codex: Option<RectF>,
-    /// Only when it's switched on and Claude Code told Claude's limits.
-    pub claude: Option<RectF>,
-    /// Only when they are switched on and their limits, or balance, known.
-    pub gemini: Option<RectF>,
-    pub opencode: Option<RectF>,
-    pub deepseek: Option<RectF>,
+    /// The AIs' limits, side by side; only when one of them is switched on.
+    pub quotas: Option<RectF>,
     /// Only when it's switched on (the notch shows the time too).
     pub clock: Option<RectF>,
     /// Room kept for HORUS' mini bar, which draws itself over it.
@@ -171,12 +165,35 @@ impl DockParts {
             StatusItem::Weather => self.weather,
             StatusItem::Icons => self.desk_icons,
             StatusItem::Devices => self.devices,
-            StatusItem::Codex => self.codex,
-            StatusItem::Claude => self.claude,
-            StatusItem::Gemini => self.gemini,
-            StatusItem::OpenCode => self.opencode,
-            StatusItem::DeepSeek => self.deepseek,
+            StatusItem::Quotas => self.quotas,
             StatusItem::Clock => self.clock,
+        }
+    }
+}
+
+/// The AIs the dock shows itself: so many with limits, then DeepSeek's balance.
+/// With none of them there is an icon.
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct QuotaRoom {
+    pub limits: usize,
+    pub balance: bool,
+}
+
+impl QuotaRoom {
+    pub fn len(self, vertical: bool) -> f32 {
+        let (limits, balance) = if vertical { (CODEX_LEN_V, BALANCE_LEN_V) } else { (CODEX_LEN, BALANCE_LEN) };
+        match self {
+            QuotaRoom { limits: 0, balance: false } => TRAY_W,
+            q => q.limits as f32 * limits + if q.balance { balance } else { 0.0 },
+        }
+    }
+
+    /// Without the last of them; `None` once the icon goes too.
+    pub fn less(self) -> Option<Self> {
+        match self {
+            QuotaRoom { balance: true, .. } => Some(Self { balance: false, ..self }),
+            QuotaRoom { limits: 1.., .. } => Some(Self { limits: self.limits - 1, ..self }),
+            _ => None,
         }
     }
 }
@@ -215,11 +232,8 @@ pub struct Contents<'a> {
     pub media: bool,
     /// How many wireless devices show their battery.
     pub devices: usize,
-    pub codex: bool,
-    pub claude: bool,
-    pub gemini: bool,
-    pub opencode: bool,
-    pub deepseek: bool,
+    /// `None` while no AI is switched on.
+    pub quotas: Option<QuotaRoom>,
     pub clock: bool,
     /// How much larger its text is than usual: it takes that much more room.
     pub clock_scale: f32,
@@ -235,7 +249,7 @@ impl Contents<'_> {
     const EMPTY: Self = Self {
         no_start: false, fold: None, running: &[], search: false, tasks: 0, spacers: &[], tabs: 0, tabs_at: TabsAt::Start, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, weather: false, desk_icons: false, media: false, devices: 0, codex: false, claude: false, gemini: false, opencode: false, deepseek: false, clock: false, clock_scale: 1.0, horus: 0.0, hub: 0.0, desktop: false,
+        quick: false, battery: false, weather: false, desk_icons: false, media: false, devices: 0, quotas: None, clock: false, clock_scale: 1.0, horus: 0.0, hub: 0.0, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
     };
 }
@@ -250,11 +264,7 @@ impl Contents<'_> {
         match self {
             Self { weather: true, .. } => Some(Self { weather: false, ..self }),
             Self { devices: 1.., .. } => Some(Self { devices: 0, ..self }),
-            Self { deepseek: true, .. } => Some(Self { deepseek: false, ..self }),
-            Self { opencode: true, .. } => Some(Self { opencode: false, ..self }),
-            Self { gemini: true, .. } => Some(Self { gemini: false, ..self }),
-            Self { codex: true, .. } => Some(Self { codex: false, ..self }),
-            Self { claude: true, .. } => Some(Self { claude: false, ..self }),
+            Self { quotas: Some(q), .. } => Some(Self { quotas: q.less(), ..self }),
             Self { desk_icons: true, .. } => Some(Self { desk_icons: false, ..self }),
             Self { media: true, .. } => Some(Self { media: false, ..self }),
             // The user locked it there.
@@ -275,7 +285,7 @@ impl Default for Contents<'_> {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, fold, running, search, tasks, spacers, tabs, tabs_at, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, desk_icons, media, devices, codex, claude, gemini, opencode, deepseek, clock, clock_scale, horus, hub, desktop, status_order } = contents;
+    let Contents { no_start, fold, running, search, tasks, spacers, tabs, tabs_at, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, desk_icons, media, devices, quotas, clock, clock_scale, horus, hub, desktop, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
@@ -288,19 +298,10 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         (true, true) => WEATHER_LEN_V,
     };
     let devices_len = devices as f32 * if vertical { DEVICE_LEN_V } else { DEVICE_LEN };
-    let limits_len = if vertical { CODEX_LEN_V } else { CODEX_LEN };
-    let codex_len = if codex { limits_len } else { 0.0 };
-    let claude_len = if claude { limits_len } else { 0.0 };
-    let gemini_len = if gemini { limits_len } else { 0.0 };
-    let opencode_len = if opencode { limits_len } else { 0.0 };
-    let deepseek_len = match (deepseek, vertical) {
-        (false, _) => 0.0,
-        (true, false) => BALANCE_LEN,
-        (true, true) => BALANCE_LEN_V,
-    };
+    let quotas_len = quotas.map_or(0.0, |q| q.len(vertical));
     // With nothing after it, there is nothing to divide.
     let (horus_len, hub_len) = (horus.max(0.0), hub.max(0.0));
-    let divided = tray > 0 || chevron || mic || lang || net || sound || quick || battery || weather || desk_icons || devices > 0 || codex || claude || gemini || opencode || deepseek || clock || horus_len > 0.0 || hub_len > 0.0 || desktop;
+    let divided = tray > 0 || chevron || mic || lang || net || sound || quick || battery || weather || desk_icons || devices > 0 || quotas.is_some() || clock || horus_len > 0.0 || hub_len > 0.0 || desktop;
     // First in the order, the media keys stand before the line, not after it.
     let media_leads = media && divided && status_order[0] == StatusItem::Media;
     let divider_len = if divided || media { DIVIDER } else { 0.0 };
@@ -326,7 +327,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         (true, false) => LANG_LEN,
         (true, true) => LANG_LEN_V,
     };
-    let tail = media_gap + media_len + divider_len + if chevron { CHEVRON_W } else { 0.0 } + TRAY_W * tray as f32 + mic_len + lang_len + icons_len + battery_len + weather_len + devices_len + codex_len + claude_len + gemini_len + opencode_len + deepseek_len + clock_len + horus_len + hub_len + desktop_len;
+    let tail = media_gap + media_len + divider_len + if chevron { CHEVRON_W } else { 0.0 } + TRAY_W * tray as f32 + mic_len + lang_len + icons_len + battery_len + weather_len + devices_len + quotas_len + clock_len + horus_len + hub_len + desktop_len;
     let search_len = if search { button } else { 0.0 };
     let start_len = if no_start { 0.0 } else { button };
     let fold_len = if fold.is_some() { CHEVRON_W } else { 0.0 };
@@ -403,11 +404,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
             StatusItem::Quick => parts.quick = quick.then(|| take(TRAY_W)),
             StatusItem::Battery => parts.battery = battery.then(|| take(battery_len)),
             StatusItem::Devices => parts.devices = (devices > 0).then(|| take(devices_len)),
-            StatusItem::Codex => parts.codex = codex.then(|| take(codex_len)),
-            StatusItem::Claude => parts.claude = claude.then(|| take(claude_len)),
-            StatusItem::Gemini => parts.gemini = gemini.then(|| take(gemini_len)),
-            StatusItem::OpenCode => parts.opencode = opencode.then(|| take(opencode_len)),
-            StatusItem::DeepSeek => parts.deepseek = deepseek.then(|| take(deepseek_len)),
+            StatusItem::Quotas => parts.quotas = quotas.map(|_| take(quotas_len)),
             StatusItem::Icons => parts.desk_icons = desk_icons.then(|| take(TRAY_W)),
             StatusItem::Weather => parts.weather = weather.then(|| take(weather_len)),
             StatusItem::Clock => parts.clock = clock.then(|| take(clock_len)),
@@ -502,11 +499,7 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, from_start: bool) -
         desk_icons: parts.desk_icons.map(t),
         media: parts.media.map(t),
         devices: parts.devices.map(t),
-        codex: parts.codex.map(t),
-        claude: parts.claude.map(t),
-        gemini: parts.gemini.map(t),
-        opencode: parts.opencode.map(t),
-        deepseek: parts.deepseek.map(t),
+        quotas: parts.quotas.map(t),
         clock: parts.clock.map(t),
         horus: parts.horus.map(t),
         hub: parts.hub.map(t),
@@ -543,11 +536,7 @@ impl DockParts {
             desk_icons: self.desk_icons.map(m),
             media: self.media.map(m),
             devices: self.devices.map(m),
-            codex: self.codex.map(m),
-            claude: self.claude.map(m),
-            gemini: self.gemini.map(m),
-            opencode: self.opencode.map(m),
-            deepseek: self.deepseek.map(m),
+            quotas: self.quotas.map(m),
             clock: self.clock.map(m),
             horus: self.horus.map(m),
             hub: self.hub.map(m),
@@ -563,6 +552,9 @@ mod tests {
 
     /// Just the battery and the clock.
     const ENDS: Contents = Contents { battery: true, clock: true, ..Contents::EMPTY };
+
+    const ALL_QUOTAS: Option<QuotaRoom> = Some(QuotaRoom { limits: 4, balance: true });
+    const ONE_QUOTA: Option<QuotaRoom> = Some(QuotaRoom { limits: 1, balance: false });
 
     fn all_status_items() -> Contents<'static> {
         Contents {
@@ -683,7 +675,7 @@ mod tests {
 
     fn reordered_dock(vertical: bool) -> DockParts {
         use StatusItem::*;
-        let status_order = [Media, Clock, Quick, Battery, Sound, Tray, Network, Language, Mic, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Icons];
+        let status_order = [Media, Clock, Quick, Battery, Sound, Tray, Network, Language, Mic, Devices, Quotas, Weather, Icons];
         layout_dock(48.0, 900.0, vertical, Contents { status_order, ..all_status_items() }, BUTTON_W)
     }
 
@@ -867,17 +859,17 @@ mod tests {
 
     #[test]
     fn widgets_make_room_for_the_apps_on_a_short_dock() {
-        let all = Contents { tasks: 9, tray: 3, devices: 2, codex: true, claude: true, gemini: true, opencode: true, deepseek: true, weather: true, ..ENDS };
+        let all = Contents { tasks: 9, tray: 3, devices: 2, quotas: ALL_QUOTAS, weather: true, ..ENDS };
         for vertical in [false, true] {
             let full = layout_dock(48.0, 4000.0, vertical, all, BUTTON_W);
-            assert!(full.weather.is_some() && full.claude.is_some() && full.more.is_none());
+            assert!(full.weather.is_some() && full.quotas.is_some() && full.more.is_none());
             // With a little less than all of it, only apps go under "more".
             let less = layout_dock(48.0, full.len - 1.0, vertical, all, BUTTON_W);
             assert!(less.weather.is_some() && less.more.is_some());
             for max in (400..1200).step_by(20) {
                 let p = layout_dock(48.0, max as f32, vertical, all, BUTTON_W);
                 assert!(p.len <= max as f32, "{max}: it stays on the screen");
-                let widgets = [p.weather, p.devices, p.codex, p.claude, p.gemini, p.opencode, p.deepseek].iter().flatten().count();
+                let widgets = [p.weather, p.devices, p.quotas].iter().flatten().count();
                 assert!(widgets == 0 || p.tasks.len() + 1 >= APPS_FIRST, "{max}: {} apps, {widgets} widgets", p.tasks.len());
                 assert!(p.clock.is_some() && p.battery.is_some(), "{max}: the rest stays");
             }
@@ -885,14 +877,14 @@ mod tests {
     }
 
     #[test]
-    fn each_wireless_device_gets_room_before_codex() {
-        let all = Contents { codex: true, ..ENDS };
+    fn each_wireless_device_gets_room_before_the_ais() {
+        let all = Contents { quotas: ONE_QUOTA, ..ENDS };
         for (vertical, len) in [(false, DEVICE_LEN), (true, DEVICE_LEN_V)] {
             let along = |r: RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
             let with = layout_dock(48.0, 1536.0, vertical, Contents { devices: 3, ..all }, BUTTON_W);
             let without = layout_dock(48.0, 1536.0, vertical, all, BUTTON_W);
             let (at, size) = along(with.devices.expect("devices"));
-            assert_eq!((size, at + size, with.len), (3.0 * len, along(with.codex.unwrap()).0, without.len + 3.0 * len));
+            assert_eq!((size, at + size, with.len), (3.0 * len, along(with.quotas.unwrap()).0, without.len + 3.0 * len));
             assert_eq!(without.devices, None);
         }
         let alone = layout_dock(48.0, 1536.0, false, Contents { devices: 1, ..Contents::default() }, BUTTON_W);
@@ -900,52 +892,31 @@ mod tests {
     }
 
     #[test]
-    fn codex_sits_before_the_weather_and_moves_with_the_docks_end() {
-        let all = Contents { codex: true, weather: true, ..ENDS };
-        for (vertical, len) in [(false, CODEX_LEN), (true, CODEX_LEN_V)] {
-            let along = |r: RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
-            let with = layout_dock(48.0, 1536.0, vertical, all, BUTTON_W);
-            let without = layout_dock(48.0, 1536.0, vertical, Contents { codex: false, ..all }, BUTTON_W);
-            let (at, size) = along(with.codex.expect("codex"));
-            assert_eq!((size, at + size, with.len), (len, along(with.weather.unwrap()).0, without.len + len));
-            assert_eq!(without.codex, None);
-        }
-        let alone = layout_dock(48.0, 1536.0, false, Contents { codex: true, ..Contents::default() }, BUTTON_W);
-        assert_eq!(alone.divider.w, DIVIDER);
-        assert_eq!(stretch(&alone, alone.len + 100.0, false, true).codex.map(|r| r.x), alone.codex.map(|r| r.x + 100.0));
-    }
-
-    #[test]
-    fn gemini_opencode_and_deepseek_follow_claude() {
-        let all = Contents { claude: true, gemini: true, opencode: true, deepseek: true, ..ENDS };
+    fn the_ais_sit_together_before_the_weather_and_move_with_the_docks_end() {
+        let icon = QuotaRoom::default();
         for (vertical, len, last) in [(false, CODEX_LEN, BALANCE_LEN), (true, CODEX_LEN_V, BALANCE_LEN_V)] {
             let along = |r: RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
-            let with = layout_dock(48.0, 1536.0, vertical, all, BUTTON_W);
-            let without = layout_dock(48.0, 1536.0, vertical, Contents { gemini: false, opencode: false, deepseek: false, ..all }, BUTTON_W);
-            let at = along(with.claude.unwrap()).0;
-            let cells = [with.gemini, with.opencode, with.deepseek].map(|r| along(r.unwrap()));
-            assert_eq!(cells, [(at + len, len), (at + 2.0 * len, len), (at + 3.0 * len, last)]);
-            assert_eq!(with.len, without.len + 2.0 * len + last);
+            let lay = |quotas| layout_dock(48.0, 1536.0, vertical, Contents { quotas, weather: true, ..ENDS }, BUTTON_W);
+            let without = lay(None);
+            assert_eq!(without.quotas, None);
+            for (room, want) in [(ONE_QUOTA.unwrap(), len), (ALL_QUOTAS.unwrap(), 4.0 * len + last), (icon, TRAY_W)] {
+                let with = lay(Some(room));
+                let (at, size) = along(with.quotas.expect("the AIs"));
+                assert_eq!((size, at + size, with.len), (want, along(with.weather.unwrap()).0, without.len + want));
+            }
         }
-        let alone = layout_dock(48.0, 1536.0, false, Contents { deepseek: true, ..Contents::default() }, BUTTON_W);
+        let alone = layout_dock(48.0, 1536.0, false, Contents { quotas: Some(icon), ..Contents::default() }, BUTTON_W);
         assert_eq!(alone.divider.w, DIVIDER);
-        assert_eq!(stretch(&alone, alone.len + 100.0, false, true).deepseek.map(|r| r.x), alone.deepseek.map(|r| r.x + 100.0));
+        assert_eq!(stretch(&alone, alone.len + 100.0, false, true).quotas.map(|r| r.x), alone.quotas.map(|r| r.x + 100.0));
     }
 
     #[test]
-    fn claude_sits_after_codex_and_moves_with_the_docks_end() {
-        let all = Contents { codex: true, claude: true, ..ENDS };
-        for (vertical, len) in [(false, CODEX_LEN), (true, CODEX_LEN_V)] {
-            let along = |r: RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
-            let with = layout_dock(48.0, 1536.0, vertical, all, BUTTON_W);
-            let without = layout_dock(48.0, 1536.0, vertical, Contents { claude: false, ..all }, BUTTON_W);
-            let (codex, own) = (along(with.codex.unwrap()), along(with.claude.expect("claude")));
-            assert_eq!((own, with.len), ((codex.0 + codex.1, len), without.len + len));
-            assert_eq!(without.claude, None);
-        }
-        let alone = layout_dock(48.0, 1536.0, false, Contents { claude: true, ..Contents::default() }, BUTTON_W);
-        assert_eq!(alone.divider.w, DIVIDER);
-        assert_eq!(stretch(&alone, alone.len + 100.0, false, true).claude.map(|r| r.x), alone.claude.map(|r| r.x + 100.0));
+    fn on_a_short_dock_the_ais_go_one_by_one_and_their_icon_last() {
+        let lay = |max: f32| layout_dock(48.0, max, false, Contents { tasks: 6, quotas: ALL_QUOTAS, ..ENDS }, BUTTON_W);
+        let mut seen: Vec<Option<f32>> = (300..1100).rev().map(|max| lay(max as f32).quotas.map(|r| r.w)).collect();
+        seen.dedup();
+        let limits = |n: usize| Some(n as f32 * CODEX_LEN);
+        assert_eq!(seen, [Some(4.0 * CODEX_LEN + BALANCE_LEN), limits(4), limits(3), limits(2), limits(1), Some(TRAY_W), None]);
     }
 
     #[test]
@@ -1075,7 +1046,7 @@ mod tests {
 
     #[test]
     fn opening_the_apps_sends_no_widget_away() {
-        let c = Contents { tasks: 12, weather: true, claude: true, codex: true, gemini: true, ..ENDS };
+        let c = Contents { tasks: 12, weather: true, quotas: Some(QuotaRoom { limits: 3, balance: false }), ..ENDS };
         for len in [500.0, 700.0, 900.0] {
             let at = |open| layout_dock(48.0, len, false, Contents { fold: Some(open), ..c }, BUTTON_W);
             let (shut, open) = (at(0.0), at(1.0));

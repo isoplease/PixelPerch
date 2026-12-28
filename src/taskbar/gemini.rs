@@ -126,10 +126,6 @@ impl Gemini {
     pub fn now(&self) -> Option<Vec<Limit>> {
         (!self.limits.is_empty()).then(|| codex::as_of_now(&self.limits))
     }
-
-    pub fn tip(&self) -> String {
-        codex::tip("Gemini", &self.now().unwrap_or_default())
-    }
 }
 
 /// agy's settings, where agy has been used.
@@ -290,7 +286,7 @@ mod tests {
         let mut g = Gemini::default();
         assert!(!g.take(news(sample())) && g.now().is_none());
         g.on = true;
-        assert!(!g.take(news(vec![])) && g.now().is_none() && g.tip().is_empty());
+        assert!(!g.take(news(vec![])) && g.now().is_none());
         assert!(g.take(news(sample())) && !g.take(news(sample())), "drawn once");
         assert_eq!(g.now(), Some(sample()));
     }
