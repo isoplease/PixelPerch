@@ -74,17 +74,21 @@ const HIGHLIGHT_APART: f32 = 4.0;
 const HIGHLIGHT_RADIUS: f32 = 7.0;
 /// The battery's and clock's highlight: this far inside their cell (DIP).
 const WIDE_INSET: f32 = 3.0;
+/// What `bubble_round` is until the user changes it.
+const USUAL_ROUND: f32 = crate::config::BUBBLE_CORNERS / 100.0;
 const HOVER_ALPHA: u8 = 0x1A;
 /// The glass's lit rim, on the side facing the middle of the screen.
 const RIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x1A);
 /// The box behind each item beside the clock.
-const BUBBLE_RADIUS: f32 = 9.0;
 const BUBBLE_ALPHA: u8 = 0x10;
 const BUBBLE_EDGE: u8 = 0x20;
+/// The clock's box is this much longer with round ends, which would cut into
+/// the date's (DIP).
+const CLOCK_MORE: f32 = 10.0;
 /// The light in the clock's box: how far in from the edge it reaches (DIP; any
 /// deeper than the corners are round, and rays show in them), how strong it
 /// is there, and the edge itself.
-const CLOCK_LIGHT: f32 = BUBBLE_RADIUS;
+const CLOCK_LIGHT: f32 = 9.0;
 const CLOCK_LIGHT_ALPHA: f32 = 165.0;
 const CLOCK_EDGE: u8 = 0xB8;
 const LINE_H: f32 = 16.0;
@@ -250,9 +254,11 @@ pub struct BarScene {
     pub search_color: Option<Rgba>,
     /// A box behind each item beside the clock.
     pub bubbles: bool,
-    /// The light in the clock's box, the time's and the date's own colours, and
-    /// how much larger the text is to be.
-    pub clock_color: Option<Rgba>,
+    /// How round the corners of these and of the clock's box are (0 to 1).
+    pub bubble_round: f32,
+    /// The light in the clock's box and its strength (0 to 1), the time's and
+    /// the date's own colours, and how much larger the text is to be.
+    pub clock_light: Option<(Rgba, f32)>,
     pub clock_text: [Option<Rgba>; 2],
     pub clock_scale: f32,
     /// With the Start button (#40).
@@ -905,6 +911,7 @@ impl Bar {
             quotas: scene.quotas.as_deref().map(super::quotas::room),
             clock: scene.clock.is_some(),
             clock_scale: clock_fit(scene.clock_scale, self.thick, vertical),
+            clock_more: if scene.bubbles || scene.clock_light.is_some() { CLOCK_MORE * rounder(scene.bubble_round) } else { 0.0 },
             // Their bars are rows: they fit only a dock that lies along them.
             horus: if vertical { 0.0 } else { scene.horus },
             hub: if vertical { 0.0 } else { scene.hub },
@@ -983,10 +990,11 @@ impl Bar {
     fn light_up(&mut self) {
         let s = self.monitor.scale;
         let color = self.scene.as_ref().and_then(|b| b.media.as_ref()).and_then(|m| m.glow);
+        let round = self.scene.as_ref().map_or(0.0, |b| b.bubble_round);
         let glow = self.parts.media.zip(color).filter(|_| self.hiding.place() == Place::Out).map(|(r, color)| {
             let r = bubble_rect(r, self.side);
             let at = RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s };
-            Glow { at, radius: BUBBLE_RADIUS * s, color, breathes: crate::ui::hover::animations_on() }
+            Glow { at, radius: bubble_radius(r, self.side, round) * s, color, breathes: crate::ui::hover::animations_on() }
         });
         if let Err(e) = self.visual.set_glow(glow) {
             log::debug(&format!("the media keys' light failed: {e}"));
@@ -1001,6 +1009,9 @@ impl Bar {
         // It glides straight to the size its icon is growing to.
         let full = self.lens.on.then(|| self.thick + rest_swell() + BUMP);
         let spacer = |hit: &BarHit| matches!(hit, BarHit::Task(i) if self.scene.as_ref().and_then(|s| s.tasks.get(*i)).is_some_and(|t| t.spacer.is_some()));
+        // Which buttons are in a box: all of them, or the clock with a light.
+        let (bubbles, lit, round) = self.scene.as_ref().map_or((false, false, 0.0), |s| (s.bubbles, s.clock_light.is_some(), s.bubble_round));
+        let mut radius = HIGHLIGHT_RADIUS;
         let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
             let cell = match full {
                 Some(t) if vertical => RectF { x: 0.0, w: t, ..*r },
@@ -1012,6 +1023,14 @@ impl Bar {
             let r = match hit {
                 // Its whole length shows, or it couldn't be found.
                 h if spacer(h) => wide_highlight(cell, self.side, self.thick - 2.0 * HIGHLIGHT_EDGE),
+                BarHit::Mic | BarHit::Sound | BarHit::Quick | BarHit::Battery | BarHit::Weather | BarHit::DeskIcons | BarHit::Media(_)
+                | BarHit::Devices | BarHit::Quotas | BarHit::Clock | BarHit::Lang | BarHit::Net
+                    if bubbles || (lit && *hit == BarHit::Clock) =>
+                {
+                    let (r, own) = highlight_in_bubble(cell, self.side, round);
+                    radius = own;
+                    r
+                }
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Fold | BarHit::Tabs | BarHit::Mic | BarHit::Sound | BarHit::Quick
                 | BarHit::Battery | BarHit::Weather | BarHit::DeskIcons | BarHit::Media(_) | BarHit::Devices | BarHit::Quotas
                 | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
@@ -1023,7 +1042,7 @@ impl Bar {
             RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s }
         });
         let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
-        if let Err(e) = self.visual.set_highlight(cell, HIGHLIGHT_RADIUS * s, c) {
+        if let Err(e) = self.visual.set_highlight(cell, radius * s, c) {
             log::debug(&format!("taskbar hover failed: {e}"));
         }
     }
@@ -1275,11 +1294,14 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, rim_colour(theme), lit, dark);
     if scene.bubbles {
         let c = theme.text;
-        // A clock with a light brings its own box.
-        for r in parts.bubbles(side.is_vertical()).into_iter().filter(|r| scene.clock_color.is_none() || Some(*r) != parts.clock) {
+        for r in parts.bubbles(side.is_vertical()) {
+            // A clock with a light brings its own box; the weaker that is, the
+            // more of the usual one is left.
+            let left = scene.clock_light.filter(|_| Some(r) == parts.clock).map_or(1.0, |(_, strength)| 1.0 - strength);
             let r = bubble_rect(r, side);
-            p.round_rect(r, BUBBLE_RADIUS, Rgba(c.0, c.1, c.2, BUBBLE_ALPHA));
-            p.round_rect_stroke(r, BUBBLE_RADIUS, hair, Rgba(c.0, c.1, c.2, BUBBLE_EDGE));
+            let radius = bubble_radius(r, side, scene.bubble_round);
+            p.round_rect(r, radius, Rgba(c.0, c.1, c.2, dimmed(BUBBLE_ALPHA, left)));
+            p.round_rect_stroke(r, radius, hair, Rgba(c.0, c.1, c.2, dimmed(BUBBLE_EDGE, left)));
         }
     }
     if has_room(parts.start) {
@@ -1374,8 +1396,8 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     }
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
         let r = bubble_rect(cell, side);
-        if let Some(c) = scene.clock_color {
-            lit_box(p, r, hair, c);
+        if let Some((c, strength)) = scene.clock_light {
+            lit_box(p, r, bubble_radius(r, side, scene.bubble_round), hair, c, strength);
         }
         clock(p, cell, r.h, theme, now, scene.clock_text, look.clock);
     }
@@ -1493,6 +1515,35 @@ fn tray_highlight(cell: RectF, side: Side) -> RectF {
 fn bubble_rect(r: RectF, side: Side) -> RectF {
     let across = if side.is_vertical() { r.w } else { r.h };
     wide_highlight(r, side, (across - 2.0 * HIGHLIGHT_EDGE).max(2.0 * LINE_H + 2.0).min(across))
+}
+
+/// How round the corners of the bubble `r` are when `round` of the way from
+/// sharp to a half circle is chosen. It goes by the dock's thickness, so a
+/// narrow one has the corners of its neighbours as far as it has room.
+fn bubble_radius(r: RectF, side: Side, round: f32) -> f32 {
+    let across = if side.is_vertical() { r.w } else { r.h };
+    (across / 2.0 * round).min(r.w.min(r.h) / 2.0)
+}
+
+/// How far the corners are on their way from the usual ones to a half circle.
+fn rounder(round: f32) -> f32 {
+    ((round - USUAL_ROUND) / (1.0 - USUAL_ROUND)).max(0.0)
+}
+
+/// The highlight of a button inside a bubble, and its radius: the bubble's own
+/// corners. A single icon's gets shorter as those get rounder than usual, or it
+/// would stick out at a round end.
+fn highlight_in_bubble(cell: RectF, side: Side, round: f32) -> (RectF, f32) {
+    let h = tray_highlight(cell, side);
+    let (along, across) = if side.is_vertical() { (h.h, h.w) } else { (h.w, h.h) };
+    let radius = bubble_radius(h, side, round);
+    let rounder = rounder(round);
+    if rounder == 0.0 || along >= TRAY_W {
+        return (h, radius);
+    }
+    let (along, across) = (along - HIGHLIGHT_APART * rounder, across - (across - along + HIGHLIGHT_APART) * rounder);
+    let (w, h) = if side.is_vertical() { (across, along) } else { (along, across) };
+    (RectF { x: cell.x + (cell.w - w) / 2.0, y: cell.y + (cell.h - h) / 2.0, w, h }, radius.min(along / 2.0))
 }
 
 /// The battery's icon and the start of its percentage, centred together.
@@ -1682,20 +1733,55 @@ fn clock_fit(chosen: f32, thick: f32, vertical: bool) -> f32 {
     chosen.min(most / TEXT_SIZE).max(1.0)
 }
 
-/// A box whose edge shines inwards in `c`. Lines of growing width lie over each
-/// other from the edge in, so the light dies away without a step or a seam.
-fn lit_box(p: &mut Painter, r: RectF, hair: f32, c: Rgba) {
+/// A box whose edge shines inwards in `c`, as strongly as `strength` says (0 to
+/// 1). Lines of growing width lie over each other from the edge in, so the light
+/// dies away without a step or a seam.
+fn lit_box(p: &mut Painter, r: RectF, radius: f32, hair: f32, c: Rgba, strength: f32) {
     let n = (CLOCK_LIGHT / hair).round().max(1.0);
-    for (width, alpha) in edge_light(n as u32) {
-        p.round_rect_stroke(r, BUBBLE_RADIUS, width as f32 * hair, Rgba(c.0, c.1, c.2, alpha));
+    for (width, alpha) in edge_light(n as u32, strength) {
+        let (width, c) = (width as f32 * hair, Rgba(c.0, c.1, c.2, alpha));
+        if radius < CLOCK_LIGHT {
+            p.fill_polygon(&band(r, radius, width), c);
+        } else {
+            p.round_rect_stroke(r, radius, width, c);
+        }
     }
-    p.round_rect_stroke(r, BUBBLE_RADIUS, hair, Rgba(c.0, c.1, c.2, CLOCK_EDGE));
+    p.round_rect_stroke(r, radius, hair, Rgba(c.0, c.1, c.2, dimmed(CLOCK_EDGE, strength)));
+}
+
+/// The edge of a box, `width` thick, whose corners are less round outside than
+/// the light is deep. Inside it is as round as it always is: a line of even
+/// width would show rays in such corners.
+fn band(r: RectF, radius: f32, width: f32) -> Vec<Vector2> {
+    let (mut pts, inner) = (outline(r, radius), outline(r.inset(width), (CLOCK_LIGHT - width).max(0.0)));
+    // Round the outside, across, and back round the inside: one path.
+    pts.push(pts[0]);
+    pts.push(inner[0]);
+    pts.extend(inner.into_iter().rev());
+    pts
+}
+
+/// The points round a box with corners as round as `radius`.
+fn outline(r: RectF, radius: f32) -> Vec<Vector2> {
+    const STEPS: usize = 8;
+    let middles = [(r.x + radius, r.y + radius), (r.x + r.w - radius, r.y + radius), (r.x + r.w - radius, r.y + r.h - radius), (r.x + radius, r.y + r.h - radius)];
+    middles.into_iter().zip([2.0, 3.0, 0.0, 1.0]).flat_map(|((x, y), quarter)| {
+        (0..=STEPS).map(move |i| {
+            let (sin, cos) = (FRAC_PI_2 * (quarter + i as f32 / STEPS as f32)).sin_cos();
+            Vector2 { x: x + radius * cos, y: y + radius * sin }
+        })
+    }).collect()
+}
+
+/// `alpha` with only `part` of it left (0 to 1).
+fn dimmed(alpha: u8, part: f32) -> u8 {
+    (f32::from(alpha) * part).round() as u8
 }
 
 /// The widths (in pixels) and strengths of the lines that make a light `n`
 /// pixels deep: together strong at the edge, then ever weaker.
-fn edge_light(n: u32) -> Vec<(u32, u8)> {
-    let left = |d: u32| (CLOCK_LIGHT_ALPHA * (1.0 - d as f32 / n as f32).powf(1.7)).round();
+fn edge_light(n: u32, strength: f32) -> Vec<(u32, u8)> {
+    let left = |d: u32| (CLOCK_LIGHT_ALPHA * strength * (1.0 - d as f32 / n as f32).powf(1.7)).round();
     (1..=n).map(|d| (d, (left(d - 1) - left(d)) as u8)).filter(|(_, a)| *a > 0).collect()
 }
 
@@ -1852,7 +1938,7 @@ mod tests {
     fn a_secondary_dock_without_a_tray_keeps_only_the_clock_after_apps() {
         let make = || BarScene {
             clock: Some(("16:00".into(), "17/12/2026".into())),
-            accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0,
+            accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, bubble_round: 0.45, clock_light: None, clock_text: [None; 2], clock_scale: 1.0,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
             battery: Some((80, true)), battery_look: BatteryLook::Inside, weather: Some(super::super::weather::sample()), desk_icons: true, media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), quotas: Some(quotas("claude")),
@@ -1895,12 +1981,58 @@ mod tests {
     }
 
     #[test]
+    fn bubbles_go_from_sharp_to_a_half_circle() {
+        for side in [Side::Bottom, Side::Left] {
+            let turn = |r: RectF| if side.is_vertical() { RectF { x: r.y, y: r.x, w: r.h, h: r.w } } else { r };
+            let wide = bubble_rect(turn(RectF { x: 0.0, y: 0.0, w: 90.0, h: 48.0 }), side);
+            assert_eq!([0.0, USUAL_ROUND, 1.0].map(|n| bubble_radius(wide, side, n)), [0.0, 9.0, 20.0]);
+            // A narrow one has its neighbours' corners, as far as it has room.
+            let narrow = bubble_rect(turn(RectF { x: 0.0, y: 0.0, w: TRAY_W, h: 48.0 }), side);
+            assert_eq!([USUAL_ROUND, 1.0].map(|n| bubble_radius(narrow, side, n)), [9.0, 12.0]);
+        }
+    }
+
+    #[test]
+    fn a_button_lit_at_the_round_end_of_a_bubble_stays_inside_it() {
+        let end = RectF { x: 0.0, y: 0.0, w: TRAY_W, h: 48.0 };
+        let bubble = bubble_rect(RectF { w: 3.0 * TRAY_W, ..end }, Side::Bottom);
+        let (h, r) = highlight_in_bubble(end, Side::Bottom, 1.0);
+        let round = bubble_radius(bubble, Side::Bottom, 1.0);
+        let (dx, dy) = (bubble.x + round - (h.x + r), bubble.y + round - (h.y + r));
+        assert!(dx.max(0.0).hypot(dy.max(0.0)) + r <= round, "{h:?} with {r}");
+        // As it was before while the corners are as usual, and a widget's is its box.
+        assert_eq!(highlight_in_bubble(end, Side::Bottom, USUAL_ROUND).0, tray_highlight(end, Side::Bottom));
+        let widget = RectF { w: 90.0, ..end };
+        assert_eq!(highlight_in_bubble(widget, Side::Bottom, 1.0), (bubble_rect(widget, Side::Bottom), 20.0));
+    }
+
+    #[test]
+    fn the_clocks_light_stays_in_a_box_with_sharp_corners() {
+        // The area inside a path that may turn back into itself.
+        let area = |p: &[Vector2]| (0..p.len()).map(|i| (p[i], p[(i + 1) % p.len()])).map(|(a, b)| a.x * b.y - b.x * a.y).sum::<f32>().abs() / 2.0;
+        let r = RectF { x: 10.0, y: 4.0, w: 68.0, h: 40.0 };
+        for radius in [0.0, 3.0, 8.0] {
+            for width in [0.5, 4.0, CLOCK_LIGHT] {
+                let b = band(r, radius, width);
+                assert!(b.iter().all(|p| p.x > r.x - 0.01 && p.x < r.x + r.w + 0.01 && p.y > r.y - 0.01 && p.y < r.y + r.h + 0.01));
+                let round = |r: RectF, radius: f32| r.w * r.h - (4.0 - std::f32::consts::PI) * radius * radius;
+                let want = round(r, radius) - round(r.inset(width), CLOCK_LIGHT - width);
+                assert!((area(&b) - want).abs() < 3.0, "{radius} {width}: {} for {want}", area(&b));
+            }
+        }
+    }
+
+    #[test]
     fn the_clocks_light_is_strongest_at_the_edge() {
         for n in [13, 20, 26] {
-            let lines = edge_light(n);
+            let lines = edge_light(n, 1.0);
             assert_eq!(lines.iter().map(|(_, a)| f32::from(*a)).sum::<f32>(), CLOCK_LIGHT_ALPHA);
             assert!(lines.iter().all(|(w, _)| *w <= n) && lines[0].1 > lines[lines.len() - 1].1);
+            // Turned down it is weaker everywhere, and gone at nothing.
+            let sum = |strength| edge_light(n, strength).iter().map(|(_, a)| u32::from(*a)).sum::<u32>();
+            assert_eq!([0.0, 0.2, 0.6].map(sum), [0, 33, 99]);
         }
+        assert_eq!([0.0, 0.5, 1.0].map(|s| dimmed(CLOCK_EDGE, s)), [0, CLOCK_EDGE / 2, CLOCK_EDGE]);
     }
 
     #[test]
@@ -2067,7 +2199,7 @@ mod tests {
             let task = |i| TaskCell { running: i == 4, ..TaskCell::default() };
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
-                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0, mic: None, lang: None, battery: None, battery_look: BatteryLook::Inside, weather: None, desk_icons: false, media: None, tabs: None,
+                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, bubble_round: 0.45, clock_light: None, clock_text: [None; 2], clock_scale: 1.0, mic: None, lang: None, battery: None, battery_look: BatteryLook::Inside, weather: None, desk_icons: false, media: None, tabs: None,
                 devices: Vec::new(), quotas: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
                 tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
@@ -2145,6 +2277,11 @@ mod tests {
         (level.unwrap_or(84), name.contains("plugged"))
     }
 
+    /// "corners-100": as round as that.
+    fn bubble_round(name: &str) -> f32 {
+        name.split_once("corners-").and_then(|(_, n)| n.parse::<f32>().ok()).unwrap_or(crate::config::BUBBLE_CORNERS) / 100.0
+    }
+
     /// The dock with made-up apps, at the bottom of `h` DIP.
     fn picture(name: &str, h: f32, lens: impl Fn(f32) -> Lens) {
         use crate::ui::painter::shot;
@@ -2163,7 +2300,7 @@ mod tests {
         let running: &[usize] = if spacers.is_empty() { &[0, 1, 2, 3, 6] } else { &[0, 1, 3, 4, 8] };
         let contents = Contents {
             fold: open, running, search: true, tasks: 8 + spacers.len(), spacers, chevron: true, mic: true, lang: true, net: true,
-            net_speed: true, battery: true, weather: name.contains("weather"), desk_icons: name.contains("icons"), clock_scale: clock_scale(name), media: name.contains("media"), quotas: with_quotas(name).then(|| super::super::quotas::room(&quotas(name))),
+            net_speed: true, battery: true, weather: name.contains("weather"), desk_icons: name.contains("icons"), clock_scale: clock_scale(name), clock_more: CLOCK_MORE * rounder(bubble_round(name)), media: name.contains("media"), quotas: with_quotas(name).then(|| super::super::quotas::room(&quotas(name))),
             devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
         let shown = name.split_once("tabs-").and_then(|(_, at)| TabsAt::ALL.into_iter().find(|t| at.starts_with(t.name()))).map(|at| {
@@ -2209,7 +2346,12 @@ mod tests {
                 start_color: name.contains("bubbles").then_some(Rgba(0xFB, 0x2A, 0x57, 0xFF)),
                 search_color: name.contains("bubbles").then_some(Rgba(0x5B, 0x4B, 0xF0, 0xFF)),
                 bubbles: name.contains("bubbles"),
-                clock_color: name.contains("clock").then_some(if name.contains("orange") { Rgba(0xFF, 0x9F, 0x43, 0xFF) } else { Rgba(0x3D, 0xDC, 0xFF, 0xFF) }),
+                bubble_round: bubble_round(name),
+                clock_light: name.contains("clock").then(|| {
+                    // "light-40": turned down to that.
+                    let strength = name.split_once("light-").and_then(|(_, n)| n.parse::<f32>().ok()).map_or(1.0, |n| n / 100.0);
+                    (if name.contains("orange") { Rgba(0xFF, 0x9F, 0x43, 0xFF) } else { Rgba(0x3D, 0xDC, 0xFF, 0xFF) }, strength)
+                }),
                 clock_text: if name.contains("texts") { [Some(Rgba(0xFF, 0xFF, 0xFF, 0xFF)), Some(Rgba(0xFF, 0x9F, 0x43, 0xFF))] } else { [None; 2] },
                 clock_scale: clock_scale(name),
                 start: true,
@@ -2288,7 +2430,7 @@ mod tests {
     #[test]
     #[ignore = "a picture to check the clock's own colour and size with"]
     fn picture_dock_clock() {
-        for name in ["dock-bubbles-clock-100", "dock-bubbles-clock-125-orange", "dock-bubbles-clock-150-texts", "dock-clock-150-orange-texts"] {
+        for name in ["dock-bubbles-clock-100", "dock-bubbles-clock-125-orange", "dock-bubbles-clock-150-texts", "dock-clock-150-orange-texts", "dock-bubbles-clock-125-light-100", "dock-bubbles-clock-125-light-60", "dock-bubbles-clock-125-light-30", "dock-bubbles-clock-125-light-0"] {
             picture(name, THICK, |_| Lens::default());
         }
     }
@@ -2297,6 +2439,9 @@ mod tests {
     #[ignore = "a picture to check the bubbles and own colours with"]
     fn picture_dock_bubbles() {
         picture("dock-bubbles-batteries-codex-claude-weather", THICK, |_| Lens::default());
+        for corners in [0, 15, 45, 70, 100] {
+            picture(&format!("dock-bubbles-batteries-claude-weather-media-icons-clock-corners-{corners}"), THICK, |_| Lens::default());
+        }
     }
 
     #[test]

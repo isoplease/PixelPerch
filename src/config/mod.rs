@@ -245,6 +245,9 @@ pub struct IslandCfg {
     pub clock_size: f32,
 }
 
+/// How round the boxes beside the dock's clock are at first (percent).
+pub const BUBBLE_CORNERS: f32 = 45.0;
+
 /// Bounds for `clock_size` of `[island]` and `[taskbar]` (percent).
 pub const CLOCK_SIZE_MIN: f32 = 100.0;
 pub const CLOCK_SIZE_MAX: f32 = 150.0;
@@ -955,9 +958,11 @@ pub struct TaskbarCfg {
     /// The time and date on the dock too (the notch shows them when idle).
     pub clock: bool,
     /// The light in the box of the dock's clock; `None` is no light (the
-    /// fork's own, as are the next three).
+    /// fork's own, as are the next four).
     #[serde(deserialize_with = "colour_or_none")]
     pub clock_color: Option<Rgba>,
+    /// How strong that light is, in percent (0..=100).
+    pub clock_strength: f32,
     /// The time and the date in it; `None` is the theme's text.
     #[serde(deserialize_with = "colour_or_none")]
     pub clock_time_color: Option<Rgba>,
@@ -996,6 +1001,8 @@ pub struct TaskbarCfg {
     pub tabs_at: TabsAt,
     /// A rounded box behind each of the items beside the clock.
     pub bubbles: bool,
+    /// How round their corners are, in percent: 0 is sharp, 100 a full half circle.
+    pub bubble_corners: f32,
     /// The mouse wheel over the dock turns the volume.
     pub wheel_volume: bool,
     /// Dock thickness in DIPs (32..=72): its height, or its width on a side edge.
@@ -1062,6 +1069,7 @@ impl Default for TaskbarCfg {
             width: BarWidth::Fit,
             clock: false,
             clock_color: None,
+            clock_strength: 100.0,
             clock_time_color: None,
             clock_date_color: None,
             clock_size: CLOCK_SIZE_MIN,
@@ -1078,6 +1086,7 @@ impl Default for TaskbarCfg {
             tabs: Vec::new(),
             tabs_at: TabsAt::Start,
             bubbles: false,
+            bubble_corners: BUBBLE_CORNERS,
             wheel_volume: false,
             height: 48.0,
             gap: 8.0,
@@ -1218,6 +1227,16 @@ impl TaskbarCfg {
     /// How much larger the clock's text is (1.0..=1.5).
     pub fn clock_scale(&self) -> f32 {
         self.clock_size.clamp(CLOCK_SIZE_MIN, CLOCK_SIZE_MAX) / 100.0
+    }
+
+    /// How round the corners of the boxes beside the clock are (0..=1).
+    pub fn bubble_round(&self) -> f32 {
+        self.bubble_corners.clamp(0.0, 100.0) / 100.0
+    }
+
+    /// The light in the clock's box: its colour, and how strong it is (0..=1).
+    pub fn clock_light(&self) -> Option<(Rgba, f32)> {
+        self.clock_color.map(|c| (c, self.clock_strength.clamp(0.0, 100.0) / 100.0))
     }
 
     /// The space between the dock and its edge: none for a notch.
@@ -1609,8 +1628,14 @@ mod tests {
         let none = parse("").unwrap().taskbar;
         assert_eq!((none.clock_color, none.clock_scale()), (None, 1.0));
         let t = |size| parse(&format!("[taskbar]\nclock_color = '#3DDC97'\nclock_size = {size}")).unwrap();
-        assert_eq!(t(125).taskbar.clock_color, Some(Rgba(0x3D, 0xDC, 0x97, 0xFF)));
+        let green = Rgba(0x3D, 0xDC, 0x97, 0xFF);
+        assert_eq!(t(125).taskbar.clock_light(), Some((green, 1.0)), "at its full strength until it is turned down");
+        let lit = |strength| parse(&format!("[taskbar]\nclock_color = '#3DDC97'\nclock_strength = {strength}")).unwrap().taskbar.clock_light();
+        assert_eq!([-5, 0, 40, 900].map(lit), [0.0, 0.0, 0.4, 1.0].map(|s| Some((green, s))));
+        assert_eq!(parse("[taskbar]\nclock_strength = 40").unwrap().taskbar.clock_light(), None, "no colour, no light");
         assert_eq!([50, 125, 900].map(|s| t(s).taskbar.clock_scale()), [1.0, 1.25, 1.5]);
+        let round = |n| parse(&format!("[taskbar]\nbubble_corners = {n}")).unwrap().taskbar.bubble_round();
+        assert_eq!((none.bubble_round(), [-5, 0, 100, 900].map(round)), (0.45, [0.0, 0.0, 1.0, 1.0]));
         assert_eq!(t(125).island.clock_scale(), 1.0, "the island's clock keeps its own");
         assert_eq!((t(125).taskbar.clock_time_color, t(125).taskbar.clock_date_color), (None, None), "the box's colour is only the box's");
         let own = parse("[taskbar]\nclock_time_color = '#FFFFFF'\nclock_date_color = '#FF9F43'").unwrap().taskbar;

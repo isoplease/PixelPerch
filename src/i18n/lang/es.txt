@@ -375,6 +375,8 @@ For see-through themes	Para temas translúcidos
 Rim colour	Color del borde
 Dock clock box colour	Color del recuadro del reloj del dock
 A soft light in from the box's edge	Una luz suave desde el borde del recuadro
+Dock clock box strength	Intensidad del recuadro del reloj del dock
+How strong its colour is	Lo fuerte que es su color
 Dock clock time colour	Color de la hora del dock
 Dock clock date colour	Color de la fecha del dock
 Without one, the theme's text colour	Sin elegir uno, el color del texto del tema
@@ -861,6 +863,8 @@ This is no PixelPerch backup, or it is damaged.	No es una copia de seguridad de 
 The backup couldn't be restored. Nothing was changed.	No se pudo restaurar la copia de seguridad. No se ha cambiado nada.
 Bubbles	Burbujas
 A rounded box behind each item beside the dock's clock	Un recuadro redondeado detrás de cada elemento junto al reloj del dock
+Bubble corners	Esquinas de las burbujas
+From sharp to fully round	De rectas a totalmente redondas
 Media keys	Teclas multimedia
 Media keys on the dock	Teclas multimedia en el dock
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Anterior, reproducir y siguiente antes de los iconos de la bandeja; mientras una app a pantalla completa ocupa su pantalla, están en el dock de la otra

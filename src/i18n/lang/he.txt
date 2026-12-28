@@ -414,6 +414,8 @@ For see-through themes	לערכות נושא שקופות
 Rim colour	צבע השפה
 Dock clock box colour	צבע מסגרת השעון בתחנת העגינה
 A soft light in from the box's edge	אור רך מקצה המסגרת פנימה
+Dock clock box strength	עוצמת מסגרת השעון בתחנת העגינה
+How strong its colour is	עד כמה הצבע שלה חזק
 Dock clock time colour	צבע השעה בתחנת העגינה
 Dock clock date colour	צבע התאריך בתחנת העגינה
 Without one, the theme's text colour	בלי בחירה, צבע הטקסט של ערכת הנושא
@@ -862,6 +864,8 @@ This is no PixelPerch backup, or it is damaged.	זה אינו גיבוי של Pi
 The backup couldn't be restored. Nothing was changed.	לא ניתן היה לשחזר את הגיבוי. דבר לא השתנה.
 Bubbles	בועות
 A rounded box behind each item beside the dock's clock	תיבה מעוגלת מאחורי כל פריט ליד השעון
+Bubble corners	פינות הבועות
+From sharp to fully round	מחדות ועד עגולות לגמרי
 Media keys	מקשי מדיה
 Media keys on the dock	מקשי מדיה בתחנת העגינה
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	הקודם, הפעלה והבא לפני סמלי המגש; כשיישום במסך מלא תופס את המסך שלהם, הם בתחנת העגינה של המסך השני

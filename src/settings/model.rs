@@ -328,6 +328,7 @@ pub fn pages() -> Vec<Page> {
                 ),
                 row(k!("Glass as it came"), k!("Puts these glass settings back"), Control::RestoreGlass),
                 row(k!("Dock clock box colour"), k!("A soft light in from the box's edge"), colour("taskbar", "clock_color", |c| c.taskbar.clock_color)).apart(),
+                row(k!("Dock clock box strength"), k!("How strong its colour is"), slider("taskbar", "clock_strength", 0.0, 100.0, 5.0, "%", |c| c.taskbar.clock_strength)),
                 row(k!("Dock clock time colour"), k!("Without one, the theme's text colour"), colour("taskbar", "clock_time_color", |c| c.taskbar.clock_time_color)),
                 row(k!("Dock clock date colour"), k!("Without one, the theme's text colour"), colour("taskbar", "clock_date_color", |c| c.taskbar.clock_date_color)),
                 row(k!("Dock clock size"), k!("As large as the dock has room for"), slider("taskbar", "clock_size", crate::config::CLOCK_SIZE_MIN, crate::config::CLOCK_SIZE_MAX, 5.0, "%", |c| c.taskbar.clock_size)),
@@ -641,6 +642,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("theHUB on the dock"), k!("While theHUB runs in its mini layout, its bar sits at the dock's end"), toggle("taskbar", "thehub", |c| c.taskbar.thehub)),
                 row(k!("HORUS on the dock"), k!("While HORUS' mini bar is locked, it sits beside the dock's clock"), toggle("taskbar", "horus", |c| c.taskbar.horus)),
                 row(k!("Bubbles"), k!("A rounded box behind each item beside the dock's clock"), toggle("taskbar", "bubbles", |c| c.taskbar.bubbles)).apart(),
+                row(k!("Bubble corners"), k!("From sharp to fully round"), slider("taskbar", "bubble_corners", 0.0, 100.0, 5.0, "%", |c| c.taskbar.bubble_corners)),
             ],
         },
         Page {
@@ -1005,7 +1007,7 @@ mod tests {
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..15, 15..16]);
         // The theme cards stand alone; the glass, the dock's clock, sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..17, 17..22, 22..25]);
+        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..18, 18..23, 23..26]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

@@ -375,6 +375,8 @@ For see-through themes	पारदर्शी थीम के लिए
 Rim colour	किनारे का रंग
 Dock clock box colour	डॉक घड़ी के बॉक्स का रंग
 A soft light in from the box's edge	बॉक्स के किनारे से अंदर आती हल्की रोशनी
+Dock clock box strength	डॉक घड़ी के बॉक्स की तीव्रता
+How strong its colour is	उसका रंग कितना गहरा है
 Dock clock time colour	डॉक घड़ी के समय का रंग
 Dock clock date colour	डॉक घड़ी की तारीख का रंग
 Without one, the theme's text colour	न चुनने पर थीम के टेक्स्ट का रंग
@@ -861,6 +863,8 @@ This is no PixelPerch backup, or it is damaged.	यह PixelPerch का बै�
 The backup couldn't be restored. Nothing was changed.	बैकअप पुनर्स्थापित नहीं हो सका। कुछ भी नहीं बदला गया।
 Bubbles	बबल
 A rounded box behind each item beside the dock's clock	डॉक की घड़ी के पास हर आइटम के पीछे एक गोल बॉक्स
+Bubble corners	बबल के कोने
+From sharp to fully round	नुकीले से पूरी तरह गोल तक
 Media keys	मीडिया कुंजियाँ
 Media keys on the dock	डॉक पर मीडिया कुंजियाँ
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	ट्रे आइकन से पहले पिछला, चलाएँ और अगला; जब कोई फ़ुलस्क्रीन ऐप उनकी स्क्रीन पर हो, तब वे दूसरी स्क्रीन के डॉक पर होती हैं

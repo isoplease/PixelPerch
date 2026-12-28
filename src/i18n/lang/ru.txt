@@ -375,6 +375,8 @@ For see-through themes	Для прозрачных тем
 Rim colour	Цвет кромки
 Dock clock box colour	Цвет рамки часов в доке
 A soft light in from the box's edge	Мягкий свет от края рамки внутрь
+Dock clock box strength	Яркость рамки часов в доке
+How strong its colour is	Насколько силён её цвет
 Dock clock time colour	Цвет времени в доке
 Dock clock date colour	Цвет даты в доке
 Without one, the theme's text colour	Если не выбран — цвет текста темы
@@ -861,6 +863,8 @@ This is no PixelPerch backup, or it is damaged.	Это не резервная �
 The backup couldn't be restored. Nothing was changed.	Не удалось восстановить резервную копию. Ничего не изменено.
 Bubbles	Пузырьки
 A rounded box behind each item beside the dock's clock	Скруглённая рамка за каждым элементом рядом с часами дока
+Bubble corners	Углы пузырьков
+From sharp to fully round	От острых до полностью круглых
 Media keys	Кнопки мультимедиа
 Media keys on the dock	Кнопки мультимедиа в доке
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Назад, воспроизведение и вперёд перед значками в трее; пока их экран занят полноэкранным приложением, они в доке другого экрана

@@ -67,6 +67,7 @@ Bluetooth is off
 Bottom
 Brightness
 Brightness can't be changed on this screen
+Bubble corners
 Bubbles
 Built-in screen
 Busy
@@ -167,6 +168,7 @@ Disconnected
 Disk Management
 Display
 Dock clock box colour
+Dock clock box strength
 Dock clock date colour
 Dock clock size
 Dock clock time colour
@@ -218,6 +220,7 @@ Forest
 Found 1 event in {} ✓
 Found {} events in {} ✓
 Frequent
+From sharp to fully round
 From the section you switch "Daily" on for in the Wallpapers tab
 From the top
 Full over maximised windows
@@ -269,6 +272,7 @@ How much of its limits is used, as Codex notes it on this PC; a click opens its 
 How much of its limits is used, asked every five minutes with your key; a click opens its page
 How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page
 How quickly the island opens and closes
+How strong its colour is
 How strong the colours behind are: 0 is grey, 100 as they are
 How thick the dock is
 How thick the line is over maximised windows
