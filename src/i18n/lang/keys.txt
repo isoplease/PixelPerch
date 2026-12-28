@@ -83,6 +83,8 @@ Checking the key…
 Checking the link…
 Choose files
 City
+Claude Code didn't tell its limits. Is it up to date and signed in?
+Claude Code isn't installed on this PC (the Claude app alone isn't enough)
 Claude limits on the dock
 Clear
 Clear all

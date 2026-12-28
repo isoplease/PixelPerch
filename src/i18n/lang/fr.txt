@@ -858,6 +858,8 @@ Codex limits on the dock	Limites de Codex dans le dock
 How much of its limits is used, as Codex notes it on this PC; a click opens its page	La part des limites utilisée, telle que Codex la note sur ce PC ; un clic ouvre sa page
 Claude limits on the dock	Limites de Claude dans le dock
 How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page	La part de ses limites déjà utilisée, demandée à Claude Code toutes les cinq minutes ; il doit être installé et connecté. Un clic ouvre sa page
+Claude Code isn't installed on this PC (the Claude app alone isn't enough)	Claude Code n'est pas installé sur ce PC (l'application Claude seule ne suffit pas)
+Claude Code didn't tell its limits. Is it up to date and signed in?	Claude Code n'a pas indiqué ses limites. Est-il à jour et connecté ?
 Gemini limits on the dock	Limites de Gemini dans le dock
 Told by Antigravity's agy while it runs, through a status line added to its settings	Donnés par l'agy d'Antigravity quand il tourne, par une ligne d'état ajoutée à ses réglages
 OpenCode Go limits on the dock	Limites d'OpenCode Go dans le dock

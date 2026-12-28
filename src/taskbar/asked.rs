@@ -33,6 +33,10 @@ impl<T: PartialEq> Asked<T> {
         }
     }
 
+    pub fn is_on(&self) -> bool {
+        self.of.is_some()
+    }
+
     /// Whether to ask now; it counts as asked then.
     pub fn ask_now(&mut self) -> bool {
         let now = now_ms();
