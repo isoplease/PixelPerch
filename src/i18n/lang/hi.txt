@@ -874,6 +874,8 @@ Media keys	मीडिया कुंजियाँ
 Media keys on the dock	डॉक पर मीडिया कुंजियाँ
 Media keys light strength	मीडिया कुंजियों की रोशनी की तीव्रता
 How strong the colours behind them are while something plays	कुछ चलते समय उनके पीछे के रंग कितने गहरे हों
+Media keys light colour	मीडिया कुंजियों की रोशनी का रंग
+Without one, the colours of what plays, always changing	न चुनने पर, जो चल रहा है उसके बदलते रंग
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	ट्रे आइकन से पहले पिछला, चलाएँ और अगला; जब कोई फ़ुलस्क्रीन ऐप उनकी स्क्रीन पर हो, तब वे दूसरी स्क्रीन के डॉक पर होती हैं
 Previous track	पिछला ट्रैक
 Next track	अगला ट्रैक

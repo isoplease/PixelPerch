@@ -874,6 +874,8 @@ Media keys	Multimedya tuşları
 Media keys on the dock	Dock'ta multimedya tuşları
 Media keys light strength	Multimedya tuşlarının renk şiddeti
 How strong the colours behind them are while something plays	Bir şey çalarken arkalarındaki renklerin ne kadar güçlü olduğu
+Media keys light colour	Multimedya tuşlarının rengi
+Without one, the colours of what plays, always changing	Seçilmezse çalan şeyin geçişli renkleri
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Tepsi simgelerinin solunda önceki, oynat ve sonraki; ekranlarını tam ekran bir uygulama kaplayınca diğer ekranın dock'una geçerler
 Previous track	Önceki parça
 Next track	Sonraki parça

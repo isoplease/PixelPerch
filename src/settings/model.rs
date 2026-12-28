@@ -621,6 +621,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Desktop icons"), k!("A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click"), toggle("taskbar", "desktop_icons", |c| c.taskbar.desktop_icons)),
                 row(k!("Media keys on the dock"), k!("Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock"), toggle("taskbar", "media", |c| c.taskbar.media)),
                 row(k!("Media keys light strength"), k!("How strong the colours behind them are while something plays"), slider("taskbar", "media_strength", 0.0, 100.0, 5.0, "%", |c| c.taskbar.media_strength)),
+                row(k!("Media keys light colour"), k!("Without one, the colours of what plays, always changing"), colour("taskbar", "media_color", |c| c.taskbar.media_color)),
                 row(
                     k!("Laptop battery"),
                     k!("Appears by itself on a PC with a battery"),

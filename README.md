@@ -359,7 +359,7 @@ shows; point at play to see the track. The icon before them is the app that play
 and a click on it opens its window (in a browser, not the tab). While something
 plays, a soft light in the colour of its cover, and hues next to it, breathes
 behind them; a slider under the switch makes it stronger or weaker, down to
-none. They stay there when nothing plays. With several screens they are on
+none, and with a colour of your own it is only that one. They stay there when nothing plays. With several screens they are on
 the main one's dock only; while a game or a fullscreen video has that screen, they
 are on the other one's, and go back afterwards.
 

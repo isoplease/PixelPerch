@@ -1014,6 +1014,9 @@ pub struct TaskbarCfg {
     /// How strong the light behind them is while something plays, in percent: 0
     /// is none.
     pub media_strength: f32,
+    /// The only colour of that light; none: the cover's, and the hues next to it.
+    #[serde(deserialize_with = "colour_or_none")]
+    pub media_color: Option<Rgba>,
     /// The island's tabs that are on the dock instead of on the island, by
     /// their names in `panels` (see `taskbar/islandtabs.rs`).
     pub tabs: Vec<String>,
@@ -1104,6 +1107,7 @@ impl Default for TaskbarCfg {
             desktop_icons: true,
             media: false,
             media_strength: MEDIA_STRENGTH,
+            media_color: None,
             tabs: Vec::new(),
             tabs_at: TabsAt::Start,
             bubbles: false,
@@ -1650,10 +1654,13 @@ mod tests {
     }
 
     #[test]
-    fn the_light_behind_the_media_keys_can_be_turned_up_and_down() {
+    fn the_light_behind_the_media_keys_has_a_strength_and_a_colour() {
         let light = |s: &str| parse(s).unwrap().taskbar.media_light();
         assert_eq!(light(""), 0.5);
         assert_eq!([-5, 0, 80, 900].map(|n| light(&format!("[taskbar]\nmedia_strength = {n}"))), [0.0, 0.0, 0.8, 1.0]);
+        let color = |s: &str| parse(s).unwrap().taskbar.media_color;
+        assert_eq!((color(""), color("[taskbar]\nmedia_color = ''")), (None, None), "the cover's colours");
+        assert_eq!(color("[taskbar]\nmedia_color = '#3DDC97'"), Some(Rgba(0x3D, 0xDC, 0x97, 0xFF)));
     }
 
     #[test]

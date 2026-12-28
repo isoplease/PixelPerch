@@ -925,7 +925,7 @@ mod tests {
         v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
         v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, None, 0.0, false).unwrap();
         let red_at = |x: i32, y: i32| crate::tools::capture::grab(stage.at).unwrap().px[((y * W + x) * 4 + 2) as usize];
-        let glow = Glow { at: RectF { x: 100.0, y: 10.0, w: 200.0, h: 40.0 }, radius: 9.0, color: RED, strength: 0.5, breathes: true };
+        let glow = Glow { at: RectF { x: 100.0, y: 10.0, w: 200.0, h: 40.0 }, radius: 9.0, color: RED, plain: false, strength: 0.5, breathes: true };
         v.set_glow(Some(glow)).unwrap();
         wait(700);
         let seen: Vec<u8> = (0..20).map(|_| { wait(300); red_at(200, 30) }).collect();

@@ -373,7 +373,8 @@ copies ask the newest release for `update-arm64.json`.
   track in its title, else the app's first. While something plays, a light in the
   cover's colour (else the app icon's), with hues next to it, breathes behind them: `render/glow.rs`, done
   by the compositor and off while the dock is away. `media_strength` (percent, 50 is the look the owner chose) dims each
-  lamp from outside, so dragging the slider doesn't start its breath anew. They are on the main dock
+  lamp from outside, so dragging the slider doesn't start its breath anew;
+  `media_color` is a colour of the user's own, alone and without the other hues (`plain`). They are on the main dock
   only (`belongs_on`), also where every dock has the tray, as the owner asked. While a
   fullscreen app has sent every dock they belong on away (`Place::Gone`),
   `media::guest` names the dock that has them; `refresh_hiding` draws both again.
@@ -416,7 +417,7 @@ copies ask the newest release for `update-arm64.json`.
   the weaker `clock_strength` makes it, the more of the usual bubble shows instead;
   the time and the date have the theme's text until they get their own. `clock_fit` keeps the text inside the dock.
   `[island] clock_size` is the island's clock, not this one.
-- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`, `clock_*color`): `""`
+- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`, `media_color`, `clock_*color`): `""`
   is none. In Settings they are `Control::Colour`, with the picker in
   `settings/colour.rs`; the window's one text field is the picker's code.
 - **The hide tab** (`handle.rs`, `[taskbar] handle`): a small window of its

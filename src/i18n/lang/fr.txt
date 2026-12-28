@@ -874,6 +874,8 @@ Media keys	Touches multimédias
 Media keys on the dock	Touches multimédias dans le dock
 Media keys light strength	Intensité de la lumière des touches multimédias
 How strong the colours behind them are while something plays	L'intensité des couleurs derrière elles pendant la lecture
+Media keys light colour	Couleur de la lumière des touches multimédias
+Without one, the colours of what plays, always changing	Sans couleur choisie, celles, changeantes, de ce qui est lu
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Précédent, lecture et suivant avant les icônes de la zone de notification ; tant qu'une app en plein écran occupe leur écran, elles sont dans le dock de l'autre
 Previous track	Piste précédente
 Next track	Piste suivante

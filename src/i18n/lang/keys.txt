@@ -356,6 +356,7 @@ Maximised and snapped windows stop below it
 Maximised windows stop above it; fullscreen apps still get the whole screen
 Measuring…
 Media keys
+Media keys light colour
 Media keys light strength
 Media keys on the dock
 Medium
@@ -856,6 +857,7 @@ With a dock on every screen: picked items move to the second one, the rest stay 
 With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
+Without one, the colours of what plays, always changing
 Without one, the glass rim's or else the accent
 Without one, the theme's text colour
 Working on it…

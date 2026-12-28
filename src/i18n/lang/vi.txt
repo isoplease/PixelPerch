@@ -874,6 +874,8 @@ Media keys	Phím đa phương tiện
 Media keys on the dock	Phím đa phương tiện trên dock
 Media keys light strength	Độ mạnh ánh sáng của phím đa phương tiện
 How strong the colours behind them are while something plays	Màu phía sau đậm đến mức nào khi đang phát
+Media keys light colour	Màu ánh sáng của phím đa phương tiện
+Without one, the colours of what plays, always changing	Nếu không chọn, các màu thay đổi theo nội dung đang phát
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Bài trước, phát và bài sau, nằm trước các biểu tượng khay; khi ứng dụng toàn màn hình chiếm màn hình đó, chúng chuyển sang dock của màn hình kia
 Previous track	Bài trước
 Next track	Bài sau
