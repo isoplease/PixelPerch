@@ -230,7 +230,10 @@ Into Word it needs Office or LibreOffice	Word में बदलने के �
 Into another format	दूसरे फ़ॉर्मेट में
 Island	आइलैंड
 Song progress on the island	आइलैंड पर गाने की प्रगति
-A light that fills the closed island, in the rim's colour or else the accent	बंद आइलैंड को भरती रोशनी, किनारे के रंग में या फिर एक्सेंट रंग में
+A light that fills the closed island as the song goes on	गाना आगे बढ़ने के साथ बंद आइलैंड को भरती रोशनी
+Song progress strength	गाने की प्रगति की तीव्रता
+Song progress colour	गाने की प्रगति का रंग
+Without one, the glass rim's or else the accent	न चुनने पर ग्लास के किनारे का रंग, या फिर एक्सेंट रंग
 Island in the music's colour	संगीत के रंग में आइलैंड
 It couldn't be put in that folder: {}	उस फ़ोल्डर में नहीं रखा जा सका: {}
 It couldn't be saved	स्क्रीनशॉट सहेजा नहीं जा सका

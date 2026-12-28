@@ -245,7 +245,10 @@ Into Word it needs Office or LibreOffice	להמרה ל-Word נדרש Office או
 Into another format	לפורמט אחר
 Island	אי
 Song progress on the island	התקדמות השיר באי
-A light that fills the closed island, in the rim's colour or else the accent	אור שממלא את האי הסגור, בצבע השפה או בצבע ההדגשה
+A light that fills the closed island as the song goes on	אור שממלא את האי הסגור ככל שהשיר מתקדם
+Song progress strength	עוצמת התקדמות השיר
+Song progress colour	צבע התקדמות השיר
+Without one, the glass rim's or else the accent	בלי צבע משלו: צבע שפת הזכוכית, או צבע ההדגשה
 Island in the music's colour	האי בצבע המוזיקה
 It couldn't be put in that folder: {}	לא ניתן היה להתקין בתיקייה זו: {}
 It couldn't be saved	לא ניתן היה לשמור

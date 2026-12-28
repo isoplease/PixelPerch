@@ -230,7 +230,10 @@ Into Word it needs Office or LibreOffice	转换为 Word 需要 Office 或 LibreO
 Into another format	转为其他格式
 Island	灵动岛
 Song progress on the island	在灵动岛上显示歌曲进度
-A light that fills the closed island, in the rim's colour or else the accent	一道光逐渐填满收起的灵动岛，使用边缘颜色，否则使用强调色
+A light that fills the closed island as the song goes on	随着歌曲播放，一道光逐渐填满收起的灵动岛
+Song progress strength	歌曲进度的强度
+Song progress colour	歌曲进度的颜色
+Without one, the glass rim's or else the accent	未选择时使用玻璃边缘颜色，否则使用强调色
 Island in the music's colour	灵动岛随音乐变色
 It couldn't be put in that folder: {}	无法放入该文件夹：{}
 It couldn't be saved	无法保存截图

@@ -230,7 +230,10 @@ Into Word it needs Office or LibreOffice	Für Word ist Office oder LibreOffice n
 Into another format	In ein anderes Format
 Island	Insel
 Song progress on the island	Songfortschritt auf der Insel
-A light that fills the closed island, in the rim's colour or else the accent	Ein Licht füllt die geschlossene Insel, in der Farbe des Rands oder sonst in der Akzentfarbe
+A light that fills the closed island as the song goes on	Ein Licht füllt die geschlossene Insel, während der Song läuft
+Song progress strength	Stärke des Songfortschritts
+Song progress colour	Farbe des Songfortschritts
+Without one, the glass rim's or else the accent	Ohne eigene die des Glasrands, sonst die Akzentfarbe
 Island in the music's colour	Insel in der Farbe der Musik
 It couldn't be put in that folder: {}	Konnte nicht in diesen Ordner gelegt werden: {}
 It couldn't be saved	Der Screenshot konnte nicht gespeichert werden

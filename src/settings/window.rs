@@ -1786,7 +1786,7 @@ mod tests {
 
     #[test]
     fn an_opened_picker_is_all_in_view() {
-        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Appearance", "taskbar", "clock_color"), ("Appearance", "taskbar", "clock_date_color"), ("Taskbar", "taskbar", "start_color")] {
+        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Appearance", "taskbar", "clock_color"), ("Appearance", "taskbar", "clock_date_color"), ("Taskbar", "taskbar", "start_color"), ("Music", "music", "progress_color")] {
             let mut v = view(title, Pointer::default());
             v.picker = Some(Picker::new(table, key, Some(Rgba(0xFB, 0x2A, 0x57, 0xFF))));
             v.show_picker();

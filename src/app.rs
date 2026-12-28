@@ -1611,9 +1611,11 @@ impl App {
                 let (w, h) = island_size_dip(&self.cfg.current.island, self.size);
                 let sh = crate::layout::shoulder_dip(&self.cfg.current.island, self.size);
                 let s = self.monitor.scale;
+                let music = &self.cfg.current.music;
+                let color = music.progress_color.unwrap_or_else(|| progress::colour(self.cfg.current.active_theme()));
                 progress = l.played.map(|played| {
                     let body = RectF { x: sh * s, y: 0.0, w: (w - 2.0 * sh) * s, h: (h * s).round() };
-                    (Bar { body, scale: s, color: progress::colour(self.cfg.current.active_theme()) }, played)
+                    (Bar { body, scale: s, color, strength: music.progress_strength }, played)
                 });
                 Some(((w - sh - LIVE_PAD - 4.0 - LIVE_BARS_W) * s, (h - LIVE_BARS_H) / 2.0 * s, LIVE_BARS_H * s, s, l.color))
             }

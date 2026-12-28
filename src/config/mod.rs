@@ -459,11 +459,16 @@ pub struct MusicCfg {
     /// How far the song is, as a light that fills the closed island (the
     /// fork's own).
     pub progress: bool,
+    /// The colour of that light; `None` is the glass rim's, else the accent.
+    #[serde(deserialize_with = "colour_or_none")]
+    pub progress_color: Option<Rgba>,
+    /// How strong that light is, in percent.
+    pub progress_strength: f32,
 }
 
 impl Default for MusicCfg {
     fn default() -> Self {
-        Self { lyrics: false, closed_lyrics: false, tint: false, player: String::new(), icons_only: false, clock: false, progress: true }
+        Self { lyrics: false, closed_lyrics: false, tint: false, player: String::new(), icons_only: false, clock: false, progress: true, progress_color: None, progress_strength: 65.0 }
     }
 }
 
@@ -1715,6 +1720,9 @@ mod tests {
     fn the_songs_progress_shows_until_switched_off() {
         assert!(parse("").unwrap().music.progress);
         assert!(!parse("[music]\nprogress = false\n").unwrap().music.progress);
+        let own = parse("[music]\nprogress_color = '#3DDC97'\nprogress_strength = 30\n").unwrap().music;
+        assert_eq!((own.progress_color, own.progress_strength), (Some(Rgba(0x3D, 0xDC, 0x97, 0xFF)), 30.0));
+        assert_eq!(parse("[music]\nprogress_color = ''\n").unwrap().music.progress_color, None);
     }
 
     #[test]

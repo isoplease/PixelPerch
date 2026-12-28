@@ -66,7 +66,8 @@ the screen).
 
 **How far a song is** (`render/progress.rs`, `[music] progress`, on at first, the
 fork's own): a light behind the title of the closed island and a fine line above its
-rim, in the rim's colour, else the accent. One compositor animation runs to the song's
+rim, in `progress_color`, else the rim's colour, else the accent, as strong as
+`progress_strength` says (65 at first: the owner found 100 too much). One compositor animation runs to the song's
 end; it is only made anew when the player's time disagrees (`Played::agrees`), so there
 is no timer. It comes and goes with the moving bars (`set_bars`). Without a length
 (live streams) there is none. `cargo test live_progress -- --ignored` reads its pixels.
