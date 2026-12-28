@@ -78,7 +78,7 @@ impl Claude {
     }
 
     pub fn try_again(&mut self) {
-        self.0.try_again();
+        self.limits.try_again();
     }
 
     /// Takes an answer; true when the dock is to draw it.
