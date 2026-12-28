@@ -39,6 +39,12 @@ Auto-hide	Ocultar automaticamente
 Background	Tela de fundo
 Battery	Bateria
 Battery opens	A bateria abre
+Laptop battery	Bateria do notebook
+Appears by itself on a PC with a battery	Aparece sozinha em um PC com bateria
+Number inside	Número dentro
+Number beside it	Número ao lado
+Fully charged	Totalmente carregada
+{}, plugged in	{}, na tomada
 Behaviour	Comportamento
 Black	Preto
 Bluetooth	Bluetooth

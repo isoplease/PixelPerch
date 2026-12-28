@@ -33,7 +33,7 @@ use super::fold::Fold;
 use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, MEDIA_PAD, TRAY_W, layout_dock, stretch};
 use super::lens::{GROWTH, Lens};
 use crate::config::glass::Rim;
-use crate::config::{BarShape, DEFAULT_STATUS_ORDER, Rgba, StartLogo, STATUS_ITEMS, StatusItem, TaskbarCfg, Theme};
+use crate::config::{BarShape, BatteryLook, DEFAULT_STATUS_ORDER, Rgba, StartLogo, STATUS_ITEMS, StatusItem, TaskbarCfg, Theme};
 use crate::controls::panel::{battery_color, battery_glyph};
 use crate::widgets::sky;
 use crate::layout::{RectF, RectI};
@@ -269,6 +269,7 @@ pub struct BarScene {
     pub fold: bool,
     /// (percent, charging); `None` on a PC without a battery.
     pub battery: Option<(u8, bool)>,
+    pub battery_look: BatteryLook,
     /// `None` when it is off, or not known yet.
     pub weather: Option<super::weather::Now>,
     /// With the desktop icons' button.
@@ -1374,7 +1375,10 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         p.icon(GLYPH_DESK_ICONS, cell, MIC_ICON, theme.text);
     }
     if let (Some(cell), Some(level)) = (parts.battery, scene.battery) {
-        battery(p, cell, level, theme, side.is_vertical());
+        match scene.battery_look {
+            BatteryLook::Inside => super::battery::draw(p, cell, level, theme, battery_color(true, theme), side.is_vertical()),
+            BatteryLook::Beside => battery(p, cell, level, theme, side.is_vertical()),
+        }
     }
     if let Some(cell) = parts.devices {
         super::devices::draw(p, cell, &scene.devices, theme, battery_color(true, theme), side.is_vertical());
@@ -1883,7 +1887,7 @@ mod tests {
             accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
-            battery: Some((80, true)), weather: Some(super::super::weather::sample()), desk_icons: true, media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
+            battery: Some((80, true)), battery_look: BatteryLook::Inside, weather: Some(super::super::weather::sample()), desk_icons: true, media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
             gemini: Some(super::super::gemini::sample()), opencode: Some(super::super::keyed::sample_limits()), deepseek: Some(super::super::keyed::sample_balance()), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true, horus: 0.0, hub: 0.0,
@@ -2096,7 +2100,7 @@ mod tests {
             let task = |i| TaskCell { running: i == 4, ..TaskCell::default() };
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
-                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0, mic: None, lang: None, battery: None, weather: None, desk_icons: false, media: None, tabs: None,
+                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_text: [None; 2], clock_scale: 1.0, mic: None, lang: None, battery: None, battery_look: BatteryLook::Inside, weather: None, desk_icons: false, media: None, tabs: None,
                 devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
                 tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
@@ -2156,6 +2160,12 @@ mod tests {
     /// "clock-125": its text that much larger.
     fn clock_scale(name: &str) -> f32 {
         name.split_once("clock-").and_then(|(_, n)| n.get(..3)?.parse::<f32>().ok()).map_or(1.0, |n| clock_fit(n / 100.0, THICK, false))
+    }
+
+    /// "battery-15", or "battery-15-plugged".
+    fn battery_level(name: &str) -> (u8, bool) {
+        let level = name.split_once("battery-").and_then(|(_, n)| n.split('-').next()?.parse().ok());
+        (level.unwrap_or(84), name.contains("plugged"))
     }
 
     /// The dock with made-up apps, at the bottom of `h` DIP.
@@ -2227,7 +2237,8 @@ mod tests {
                 clock_scale: clock_scale(name),
                 start: true,
                 fold: open.is_some(),
-                battery: Some((84, false)),
+                battery: Some(battery_level(name)),
+                battery_look: if name.contains("beside") { BatteryLook::Beside } else { BatteryLook::Inside },
                 weather: name.contains("weather").then(super::super::weather::sample),
                 desk_icons: name.contains("icons"),
                 media: name.contains("media").then(|| if name.contains("idle") {
@@ -2319,6 +2330,29 @@ mod tests {
         for open in [0, 25, 50, 100] {
             picture(&format!("dock-fold-{open}"), THICK, |_| Lens::default());
             picture(&format!("dock-spacers-fold-{open}"), THICK, |_| Lens::default());
+        }
+    }
+
+    #[test]
+    #[ignore = "pictures to check the laptop's battery with"]
+    fn picture_dock_battery() {
+        use crate::ui::painter::shot;
+        for name in ["dock-battery-84", "dock-battery-84-beside", "dock-bubbles-battery-45-plugged", "dock-bubbles-battery-15"] {
+            picture(name, THICK, |_| Lens::default());
+        }
+        // Every state on its own: along the bottom, then down a side.
+        let states = [(100, false), (84, false), (50, false), (20, false), (7, false), (7, true), (50, true), (100, true)];
+        let light = Theme { text: Rgba(0x1A, 0x1A, 0x1A, 0xFF), ..Theme::default() };
+        for (name, theme, back) in [("battery-dark", Theme::default(), Rgba(0x14, 0x16, 0x1C, 0xFF)), ("battery-light", light, Rgba(0xF2, 0xF3, 0xF5, 0xFF))] {
+            shot::clear(name, 512, 96, |p| {
+                p.round_rect(RectF { x: 0.0, y: 0.0, w: 512.0, h: 96.0 }, 0.0, back);
+                for (i, level) in states.into_iter().enumerate() {
+                    let x = 64.0 * i as f32;
+                    let green = battery_color(true, &theme);
+                    super::super::battery::draw(p, RectF { x, y: 0.0, w: 62.0, h: 48.0 }, level, &theme, green, false);
+                    super::super::battery::draw(p, RectF { x, y: 52.0, w: 48.0, h: 40.0 }, level, &theme, green, true);
+                }
+            });
         }
     }
 

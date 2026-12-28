@@ -39,6 +39,12 @@ Auto-hide	자동 숨기기
 Background	배경
 Battery	배터리
 Battery opens	배터리 클릭 시
+Laptop battery	노트북 배터리
+Appears by itself on a PC with a battery	배터리가 있는 PC에서 자동으로 표시됩니다
+Number inside	숫자를 안에
+Number beside it	숫자를 옆에
+Fully charged	완전히 충전됨
+{}, plugged in	{}, 전원 연결됨
 Behaviour	동작
 Black	검정
 Bluetooth	Bluetooth

@@ -296,6 +296,11 @@ copies ask the newest release for `update-arm64.json`.
 - **What the fork adds beside the clock** has a Settings page of its own, Dock
   widgets, as the owner asked: not among the Taskbar page's rows. On a short dock
   these go before the apps do (`with_a_widget_less` in `layout.rs`).
+- **The laptop's battery** (`battery.rs`, `[taskbar] battery_look`, the fork's own
+  look): shapes, no glyphs, so it is the same on Windows 10. `"beside"` is upstream's
+  icon and percentage, still in `bar.rs`; both have the same cell. "Plugged in" isn't
+  "charging": some laptops stop at 80% (`Power` in `controls/system.rs`).
+  `picture_dock_battery` draws every state.
 - **Batteries on the dock** (`devices.rs`, `hid.rs`, `[taskbar] devices`, off at
   first): Logitech by HID++ 2.0 and SteelSeries' Arctis Nova 7 family, asked every
   other minute on a thread. Only devices of these two makers are ever opened, only

@@ -17,6 +17,7 @@ mod ontop;
 mod asked;
 pub mod badges;
 pub mod bar;
+pub mod battery;
 mod buttons;
 pub mod claude;
 pub mod clock;
@@ -1030,6 +1031,7 @@ impl Host {
             start: self.cfg.start,
             fold: self.folds(i),
             battery: self.battery,
+            battery_look: self.cfg.battery_look,
             weather: self.weather.now(),
             desk_icons: self.cfg.desktop_icons,
             media,

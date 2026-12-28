@@ -39,6 +39,12 @@ Auto-hide	Automatisch ausblenden
 Background	Hintergrund
 Battery	Akku
 Battery opens	Akku öffnet
+Laptop battery	Laptop-Akku
+Appears by itself on a PC with a battery	Erscheint von selbst auf einem PC mit Akku
+Number inside	Zahl innen
+Number beside it	Zahl daneben
+Fully charged	Voll geladen
+{}, plugged in	{}, am Netzteil
 Behaviour	Verhalten
 Black	Schwarz
 Bluetooth	Bluetooth

@@ -38,6 +38,12 @@ Auto-hide	Tự động ẩn
 Background	Nền
 Battery	Pin
 Battery opens	Nhấp vào pin để mở
+Laptop battery	Pin máy tính xách tay
+Appears by itself on a PC with a battery	Tự hiện trên PC có pin
+Number inside	Số bên trong
+Number beside it	Số bên cạnh
+Fully charged	Đã sạc đầy
+{}, plugged in	{}, đang cắm điện
 Behaviour	Hành vi
 Black	Đen
 Bluetooth	Bluetooth

@@ -39,6 +39,12 @@ Auto-hide	Masquage auto
 Background	Arrière-plan
 Battery	Batterie
 Battery opens	La batterie ouvre
+Laptop battery	Batterie du portable
+Appears by itself on a PC with a battery	Apparaît d'elle-même sur un PC avec batterie
+Number inside	Chiffre à l'intérieur
+Number beside it	Chiffre à côté
+Fully charged	Complètement chargée
+{}, plugged in	{}, sur secteur
 Behaviour	Comportement
 Black	Noir
 Bluetooth	Bluetooth

@@ -39,6 +39,12 @@ Auto-hide	स्वतः छिपाएँ
 Background	पृष्ठभूमि
 Battery	बैटरी
 Battery opens	बैटरी क्लिक पर खुले
+Laptop battery	लैपटॉप की बैटरी
+Appears by itself on a PC with a battery	बैटरी वाले PC पर अपने आप दिखती है
+Number inside	संख्या अंदर
+Number beside it	संख्या बगल में
+Fully charged	पूरी तरह चार्ज
+{}, plugged in	{}, प्लग लगा है
 Behaviour	व्यवहार
 Black	काला
 Bluetooth	Bluetooth
