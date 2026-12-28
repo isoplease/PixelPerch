@@ -1395,7 +1395,7 @@ fn dock_items(cfg: &Config) -> Vec<StatusItem> {
     cfg.taskbar.order().into_iter().filter(|s| cfg.taskbar.has(*s, battery)).collect()
 }
 
-/// How many fit side by side in a row this wide.
+/// What the button of a key does: takes it away, or takes it in.
 fn key_button(of: Service) -> &'static str {
     if keyed::key_number(of).is_some() { tr("Remove") } else { tr("Paste key") }
 }
@@ -1414,6 +1414,7 @@ fn key_words(of: Service) -> (&'static str, Rgba) {
     }
 }
 
+/// How many fit side by side in a row this wide.
 fn themes_in_row(w: f32) -> usize {
     ((w - 2.0 * INSET + SWATCH_GAP) / (SWATCH_W + SWATCH_GAP)).max(1.0) as usize
 }

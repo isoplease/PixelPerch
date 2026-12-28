@@ -314,7 +314,6 @@ pub struct BarScene {
 }
 
 impl BarScene {
-    /// The spacers among the apps: their index and length (DIP).
     /// The apps that are open, by index.
     fn running(&self) -> Vec<usize> {
         self.tasks.iter().enumerate().filter_map(|(i, t)| t.running.then_some(i)).collect()
@@ -325,6 +324,7 @@ impl BarScene {
         self.fold && (self.search || self.tasks.iter().any(|t| !t.running && t.spacer.is_none()))
     }
 
+    /// The spacers among the apps: their index and length (DIP).
     fn spacers(&self) -> Vec<(usize, f32)> {
         self.tasks.iter().enumerate().filter_map(|(i, t)| Some((i, t.spacer?))).collect()
     }
@@ -1065,11 +1065,6 @@ impl Bar {
     pub fn on_dock(&self, part: BarHit) -> Option<RectI> {
         let (rest, r) = (self.rest?, self.part_on_screen(part)?);
         Some(if self.side.is_vertical() { RectI { left: rest.left, right: rest.right, ..r } } else { RectI { top: rest.top, bottom: rest.bottom, ..r } })
-    }
-
-    /// The dock where it rests (physical px); `None` until drawn.
-    pub fn resting(&self) -> Option<RectI> {
-        self.rest
     }
 
     /// Where theHUB's mini bar goes (physical px), and whether the dock is
