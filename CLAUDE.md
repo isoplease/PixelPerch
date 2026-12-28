@@ -49,7 +49,8 @@ panels push `HitRegion`s; clicks are matched against those.
 theme carries it, so `IslandVisual::set_theme` is all a window needs. What is behind
 (blur, vibrancy, readability) is an effect on the host backdrop; Windows has already
 blurred that, so `blur` only adds. The rim is a line on the same geometry that clips
-the island, so it springs with it; along the shoulders it is a curve of its own. Our
+the island, so it springs with it; along the shoulders it is a curve of its own,
+drawn on the body too (`joins`) where a shoulder gets thinner than the line. Our
 windows end with the glass, so the soft halo falls inwards. Plain themes have none of
 it. `rim_color` colours the whole rim, a little stronger than white (`COLOURED`), and
 the dock's own fine line with it. Grain was tried and taken out: the owner found it
