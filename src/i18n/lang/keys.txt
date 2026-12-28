@@ -275,6 +275,7 @@ How much of its limits is used, asked of Claude Code every five minutes; it has 
 How quickly the island opens and closes
 How strong its colour is
 How strong the colours behind are: 0 is grey, 100 as they are
+How strong the colours behind them are while something plays
 How thick the dock is
 How thick the line is over maximised windows
 IME mode
@@ -355,6 +356,7 @@ Maximised and snapped windows stop below it
 Maximised windows stop above it; fullscreen apps still get the whole screen
 Measuring…
 Media keys
+Media keys light strength
 Media keys on the dock
 Medium
 Memory

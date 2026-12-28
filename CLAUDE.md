@@ -370,7 +370,8 @@ copies ask the newest release for `update-arm64.json`.
   player's icon before them opens its window (`window_of`): the one that names the
   track in its title, else the app's first. While something plays, a light in the
   cover's colour (else the app icon's), with hues next to it, breathes behind them: `render/glow.rs`, done
-  by the compositor and off while the dock is away. They are on the main dock
+  by the compositor and off while the dock is away. `media_strength` (percent, 50 is the look the owner chose) dims each
+  lamp from outside, so dragging the slider doesn't start its breath anew. They are on the main dock
   only (`belongs_on`), also where every dock has the tray, as the owner asked. While a
   fullscreen app has sent every dock they belong on away (`Place::Gone`),
   `media::guest` names the dock that has them; `refresh_hiding` draws both again.

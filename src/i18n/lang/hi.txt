@@ -869,6 +869,8 @@ Bubble corners	बबल के कोने
 From sharp to fully round	नुकीले से पूरी तरह गोल तक
 Media keys	मीडिया कुंजियाँ
 Media keys on the dock	डॉक पर मीडिया कुंजियाँ
+Media keys light strength	मीडिया कुंजियों की रोशनी की तीव्रता
+How strong the colours behind them are while something plays	कुछ चलते समय उनके पीछे के रंग कितने गहरे हों
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	ट्रे आइकन से पहले पिछला, चलाएँ और अगला; जब कोई फ़ुलस्क्रीन ऐप उनकी स्क्रीन पर हो, तब वे दूसरी स्क्रीन के डॉक पर होती हैं
 Previous track	पिछला ट्रैक
 Next track	अगला ट्रैक

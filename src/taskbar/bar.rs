@@ -989,12 +989,12 @@ impl Bar {
     /// The light behind the media keys goes where they are now.
     fn light_up(&mut self) {
         let s = self.monitor.scale;
-        let color = self.scene.as_ref().and_then(|b| b.media.as_ref()).and_then(|m| m.glow);
+        let light = self.scene.as_ref().and_then(|b| b.media.as_ref()).and_then(|m| Some((m.glow?, m.strength)));
         let round = self.scene.as_ref().map_or(0.0, |b| b.bubble_round);
-        let glow = self.parts.media.zip(color).filter(|_| self.hiding.place() == Place::Out).map(|(r, color)| {
+        let glow = self.parts.media.zip(light).filter(|_| self.hiding.place() == Place::Out).map(|(r, (color, strength))| {
             let r = bubble_rect(r, self.side);
             let at = RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s };
-            Glow { at, radius: bubble_radius(r, self.side, round) * s, color, breathes: crate::ui::hover::animations_on() }
+            Glow { at, radius: bubble_radius(r, self.side, round) * s, color, strength, breathes: crate::ui::hover::animations_on() }
         });
         if let Err(e) = self.visual.set_glow(glow) {
             log::debug(&format!("the media keys' light failed: {e}"));
@@ -2363,7 +2363,7 @@ mod tests {
                 media: name.contains("media").then(|| if name.contains("idle") {
                     super::super::media::Shown::default()
                 } else {
-                    super::super::media::Shown { player: super::super::media::Player::Playing, glow: None, icon: Some(shot::app_icon(p, 40, '\u{E768}', Rgba(0xE0, 0x2F, 0x2F, 0xFF))) }
+                    super::super::media::Shown { player: super::super::media::Player::Playing, glow: None, strength: 0.0, icon: Some(shot::app_icon(p, 40, '\u{E768}', Rgba(0xE0, 0x2F, 0x2F, 0xFF))) }
                 }),
                 tabs: shown.clone(),
                 devices: if name.contains("batteries") { super::super::devices::sample() } else { Vec::new() },
