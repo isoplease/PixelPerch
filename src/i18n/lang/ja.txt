@@ -741,7 +741,7 @@ Volume with the wheel	ホイールで音量調節
 Scroll over the dock to turn the volume	ドックの上でスクロールして音量を変えます
 End task	タスクの終了
 Keyboard language	キーボードの言語
-Shown when you have more than one; a click switches	キーボードの言語が複数あるときに表示し、クリックで言語を切り替えます
+The one you type with; a click switches	いま入力中の言語です。クリックで言語を切り替えます
 Start button	スタート ボタン
 The Windows logo in your accent colour, or in Windows' blue	Windows ロゴをアクセントカラーまたは Windows の青で表示
 Start button colour	スタートボタンの色

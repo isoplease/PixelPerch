@@ -741,7 +741,7 @@ Volume with the wheel	व्हील से वॉल्यूम
 Scroll over the dock to turn the volume	वॉल्यूम बदलने के लिए डॉक पर स्क्रॉल करें
 End task	कार्य समाप्त करें
 Keyboard language	कीबोर्ड भाषा
-Shown when you have more than one; a click switches	एक से ज़्यादा कीबोर्ड भाषाएँ होने पर दिखता है। भाषा बदलने के लिए क्लिक करें
+The one you type with; a click switches	जिस भाषा में आप टाइप कर रहे हैं। भाषा बदलने के लिए क्लिक करें
 Start button	स्टार्ट बटन
 The Windows logo in your accent colour, or in Windows' blue	Windows लोगो आपके एक्सेंट रंग में या Windows के नीले रंग में
 Start button colour	स्टार्ट बटन का रंग

@@ -197,7 +197,8 @@ copies ask the newest release for `update-arm64.json`.
 - **A tucked dock comes out when an app flashes** (`Hiding::flash` in `hide.rs`,
   `show_flash` in `tuck.rs`, #293), never over a game.
 - **Items beside the clock** (`[taskbar] status_order`, #254) have an order of
-  their own; what the list leaves out follows in the usual order. **IME mode**
+  their own; what the list leaves out follows in the usual order. The keyboard language
+  shows also when there is only one (the fork's own; upstream hides it then). **IME mode**
   (`[taskbar] ime`, `lang.rs`, #274) is off at first.
 - **Items on the second screen** (`[taskbar] second_screen`, the fork's own): names
   as in `status_order`; what is picked shows on the second dock only (the first that
