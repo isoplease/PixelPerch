@@ -51,8 +51,8 @@ theme carries it, so `IslandVisual::set_theme` is all a window needs. What is be
 blurred that, so `blur` only adds. The theme's own colour lies over it and hides most
 of it, so settings for what is behind alone could hardly be seen (the owner said so):
 `Mix` and `body` work out blur's milk, vibrancy and readability together with how solid
-that colour is. `live_glass_settings_can_be_seen` measures each one. The rim is a line on the same geometry that clips
-the island, so it springs with it; along the shoulders it is a curve of its own. Our
+that colour is. `live_glass_settings_can_be_seen` measures each one. The rim is a line
+on the same geometry that clips the island, so it springs with it; along the shoulders it is a curve of its own. Our
 windows end with the glass, so the soft halo falls inwards. Plain themes have none of
 it. `rim_color` colours the whole rim, a little stronger than white (`COLOURED`), and
 the dock's own fine line with it. Grain was tried and taken out: the owner found it

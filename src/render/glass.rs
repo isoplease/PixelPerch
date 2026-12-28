@@ -200,6 +200,8 @@ impl Mix {
         if more == 0.0 || before >= 1.0 {
             return Mix { solid: before, bright: 1.0, vivid: look.cfg.vibrancy.min(100.0) / 100.0, lift: 0.0 };
         }
+        // The first half of the way does most of it.
+        let more = more * (2.0 - more);
         let through = 1.0 - before;
         let solid = before * (1.0 - ROOM * more);
         // At its fullest the colours are as strong as without any glass; clear
@@ -230,8 +232,9 @@ impl Mix {
 /// milkier it is. This much white at the strongest blur.
 const MILK: f32 = 0.20;
 /// The slider's pixels, on the screen: Windows has already blurred what is
-/// behind, so it takes a lot to blur it any further.
-const BLUR_REACH: f32 = 3.0;
+/// behind, so it takes more to blur it any further. Much more than this and
+/// the colours run into one grey.
+const BLUR_REACH: f32 = 1.5;
 
 /// The colour that lies over what is behind the glass: the theme's `tint`, as
 /// solid as `look` has it, and the milk of the frosted surface over it.

@@ -1057,7 +1057,7 @@ mod tests {
         let grey = seen("grey", GlassCfg { vibrancy: 0.0, ..off });
         let vivid = seen("vivid", GlassCfg { vibrancy: 200.0, ..off });
         let calm = seen("calm", GlassCfg { readability: 100.0, ..off });
-        seen("mixed", GlassCfg { blur: 18.0, vibrancy: 150.0, readability: 35.0, ..off });
+        let mixed = seen("mixed", GlassCfg { blur: 18.0, vibrancy: 150.0, readability: 35.0, ..off });
         unsafe {
             let _ = DestroyWindow(behind.0);
         }
@@ -1065,6 +1065,7 @@ mod tests {
         assert!(grey.1 < 4.0 && vivid.1 > plain.1 * 2.0, "vibrancy goes from grey to strong colours");
         assert!((vivid.0 - plain.0).abs() < 15.0, "and leaves it as bright");
         assert!(calm.0 < plain.0 - 8.0, "readability dims it");
+        assert!(mixed.1 > plain.1 * 1.4 && mixed.0 > plain.0, "together they are milky and still colourful");
     }
 
     #[test]
