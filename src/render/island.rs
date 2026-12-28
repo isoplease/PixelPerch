@@ -1141,7 +1141,7 @@ mod tests {
             let at = |x: i32, y: i32| px[((y * W + x) * 4 + 2) as usize];
             // The line: how far to the right it can be seen, up to the round
             // corner, past which is whatever lies behind the window.
-            let end = (42..358).rev().find(|x| at(*x, 32) > 0x30).unwrap_or(42);
+            let end = (42..354).rev().find(|x| at(*x, 32) > 0x30).unwrap_or(42);
             println!("{name}: ends at {end}");
             (end - 42, (64..346).all(|x| at(x, 33) < 0x90))
         };
