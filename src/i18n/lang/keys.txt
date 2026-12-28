@@ -97,7 +97,6 @@ Clear sky
 Clear unpinned?
 Clear?
 Click
-Click a screen to put its icons back
 Click one to show or hide it in the AI tab
 Click to add
 Clicking an item also pastes it where you were typing
@@ -243,6 +242,7 @@ Glass edge light
 Glass readability
 Glass rim
 Glass vibrancy
+Go back to the earlier save
 Google Calendar, Outlook or Todoist, by their secret link
 Gradient rim
 Graphite
@@ -546,6 +546,7 @@ Programs and Features
 Project
 Project page
 Push the pointer against the edge to bring the dock back
+Put icons back
 Puts these glass settings back
 Quick
 Quick Controls
@@ -691,6 +692,7 @@ The one playing
 The one you type with; a click switches
 The picture service didn't answer
 The rim lights up near the pointer
+The saved places can be put back any time
 The shelf is full
 The town typed in the Widgets tab, asked every half hour; a click opens that tab
 The update couldn't be put in place. Nothing has changed.
@@ -751,7 +753,7 @@ Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.
-Undo the last step
+Undo putting back
 Undone
 Unknown title
 Unpin from taskbar

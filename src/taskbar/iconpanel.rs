@@ -1,12 +1,13 @@
 //! The dock's button for the desktop's icons and its panel: a small picture of
-//! each screen with the icons as they were kept there. A click on one puts them
-//! back; the button under it keeps them as they are now (`deskicons.rs`).
+//! each screen with the icons as they were kept there. The first button under it,
+//! or a click on the picture, puts them back; the second keeps them as they are
+//! now (`deskicons.rs`).
 
 use windows::Win32::Foundation::LPARAM;
 
 use super::bar::BarHit;
 use super::buttons::{OpenFlyout, now_ms};
-use super::deskicons::{self, Done, Kept, Shot, Step};
+use super::deskicons::{self, Back, Done, Kept, Shot, Step};
 use super::flyout::{self, Flyout, FlyoutKind, RowHit};
 use super::{Host, point};
 use crate::config::{Rgba, Theme};
@@ -18,18 +19,20 @@ use crate::ui::painter::{Align, Painter, TextStyle};
 
 const PAD: f32 = 12.0;
 const GAP: f32 = 12.0;
-/// One screen's part (DIP): its picture's room, two lines of text, and Save.
+/// One screen's part (DIP): its picture's room, two lines of text, and two buttons.
 const CARD_W: f32 = 200.0;
 const MAP_H: f32 = 120.0;
 const LINE_H: f32 = 18.0;
 const BUTTON_H: f32 = 30.0;
-const CARD_H: f32 = MAP_H + 6.0 + 2.0 * LINE_H + 6.0 + BUTTON_H;
+const CARD_H: f32 = MAP_H + 6.0 + 2.0 * LINE_H + 2.0 * (6.0 + BUTTON_H);
 /// So many screens side by side; more go below.
 const COLUMNS: usize = 3;
 const TITLE_H: f32 = 28.0;
 const STATUS_H: f32 = 32.0;
 const RADIUS: f32 = 8.0;
 const GLYPH_SAVE: char = '\u{E74E}';
+/// Small pictures in rows, as on the dock's button.
+const GLYPH_BACK: char = '\u{E8A9}';
 const GLYPH_UNDO: char = '\u{E7A7}';
 
 /// One screen in the panel.
@@ -44,7 +47,7 @@ pub struct Screen {
 /// What the panel shows.
 pub struct Panel {
     screens: Vec<Screen>,
-    can_undo: bool,
+    undo: Option<Back>,
     /// How the last step went, once there was one.
     done: Option<Done>,
 }
@@ -52,6 +55,7 @@ pub struct Panel {
 /// Where a click counts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Part {
+    /// Also by its picture.
     PutBack(usize),
     Save(usize),
     Undo,
@@ -69,7 +73,7 @@ impl Panel {
                 Screen { kept: kept.take_shot(&key), key, primary: m.primary, size: (m.rect.width(), m.rect.height()) }
             })
             .collect();
-        Panel { screens, can_undo: kept.can_undo(), done: None }
+        Panel { screens, undo: kept.undo(), done: None }
     }
 
     fn columns(&self) -> usize {
@@ -94,6 +98,11 @@ impl Panel {
         RectF { y: c.y + c.h - BUTTON_H, h: BUTTON_H, ..c }
     }
 
+    fn back_button(&self, i: usize) -> RectF {
+        let save = self.save_button(i);
+        RectF { y: save.y - 6.0 - BUTTON_H, ..save }
+    }
+
     fn undo_button(&self) -> RectF {
         let (w, h) = self.size();
         RectF { x: PAD, y: h - PAD - BUTTON_H, w: w - 2.0 * PAD, h: BUTTON_H }
@@ -104,11 +113,12 @@ impl Panel {
         let mut v = Vec::new();
         for (i, s) in self.screens.iter().enumerate() {
             if s.kept.is_some() {
+                v.push((Part::PutBack(i), self.back_button(i)));
                 v.push((Part::PutBack(i), screen_rect(self.card(i), s.size)));
             }
             v.push((Part::Save(i), self.save_button(i)));
         }
-        if self.can_undo {
+        if self.undo.is_some() {
             v.push((Part::Undo, self.undo_button()));
         }
         v
@@ -130,7 +140,7 @@ impl Panel {
 
     fn status(&self) -> String {
         match self.done {
-            None if self.screens.iter().any(|s| s.kept.is_some()) => tr("Click a screen to put its icons back").into(),
+            None if self.screens.iter().any(|s| s.kept.is_some()) => tr("The saved places can be put back any time").into(),
             None => tr("Arrange your icons, then save them here").into(),
             Some(Done::Saved) => tr("Their places are saved").into(),
             Some(Done::Moved(0)) => tr("The icons are back in place").into(),
@@ -165,12 +175,24 @@ impl Panel {
             let y = card.y + MAP_H + 6.0;
             p.text(&name, RectF { y, h: LINE_H, ..card }, &TextStyle { weight: 600, ..line });
             p.text(&format!("{} × {}", s.size.0, s.size.1), RectF { y: y + LINE_H, h: LINE_H, ..card }, &small);
+            // Lit once there is something to put back, and from then on.
+            let c = theme.accent;
+            let (text, back) = if s.kept.is_some() { (theme.text, Rgba(c.0, c.1, c.2, 0x48)) } else { (faint(0x50), faint(0x0A)) };
+            button(p, self.back_button(i), GLYPH_BACK, tr("Put icons back"), text, back);
             button(p, self.save_button(i), GLYPH_SAVE, tr("Save icon places"), theme.text, faint(0x16));
         }
         let undo = self.undo_button();
+        // Named for what they do: "undo" alone was taken for putting icons back.
+        let words = match self.undo {
+            Some(Back::Moved) => tr("Undo putting back"),
+            Some(Back::Saved) => tr("Go back to the earlier save"),
+            None => {
+                p.text(&self.status(), RectF { y: undo.y - STATUS_H, h: STATUS_H + BUTTON_H, ..undo }, &small);
+                return;
+            }
+        };
         p.text(&self.status(), RectF { y: undo.y - STATUS_H, h: STATUS_H - 4.0, ..undo }, &small);
-        let (text, back) = if self.can_undo { (theme.text, 0x16) } else { (faint(0x50), 0x0A) };
-        button(p, undo, GLYPH_UNDO, tr("Undo the last step"), text, faint(back));
+        button(p, undo, GLYPH_UNDO, words, theme.text, faint(0x16));
     }
 }
 
@@ -284,18 +306,18 @@ mod tests {
 
     #[test]
     fn a_click_on_a_screen_puts_back_only_what_was_kept_there() {
-        let p = Panel { screens: vec![screen("a", (2560, 1440), true), screen("b", (1920, 1080), false)], can_undo: false, done: None };
+        let p = Panel { screens: vec![screen("a", (2560, 1440), true), screen("b", (1920, 1080), false)], undo: None, done: None };
         let steps: Vec<Step> = (0..9).map_while(|k| p.step(k)).collect();
-        assert_eq!(steps, [Step::PutBack("a".into()), Step::Save("a".into()), Step::Save("b".into())]);
+        assert_eq!(steps, [Step::PutBack("a".into()), Step::PutBack("a".into()), Step::Save("a".into()), Step::Save("b".into())]);
         let b = screen_rect(p.card(1), p.screens[1].size);
         assert_eq!(p.hit(b.x + b.w / 2.0, b.y + b.h / 2.0), None, "nothing kept there");
-        assert_eq!(Panel { can_undo: true, ..p }.step(3), Some(Step::Undo));
+        assert_eq!(Panel { undo: Some(Back::Moved), ..p }.step(4), Some(Step::Undo));
     }
 
     #[test]
     fn everything_fits_inside_the_panel_and_nothing_overlaps() {
         for n in 1..=5 {
-            let p = Panel { screens: (0..n).map(|i| screen("a", if i == 1 { (1080, 1920) } else { (3440, 1440) }, true)).collect(), can_undo: true, done: None };
+            let p = Panel { screens: (0..n).map(|i| screen("a", if i == 1 { (1080, 1920) } else { (3440, 1440) }, true)).collect(), undo: Some(Back::Saved), done: None };
             let ((w, h), parts) = (p.size(), p.parts());
             for (k, (_, r)) in parts.iter().enumerate() {
                 assert!(r.x >= PAD - 0.01 && r.y >= PAD && r.x + r.w <= w - PAD + 0.01 && r.y + r.h <= h - PAD + 0.01, "{n} screens: {r:?}");
@@ -318,9 +340,9 @@ mod tests {
         use crate::ui::painter::shot;
         let two = |kept| vec![screen("a", (2560, 1440), true), screen("b", (1920, 1080), kept)];
         let all = [
-            ("icon-panel", Panel { screens: two(true), can_undo: true, done: Some(Done::Moved(0)) }),
-            ("icon-panel-new", Panel { screens: two(false), can_undo: false, done: None }),
-            ("icon-panel-one", Panel { screens: vec![screen("a", (2560, 1440), false)], can_undo: false, done: None }),
+            ("icon-panel", Panel { screens: two(true), undo: Some(Back::Moved), done: Some(Done::Moved(0)) }),
+            ("icon-panel-new", Panel { screens: two(false), undo: None, done: Some(Done::Saved) }),
+            ("icon-panel-one", Panel { screens: vec![screen("a", (2560, 1440), false)], undo: None, done: None }),
         ];
         for (name, panel) in all {
             let (w, h) = panel.size();

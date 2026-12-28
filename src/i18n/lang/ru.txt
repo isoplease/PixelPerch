@@ -610,14 +610,16 @@ Unpin from taskbar	Открепить от панели задач
 Add spacer	Добавить отступ
 Desktop icons	Значки рабочего стола
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	Кнопка в доке главного экрана: запоминает места значков каждого экрана и возвращает их одним щелчком
-Click a screen to put its icons back	Щёлкните экран, чтобы вернуть его значки
 Arrange your icons, then save them here	Расставьте значки и сохраните их здесь
 Their places are saved	Места сохранены
 The icons are back in place	Значки снова на своих местах
 Icons not put back: {}	Не возвращено значков: {}
 Undone	Отменено
-Undo the last step	Отменить последнее действие
 Nothing saved yet	Пока ничего нет
+Put icons back	Вернуть значки
+The saved places can be put back any time	К сохранённым местам можно вернуться всегда
+Undo putting back	Отменить возврат
+Go back to the earlier save	Вернуть прежнее сохранение
 There are no icons on this screen	На этом экране нет значков
 Save icon places	Сохранить места
 Remove spacer	Убрать отступ

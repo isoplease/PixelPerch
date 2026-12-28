@@ -610,14 +610,16 @@ Unpin from taskbar	Desanclar de la barra de tareas
 Add spacer	Añadir espacio
 Desktop icons	Iconos del escritorio
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	Un botón en el dock de la pantalla principal: guarda dónde están los iconos de cada pantalla y los devuelve con un clic
-Click a screen to put its icons back	Haz clic en una pantalla para restaurarla
 Arrange your icons, then save them here	Ordena los iconos y guárdalos aquí
 Their places are saved	Posiciones guardadas
 The icons are back in place	Los iconos están de vuelta en su sitio
 Icons not put back: {}	Iconos sin restaurar: {}
 Undone	Deshecho
-Undo the last step	Deshacer el último paso
 Nothing saved yet	Nada guardado aún
+Put icons back	Restaurar iconos
+The saved places can be put back any time	Puedes volver a lo guardado cuando quieras
+Undo putting back	Deshacer la restauración
+Go back to the earlier save	Volver a lo guardado antes
 There are no icons on this screen	No hay iconos en esta pantalla
 Save icon places	Guardar posiciones
 Remove spacer	Quitar espacio

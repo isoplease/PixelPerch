@@ -610,14 +610,16 @@ Unpin from taskbar	Von Taskleiste lösen
 Add spacer	Abstand hinzufügen
 Desktop icons	Desktopsymbole
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	Eine Schaltfläche im Dock des Hauptbildschirms: merkt sich die Symbole jedes Bildschirms und setzt sie per Klick zurück
-Click a screen to put its icons back	Bildschirm anklicken, um Symbole zurückzusetzen
 Arrange your icons, then save them here	Symbole anordnen, dann hier speichern
 Their places are saved	Positionen gespeichert
 The icons are back in place	Die Symbole sind wieder an ihrem Platz
 Icons not put back: {}	Nicht zurückgesetzte Symbole: {}
 Undone	Rückgängig gemacht
-Undo the last step	Letzten Schritt rückgängig machen
 Nothing saved yet	Noch nichts gespeichert
+Put icons back	Symbole zurücksetzen
+The saved places can be put back any time	Gespeicherte Positionen sind jederzeit abrufbar
+Undo putting back	Zurücksetzen rückgängig machen
+Go back to the earlier save	Zum vorherigen Stand zurück
 There are no icons on this screen	Auf diesem Bildschirm sind keine Symbole
 Save icon places	Positionen speichern
 Remove spacer	Abstand entfernen

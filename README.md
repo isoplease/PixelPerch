@@ -373,10 +373,10 @@ at the left, the tabs come after the Windows icon, never before it.
 
 **Desktop icons**: a button on the main screen's dock, for when a screen that woke
 up late has pushed your icons together. It opens a small picture of each screen.
-**Save icon places** under one keeps where its icons are now; a click on the
-picture puts them back there later. Icons that came since stay where they are,
-unless one that comes back needs the place. **Undo the last step** takes back the
-last putting back, or the last save. Windows' "Auto arrange icons" is switched off
+**Save icon places** under one keeps where its icons are now; **Put icons back**
+(or a click on the picture) returns them there whenever you like. Icons that came since stay where they are,
+unless one that comes back needs the place. A putting back can be
+undone, and after another save you can go back to the earlier one. Windows' "Auto arrange icons" is switched off
 when icons are put back, as they can't be placed with it. No file is moved. The
 button can be switched off in **Settings, Dock widgets**.
 
