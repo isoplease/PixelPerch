@@ -6,7 +6,7 @@
 7 days
 A > button beside Start opens them while the pointer is on the dock
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click
-A light that fills the closed island, in the rim's colour or else the accent
+A light that fills the closed island as the song goes on
 A note before events
 A rounded box behind each item beside the dock's clock
 A small tab above the dock's end: one click hides the dock or brings it back
@@ -628,7 +628,9 @@ Snow
 Soft halo
 Solid when closed
 Some files are still in use: {}
+Song progress colour
 Song progress on the island
+Song progress strength
 Song title on the closed island
 Sound
 Sound devices
@@ -852,6 +854,7 @@ With a dock on every screen: picked items move to the second one, the rest stay 
 With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
+Without one, the glass rim's or else the accent
 Without one, the theme's text colour
 Working on it…
 Write something down…

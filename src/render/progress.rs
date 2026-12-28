@@ -76,9 +76,19 @@ pub struct Bar {
     pub body: RectF,
     pub scale: f32,
     pub color: Rgba,
+    /// How strong the light is, in percent.
+    pub strength: f32,
 }
 
-/// The colour chosen for the glass's rim, while there is one; else the accent.
+impl Bar {
+    fn lit(&self, alpha: f32) -> Color {
+        let a = alpha * self.strength.clamp(0.0, 100.0) / 100.0;
+        Color { A: (a * 255.0).round() as u8, R: self.color.0, G: self.color.1, B: self.color.2 }
+    }
+}
+
+/// Without a colour of its own: the one chosen for the glass's rim, while there
+/// is one; else the accent.
 pub fn colour(theme: &Theme) -> Rgba {
     theme.glass.rim_color.filter(|_| theme.glass.rim != Rim::None).unwrap_or(theme.accent)
 }
@@ -149,10 +159,10 @@ impl ProgressVisual {
         // Both have the same light where they meet.
         let end = (WASH_END * b.scale).round().min(b.body.w / 2.0);
         self.wash.SetSize(Vector2 { x: b.body.w - end, y: b.body.h })?;
-        self.wash.SetBrush(&corner_light(c, b.color, 1.0)?)?;
+        self.wash.SetBrush(&corner_light(c, b, 1.0)?)?;
         self.tip.SetOffset(Vector3 { x: b.body.w - end, y: 0.0, z: 0.0 })?;
         self.tip.SetSize(Vector2 { x: end, y: b.body.h })?;
-        self.tip.SetBrush(&corner_light(c, b.color, 0.0)?)?;
+        self.tip.SetBrush(&corner_light(c, b, 0.0)?)?;
         let (y, h) = line(b.body.h, b.scale);
         self.line.SetOffset(Vector3 { x: 0.0, y, z: 0.0 })?;
         self.line.SetSize(Vector2 { x: b.body.w, y: h })?;
@@ -171,18 +181,14 @@ impl ProgressVisual {
     }
 }
 
-fn faint(c: Rgba, alpha: f32) -> Color {
-    Color { A: (alpha * 255.0).round() as u8, R: c.0, G: c.1, B: c.2 }
-}
-
 /// Strongest in a bottom corner (`x` 0 is the left one, 1 the right one), and
 /// gone at the two sides away from it.
-fn corner_light(c: &Compositor, color: Rgba, x: f32) -> Result<CompositionRadialGradientBrush> {
+fn corner_light(c: &Compositor, b: Bar, x: f32) -> Result<CompositionRadialGradientBrush> {
     let brush = c.CreateRadialGradientBrush()?;
     brush.SetEllipseCenter(Vector2 { x, y: 1.0 })?;
     brush.SetEllipseRadius(Vector2 { x: 1.0, y: 1.0 })?;
     for (at, alpha) in [(0.0, WASH), (1.0, 0.0)] {
-        brush.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, faint(color, alpha))?)?;
+        brush.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, b.lit(alpha))?)?;
     }
     Ok(brush)
 }
@@ -192,7 +198,7 @@ fn line_light(c: &Compositor, b: Bar) -> Result<CompositionLinearGradientBrush> 
     let brush = c.CreateLinearGradientBrush()?;
     let ends = 1.0 - (LINE_END * b.scale / b.body.w.max(1.0)).clamp(0.0, 1.0);
     for (at, alpha) in [(0.0, LINE.0), (ends, LINE.1), (1.0, 0.0)] {
-        brush.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, faint(b.color, alpha))?)?;
+        brush.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, b.lit(alpha))?)?;
     }
     Ok(brush)
 }
@@ -220,6 +226,13 @@ mod tests {
         assert!(!on.agrees(Played::new(0, 120_000, 1.0).unwrap()), "as much left, but another song");
         assert!(!on.agrees(Played::new(80_000, 200_000, 2.0).unwrap()), "faster now");
         assert_eq!(start.after(999_999), Played { share: 1.0, left_ms: 0 });
+    }
+
+    #[test]
+    fn the_light_is_as_strong_as_chosen() {
+        let at = |strength| Bar { body: RectF { x: 0.0, y: 0.0, w: 326.0, h: 34.0 }, scale: 1.0, color: Rgba(1, 2, 3, 255), strength }.lit(0.8);
+        assert_eq!((at(100.0).A, at(50.0).A, at(0.0).A, at(400.0).A), (204, 102, 0, 204));
+        assert_eq!((at(50.0).R, at(50.0).G, at(50.0).B), (1, 2, 3));
     }
 
     #[test]

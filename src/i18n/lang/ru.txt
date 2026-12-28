@@ -230,7 +230,10 @@ Into Word it needs Office or LibreOffice	Для Word нужен Office или Li
 Into another format	В другой формат
 Island	Остров
 Song progress on the island	Ход песни на острове
-A light that fills the closed island, in the rim's colour or else the accent	Свет заполняет закрытый остров: цвета кромки или, если его нет, акцентного цвета
+A light that fills the closed island as the song goes on	Свет заполняет закрытый остров по ходу песни
+Song progress strength	Яркость хода песни
+Song progress colour	Цвет хода песни
+Without one, the glass rim's or else the accent	Если не выбран, цвет кромки стекла или акцентный
 Island in the music's colour	Остров в цвет музыки
 It couldn't be put in that folder: {}	Не удалось поместить в эту папку: {}
 It couldn't be saved	Не удалось сохранить снимок экрана

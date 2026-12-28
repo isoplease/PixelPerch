@@ -1130,9 +1130,9 @@ mod tests {
         .unwrap();
         let body = RectF { x: 12.0, y: 0.0, w: 326.0, h: 34.0 };
         let now = || unsafe { windows::Win32::System::SystemInformation::GetTickCount64() };
-        let mut show = |name: &str, color: Rgba, share: f32, left_ms: u64, ms: u64| {
+        let mut show = |name: &str, color: Rgba, strength: f32, share: f32, left_ms: u64, ms: u64| {
             v.set_bars(Some((303.5, 10.0, 14.0, 1.0, color))).unwrap();
-            v.set_progress(Some((Bar { body, scale: 1.0, color }, Played { share, left_ms })), now()).unwrap();
+            v.set_progress(Some((Bar { body, scale: 1.0, color, strength }, Played { share, left_ms })), now()).unwrap();
             wait(ms);
             let px = crate::tools::capture::grab(stage.at).unwrap().px;
             if let Some(dir) = std::env::var_os("NP_SHOTS") {
@@ -1147,16 +1147,20 @@ mod tests {
         };
         let long = 100_000_000;
         for share in [0.1f32, 0.5, 0.9] {
-            let (end, clear) = show(&format!("{}", (share * 100.0) as i32), RED, share, long, 700);
+            let (end, clear) = show(&format!("{}", (share * 100.0) as i32), RED, 100.0, share, long, 700);
             assert!((end as f32 - 326.0 * share).abs() <= 6.0, "{share}: {end}");
             assert!(clear, "nothing in the row for the rim");
         }
-        let (end, _) = show("moving", RED, 0.2, 2_000, 1_000);
+        let (end, _) = show("moving", RED, 100.0, 0.2, 2_000, 1_000);
         assert!((end - 196).abs() < 30, "half of what was left has gone by: {end}");
-        let (end, _) = show("end", RED, 0.2, 1_000, 1_500);
+        let (end, _) = show("end", RED, 100.0, 0.2, 1_000, 1_500);
         assert!(end > 310, "it stops at the end: {end}");
         for (name, c) in [("wine", Rgba(0x9B, 0x2C, 0x4E, 0xFF)), ("green", Rgba(0x62, 0xD9, 0xA8, 0xFF)), ("blue", Rgba(0x34, 0x1D, 0xCA, 0xFF))] {
-            show(name, c, 0.6, long, 700);
+            show(name, c, 100.0, 0.6, long, 700);
+        }
+        for strength in [65.0, 30.0] {
+            show(&format!("wine_at_{strength}"), Rgba(0x9B, 0x2C, 0x4E, 0xFF), strength, 0.6, long, 700);
+            show(&format!("green_at_{strength}"), Rgba(0x62, 0xD9, 0xA8, 0xFF), strength, 0.6, long, 700);
         }
         v.set_bars(None).unwrap();
         wait(200);
