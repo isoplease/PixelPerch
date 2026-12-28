@@ -39,6 +39,12 @@ Auto-hide	自动隐藏
 Background	背景
 Battery	电池
 Battery opens	单击电池时打开
+Laptop battery	笔记本电池
+Appears by itself on a PC with a battery	在有电池的电脑上自动显示
+Number inside	数字在内
+Number beside it	数字在旁
+Fully charged	已充满
+{}, plugged in	{}，已接通电源
 Behaviour	行为
 Black	黑色
 Bluetooth	蓝牙

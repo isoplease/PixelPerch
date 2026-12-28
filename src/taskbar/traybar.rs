@@ -470,7 +470,8 @@ impl Host {
             },
             BarHit::Lang => tr("Keyboard language").into(),
             // The apps are opening beside it.
-            BarHit::Battery | BarHit::Fold => String::new(),
+            BarHit::Fold => String::new(),
+            BarHit::Battery => super::battery::tip(crate::controls::system::power()),
             BarHit::DeskIcons => tr("Desktop icons").into(),
             BarHit::Weather => self.weather.tip(),
             BarHit::Media(k) => self.media.tip(k),

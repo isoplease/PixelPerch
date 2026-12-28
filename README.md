@@ -311,6 +311,11 @@ is on; with the dock off the icon stays, since it is then the way to Settings
 and Quit. If PixelPerch
 ever stops unexpectedly, Windows' taskbar comes back by itself.
 
+**A laptop's battery** shows by itself, with its percentage inside: green with a
+bolt while plugged in, amber from 20% and red from 10%. Its tooltip says how long it
+will last, once Windows knows. **Settings, Dock widgets, Laptop battery** puts the
+number beside Windows' own battery icon instead.
+
 **Mouse and headset batteries** (off at first) shows the battery of wireless
 Logitech mice and keyboards and SteelSeries Arctis Nova 7 headsets that use their
 own USB receiver. What is switched off doesn't show; a mouse that sleeps keeps its

@@ -39,6 +39,12 @@ Auto-hide	自動的に隠す
 Background	背景
 Battery	バッテリー
 Battery opens	バッテリーのクリックで開く
+Laptop battery	ノートPCのバッテリー
+Appears by itself on a PC with a battery	バッテリーのあるPCで自動的に表示されます
+Number inside	数字を中に
+Number beside it	数字を横に
+Fully charged	充電完了
+{}, plugged in	{}、電源に接続
 Behaviour	動作
 Black	ブラック
 Bluetooth	Bluetooth

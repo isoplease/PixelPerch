@@ -628,6 +628,17 @@ pub enum BatteryOpens {
     Windows,
 }
 
+/// How the dock draws the laptop's battery.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum BatteryLook {
+    /// A battery with its percentage inside.
+    #[default]
+    Inside,
+    /// Windows' icon, and the percentage beside it.
+    Beside,
+}
+
 /// How long the dock is (#21).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -892,6 +903,8 @@ pub struct TaskbarCfg {
     pub sound: bool,
     /// The quick settings button; a click does what the battery's does.
     pub quick: QuickButton,
+    /// How the battery is drawn.
+    pub battery_look: BatteryLook,
     /// What a click on the battery opens.
     pub battery: BatteryOpens,
     /// The keyboard language, also when there is only one (#21).
@@ -1008,6 +1021,7 @@ impl Default for TaskbarCfg {
             sound: true,
             quick: QuickButton::Auto,
             battery: BatteryOpens::Island,
+            battery_look: BatteryLook::Inside,
             language: true,
             ime: false,
             start_logo: StartLogo::Accent,
@@ -1691,6 +1705,12 @@ speed = \"quick\"
     fn the_battery_opens_the_island_unless_windows_is_chosen() {
         assert_eq!(parse("").unwrap().taskbar.battery, BatteryOpens::Island);
         assert_eq!(parse("[taskbar]\nbattery = \"windows\"").unwrap().taskbar.battery, BatteryOpens::Windows);
+    }
+
+    #[test]
+    fn the_battery_has_its_number_inside_unless_told() {
+        assert_eq!(parse("").unwrap().taskbar.battery_look, BatteryLook::Inside);
+        assert_eq!(parse("[taskbar]\nbattery_look = \"beside\"").unwrap().taskbar.battery_look, BatteryLook::Beside);
     }
 
     #[test]

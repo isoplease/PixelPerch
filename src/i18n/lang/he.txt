@@ -50,6 +50,12 @@ Automatic	אוטומטי
 Background	רקע
 Battery	סוללה
 Battery opens	לחיצה על הסוללה פותחת
+Laptop battery	סוללת המחשב הנייד
+Appears by itself on a PC with a battery	מופיעה מעצמה במחשב עם סוללה
+Number inside	מספר בפנים
+Number beside it	מספר לצידה
+Fully charged	טעונה במלואה
+{}, plugged in	{}, מחובר לחשמל
 Behaviour	התנהגות
 Black	שחור
 Bluetooth	Bluetooth

@@ -36,6 +36,7 @@ Animation speed
 Anime
 App
 Appearance
+Appears by itself on a PC with a battery
 Apps listed in the Task Manager tab
 Apps not kept
 Apps on each screen
@@ -222,6 +223,7 @@ From the section you switch "Daily" on for in the Wallpapers tab
 From the top
 Full over maximised windows
 Full width
+Fully charged
 GPU
 Game Mode
 Games and videos get the whole screen
@@ -314,6 +316,7 @@ Kept on this PC, sealed for your Windows account
 Keyboard language
 Language
 Language and region
+Laptop battery
 Last: {}
 Last: {} · {}
 Left
@@ -448,6 +451,8 @@ Notifications in the island
 Notifications need your permission
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
+Number beside it
+Number inside
 Ocean
 Of the words in the island, the dock and Settings
 Off
@@ -879,6 +884,7 @@ under 1 min
 {} — {} windows
 {}, charging
 {}, feels like {}
+{}, plugged in
 {}: open the island and click Update
 {}: {} used
 {}: {} used, resets {}

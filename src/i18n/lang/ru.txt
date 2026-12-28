@@ -39,6 +39,12 @@ Auto-hide	Автоскрытие
 Background	Фон
 Battery	Батарея
 Battery opens	Щелчок по батарее открывает
+Laptop battery	Батарея ноутбука
+Appears by itself on a PC with a battery	Появляется сама на ПК с батареей
+Number inside	Число внутри
+Number beside it	Число рядом
+Fully charged	Полностью заряжена
+{}, plugged in	{}, питание от сети
 Behaviour	Поведение
 Black	Черная
 Bluetooth	Bluetooth

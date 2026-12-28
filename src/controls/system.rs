@@ -33,6 +33,9 @@ const NEAR_SHARE: windows::core::PCWSTR = w!("NearShareChannelUserAuthzPolicy");
 /// Nearby sharing with "My devices only", what Windows' tile turns on.
 const NEAR_SHARE_MY_DEVICES: u32 = 1;
 const NO_BATTERY: u8 = 128;
+const CHARGING: u8 = 8;
+const UNKNOWN_FLAG: u8 = 255;
+const UNKNOWN_LIFE: u32 = u32::MAX;
 const UNKNOWN_PERCENT: u8 = 255;
 
 /// Presses `keys` together: down in order, up in reverse.
@@ -74,9 +77,30 @@ pub fn battery_from(flag: u8, percent: u8, ac_line: u8) -> Option<(u8, bool)> {
 }
 
 pub fn battery() -> Option<(u8, bool)> {
+    power().map(|p| (p.pct, p.plugged))
+}
+
+/// The battery in full, for the dock's tooltip.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Power {
+    pub pct: u8,
+    pub plugged: bool,
+    /// Not always while plugged in: some laptops stop at 80%.
+    pub charging: bool,
+    /// Seconds until it is empty, once Windows has worked that out.
+    pub left: Option<u32>,
+}
+
+pub fn power() -> Option<Power> {
     let mut s = SYSTEM_POWER_STATUS::default();
     unsafe { GetSystemPowerStatus(&mut s) }.ok()?;
-    battery_from(s.BatteryFlag, s.BatteryLifePercent, s.ACLineStatus)
+    power_from(s.BatteryFlag, s.BatteryLifePercent, s.ACLineStatus, s.BatteryLifeTime)
+}
+
+fn power_from(flag: u8, percent: u8, ac_line: u8, life: u32) -> Option<Power> {
+    let (pct, plugged) = battery_from(flag, percent, ac_line)?;
+    let charging = plugged && flag != UNKNOWN_FLAG && flag & CHARGING != 0;
+    Some(Power { pct, plugged, charging, left: (!plugged && life != UNKNOWN_LIFE).then_some(life) })
 }
 
 /// GUID_ENERGY_SAVER_STATUS: 0 off, 1 standard, 2 high savings.
@@ -237,5 +261,15 @@ mod tests {
         assert_eq!(battery_from(0, UNKNOWN_PERCENT, 0), None);
         assert_eq!(battery_from(8, 83, 1), Some((83, true)));
         assert_eq!(battery_from(0, 40, 0), Some((40, false)));
+    }
+
+    #[test]
+    fn a_plugged_in_battery_may_not_charge_and_one_in_use_says_how_long() {
+        let of = |flag, ac, life| power_from(flag, 80, ac, life).map(|p| (p.charging, p.left));
+        assert_eq!(of(8, 1, UNKNOWN_LIFE), Some((true, None)));
+        assert_eq!(of(0, 1, UNKNOWN_LIFE), Some((false, None)), "kept at a limit");
+        assert_eq!(of(0, 0, 7200), Some((false, Some(7200))));
+        assert_eq!(of(0, 0, UNKNOWN_LIFE), Some((false, None)));
+        assert_eq!(of(NO_BATTERY, 1, UNKNOWN_LIFE), None);
     }
 }

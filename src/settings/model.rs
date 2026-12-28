@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 use crate::config::glass::{self, Rim};
-use crate::config::{Align, Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, ClockDate, Config, Dodge, FollowMode, Idle, OpenOn, PANELS, Shape, SortBy, TaskbarCfg, TimeFormat, VerticalAlign, with_panel};
+use crate::config::{Align, Backdrop, Rgba, BarApps, BatteryLook, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, ClockDate, Config, Dodge, FollowMode, Idle, OpenOn, PANELS, Shape, SortBy, TaskbarCfg, TimeFormat, VerticalAlign, with_panel};
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::PanelId;
@@ -619,6 +619,16 @@ pub fn pages() -> Vec<Page> {
             rows: vec![
                 row(k!("Desktop icons"), k!("A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click"), toggle("taskbar", "desktop_icons", |c| c.taskbar.desktop_icons)),
                 row(k!("Media keys on the dock"), k!("Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock"), toggle("taskbar", "media", |c| c.taskbar.media)),
+                row(
+                    k!("Laptop battery"),
+                    k!("Appears by itself on a PC with a battery"),
+                    Control::Choice {
+                        table: "taskbar",
+                        key: "battery_look",
+                        options: &[("inside", k!("Number inside")), ("beside", k!("Number beside it"))],
+                        get: |c| if c.taskbar.battery_look == BatteryLook::Beside { "beside" } else { "inside" },
+                    },
+                ),
                 row(k!("Mouse and headset batteries"), k!("Logitech and SteelSeries devices with their own USB receiver"), toggle("taskbar", "devices", |c| c.taskbar.devices)),
                 row(k!("Codex limits on the dock"), k!("How much of its limits is used, as Codex notes it on this PC; a click opens its page"), toggle("taskbar", "codex", |c| c.taskbar.codex)),
                 row(k!("Claude limits on the dock"), k!("How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page"), toggle("taskbar", "claude", |c| c.taskbar.claude)),

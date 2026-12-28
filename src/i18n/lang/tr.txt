@@ -40,6 +40,12 @@ Auto-hide	Otomatik gizle
 Background	Arka plan
 Battery	Pil
 Battery opens	Pil simgesi şunu açar
+Laptop battery	Laptop pili
+Appears by itself on a PC with a battery	Pili olan bilgisayarda kendiliğinden görünür
+Number inside	Sayı içinde
+Number beside it	Sayı yanında
+Fully charged	Tam dolu
+{}, plugged in	{}, fişe takılı
 Behaviour	Davranış
 Black	Siyah
 Bluetooth	Bluetooth
