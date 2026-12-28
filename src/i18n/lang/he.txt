@@ -244,6 +244,11 @@ Installing…	מתקין…
 Into Word it needs Office or LibreOffice	להמרה ל-Word נדרש Office או LibreOffice
 Into another format	לפורמט אחר
 Island	אי
+Song progress on the island	התקדמות השיר באי
+A light that fills the closed island as the song goes on	אור שממלא את האי הסגור ככל שהשיר מתקדם
+Song progress strength	עוצמת התקדמות השיר
+Song progress colour	צבע התקדמות השיר
+Without one, the glass rim's or else the accent	בלי צבע משלו: צבע שפת הזכוכית, או צבע ההדגשה
 Island in the music's colour	האי בצבע המוזיקה
 It couldn't be put in that folder: {}	לא ניתן היה להתקין בתיקייה זו: {}
 It couldn't be saved	לא ניתן היה לשמור
@@ -414,6 +419,8 @@ For see-through themes	לערכות נושא שקופות
 Rim colour	צבע השפה
 Dock clock box colour	צבע מסגרת השעון בתחנת העגינה
 A soft light in from the box's edge	אור רך מקצה המסגרת פנימה
+Dock clock box strength	עוצמת מסגרת השעון בתחנת העגינה
+How strong its colour is	עד כמה הצבע שלה חזק
 Dock clock time colour	צבע השעה בתחנת העגינה
 Dock clock date colour	צבע התאריך בתחנת העגינה
 Without one, the theme's text colour	בלי בחירה, צבע הטקסט של ערכת הנושא
@@ -425,11 +432,11 @@ How bright the rim is	כמה השפה בהירה
 Cursor edge reflection	השתקפות ליד הסמן
 The rim lights up near the pointer	השפה מוארת ליד הסמן
 Glass blur	טשטוש הזכוכית
-On top of Windows' own blur	בנוסף לטשטוש של Windows
+More is milkier, like frosted glass	ככל שיותר, חלבי יותר, כמו זכוכית חלבית
 Glass vibrancy	חיוניות הזכוכית
-How strong the colours behind the glass are	כמה חזקים הצבעים שמאחורי הזכוכית
+How strong the colours behind are: 0 is grey, 100 as they are	כמה חזקים הצבעים שמאחור: 0 הוא אפור, 100 כפי שהם
 Glass readability	קריאות הזכוכית
-Dims bright windows behind it	מעמעם חלונות בהירים שמאחוריה
+Less shines through, so bright windows behind don't disturb	פחות נראה דרכה, כדי שחלונות בהירים מאחור לא יפריעו
 Glass as it came	הזכוכית המקורית
 Puts these glass settings back	מחזיר את הגדרות הזכוכית האלה
 Open	פתח
@@ -862,8 +869,14 @@ This is no PixelPerch backup, or it is damaged.	זה אינו גיבוי של Pi
 The backup couldn't be restored. Nothing was changed.	לא ניתן היה לשחזר את הגיבוי. דבר לא השתנה.
 Bubbles	בועות
 A rounded box behind each item beside the dock's clock	תיבה מעוגלת מאחורי כל פריט ליד השעון
+Bubble corners	פינות הבועות
+From sharp to fully round	מחדות ועד עגולות לגמרי
 Media keys	מקשי מדיה
 Media keys on the dock	מקשי מדיה בתחנת העגינה
+Media keys light strength	עוצמת האור של מקשי המדיה
+How strong the colours behind them are while something plays	כמה חזקים הצבעים שמאחוריהם בזמן שמשהו מתנגן
+Media keys light colour	צבע האור של מקשי המדיה
+Without one, the colours of what plays, always changing	בלי צבע משלך, הצבעים המשתנים של מה שמתנגן
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	הקודם, הפעלה והבא לפני סמלי המגש; כשיישום במסך מלא תופס את המסך שלהם, הם בתחנת העגינה של המסך השני
 Previous track	הרצועה הקודמת
 Next track	הרצועה הבאה

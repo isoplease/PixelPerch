@@ -1,7 +1,7 @@
 //! A soft light inside a rounded box, breathing in a colour of its own (the
 //! dock's media keys, the fork's own). Three wide lights lie over each other:
 //! the colour asked for in the middle, and beside it two that wander through
-//! the hues next to it. The compositor does it all, so the app does no work
+//! the hues next to it (unless it is `plain`). The compositor does it all, so the app does no work
 //! per frame; when it is off, nothing runs.
 
 use windows::Foundation::Numerics::{Vector2, Vector3};
@@ -18,8 +18,8 @@ use crate::render::image::{hsv_to_rgb, rgb_to_hsv};
 struct Lamp {
     /// Where its middle is along the box (0 to 1).
     along: f32,
-    /// How strong its middle is at its brightest: the keys before it have to
-    /// stay easy to see.
+    /// How strong its middle is at its brightest and at full `strength`: the
+    /// keys before it have to stay easy to see.
     alpha: f32,
     /// One breath, in and out. Each has its own, so the light never repeats
     /// itself as a lamp switched on and off would.
@@ -28,12 +28,13 @@ struct Lamp {
     hues: &'static [f32],
 }
 
-/// Quiet on purpose: with stronger sides and hues further off, the owner found
-/// it as distracting as RGB lighting.
+/// Hues near the colour on purpose: with others further off, the owner found it
+/// as distracting as RGB lighting. At half its strength it is as quiet as they
+/// wanted it; the rest is there for who turns it up (`media_strength`).
 const LAMPS: [Lamp; 3] = [
-    Lamp { along: 0.08, alpha: 0.2, breath_ms: 6700, hues: &[-15.0, -30.0, -45.0] },
-    Lamp { along: 0.92, alpha: 0.2, breath_ms: 7900, hues: &[15.0, 30.0, 45.0] },
-    Lamp { along: 0.5, alpha: 0.24, breath_ms: 5200, hues: &[0.0] },
+    Lamp { along: 0.08, alpha: 0.4, breath_ms: 6700, hues: &[-15.0, -30.0, -45.0] },
+    Lamp { along: 0.92, alpha: 0.4, breath_ms: 7900, hues: &[15.0, 30.0, 45.0] },
+    Lamp { along: 0.5, alpha: 0.48, breath_ms: 5200, hues: &[0.0] },
 ];
 /// How far a light reaches, next to the box: along it, and across it. Past the
 /// box on every side, so no edge of it shows.
@@ -58,6 +59,10 @@ pub struct Glow {
     pub at: RectF,
     pub radius: f32,
     pub color: Rgba,
+    /// Only this colour, without the hues next to it.
+    pub plain: bool,
+    /// Next to the strongest it can be (0 to 1).
+    pub strength: f32,
     pub breathes: bool,
 }
 
@@ -73,6 +78,9 @@ struct Lights {
     room: ContainerVisual,
     clip: CompositionRoundedRectangleGeometry,
     lamps: Vec<SpriteVisual>,
+    /// Around each lamp, turned down as `strength` says: the lamp's own opacity
+    /// is its breath, which goes on while a slider is dragged.
+    dimmers: Vec<ContainerVisual>,
 }
 
 fn span(ms: i64) -> TimeSpan {
@@ -94,6 +102,13 @@ fn turned(c: Rgba, by: f32) -> Rgba {
     Rgba(to8(r), to8(g), to8(b), c.3)
 }
 
+impl Lamp {
+    /// The hues it wanders through when the light is one `plain` colour or not.
+    fn wanders(&self, plain: bool) -> &'static [f32] {
+        if plain { &[0.0] } else { self.hues }
+    }
+}
+
 impl GlowVisual {
     pub fn new(c: &Compositor) -> Result<Self> {
         Ok(Self { layer: c.CreateContainerVisual()?, lit: None, leaving: None })
@@ -107,7 +122,7 @@ impl GlowVisual {
             return Ok(());
         }
         // Another colour is other lights: these fade out while those come.
-        if was.map(|w| (w.color, w.breathes)) != glow.map(|g| (g.color, g.breathes)) {
+        if was.map(|w| (w.color, w.plain, w.breathes)) != glow.map(|g| (g.color, g.plain, g.breathes)) {
             if let Some(old) = self.leaving.take() {
                 self.layer.Children()?.Remove(&old.room)?;
             }
@@ -146,16 +161,24 @@ impl Lights {
         let clip = c.CreateRoundedRectangleGeometry()?;
         room.SetClip(&c.CreateGeometricClipWithGeometry(&clip)?)?;
         let lamps = LAMPS.iter().map(|l| lamp(c, l, g)).collect::<Result<Vec<_>>>()?;
+        let mut dimmers = Vec::new();
         for l in &lamps {
-            room.Children()?.InsertAtTop(l)?;
+            let d = c.CreateContainerVisual()?;
+            d.SetRelativeSizeAdjustment(Vector2 { x: 1.0, y: 1.0 })?;
+            d.Children()?.InsertAtTop(l)?;
+            room.Children()?.InsertAtTop(&d)?;
+            dimmers.push(d);
         }
-        Ok(Self { room, clip, lamps })
+        Ok(Self { room, clip, lamps, dimmers })
     }
 
     fn put(&self, g: &Glow) -> Result<()> {
         let size = Vector2 { x: g.at.w, y: g.at.h };
         self.room.SetOffset(Vector3 { x: g.at.x, y: g.at.y, z: 0.0 })?;
         self.room.SetSize(size)?;
+        for d in &self.dimmers {
+            d.SetOpacity(g.strength)?;
+        }
         self.clip.SetSize(size)?;
         self.clip.SetCornerRadius(Vector2 { x: g.radius, y: g.radius })
     }
@@ -172,18 +195,19 @@ impl Lights {
 fn lamp(c: &Compositor, lamp: &Lamp, g: &Glow) -> Result<SpriteVisual> {
     // Along the dock, whichever way it stands.
     let way = |along: f32, across: f32| if g.at.h > g.at.w { Vector2 { x: across, y: along } } else { Vector2 { x: along, y: across } };
+    let hues = lamp.wanders(g.plain);
     let brush = c.CreateRadialGradientBrush()?;
     brush.SetEllipseCenter(way(lamp.along, 0.5))?;
     brush.SetEllipseRadius(way(REACH[0], REACH[1]))?;
     for (at, bright) in FALL {
         let color = |by: f32| strong(turned(g.color, by), lamp.alpha * bright);
-        let stop = c.CreateColorGradientStopWithOffsetAndColor(at, color(lamp.hues[0]))?;
+        let stop = c.CreateColorGradientStopWithOffsetAndColor(at, color(hues[0]))?;
         brush.ColorStops()?.Append(&stop)?;
-        if g.breathes && lamp.hues.len() > 1 {
+        if g.breathes && hues.len() > 1 {
             // There and back, so that it never jumps.
-            let steps = lamp.hues.len() - 1;
+            let steps = hues.len() - 1;
             let a = c.CreateColorKeyFrameAnimation()?;
-            for (i, hue) in lamp.hues.iter().chain(lamp.hues.iter().rev().skip(1)).enumerate() {
+            for (i, hue) in hues.iter().chain(hues.iter().rev().skip(1)).enumerate() {
                 a.InsertKeyFrame(i as f32 / (2 * steps) as f32, color(*hue))?;
             }
             a.SetDuration(span(WANDER_MS))?;
@@ -213,6 +237,12 @@ fn lamp(c: &Compositor, lamp: &Lamp, g: &Glow) -> Result<SpriteVisual> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_plain_light_has_one_colour_only() {
+        assert!(LAMPS.iter().all(|l| l.wanders(true) == [0.0]));
+        assert_eq!(LAMPS.iter().filter(|l| l.wanders(false).len() > 1).count(), 2);
+    }
 
     #[test]
     fn the_lights_beside_a_colour_have_hues_of_their_own() {

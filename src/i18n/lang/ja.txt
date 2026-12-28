@@ -229,6 +229,11 @@ Installing…	インストール中…
 Into Word it needs Office or LibreOffice	Word への変換には Office か LibreOffice が必要です
 Into another format	別の形式に
 Island	アイランド
+Song progress on the island	アイランドに曲の進み具合を表示
+A light that fills the closed island as the song goes on	曲が進むにつれて閉じたアイランドを光が満たします
+Song progress strength	曲の進み具合の強さ
+Song progress colour	曲の進み具合の色
+Without one, the glass rim's or else the accent	選ばなければガラスの縁の色、なければアクセントカラー
 Island in the music's colour	アイランドを音楽の色に
 It couldn't be put in that folder: {}	そのフォルダーに配置できませんでした：{}
 It couldn't be saved	スクリーンショットを保存できませんでした
@@ -375,6 +380,8 @@ For see-through themes	透けるテーマ用
 Rim colour	縁の色
 Dock clock box colour	ドックの時計の枠の色
 A soft light in from the box's edge	枠の縁から内側へのやわらかな光
+Dock clock box strength	ドックの時計の枠の強さ
+How strong its colour is	色の濃さ
 Dock clock time colour	ドックの時刻の色
 Dock clock date colour	ドックの日付の色
 Without one, the theme's text colour	選ばなければテーマの文字色
@@ -386,11 +393,11 @@ How bright the rim is	縁の明るさ
 Cursor edge reflection	カーソル付近の反射
 The rim lights up near the pointer	ポインターの近くで縁が光ります
 Glass blur	ガラスのぼかし
-On top of Windows' own blur	Windows のぼかしに加えて
+More is milkier, like frosted glass	上げるほど、すりガラスのように白く曇ります
 Glass vibrancy	ガラスの鮮やかさ
-How strong the colours behind the glass are	ガラスの後ろの色の強さ
+How strong the colours behind are: 0 is grey, 100 as they are	後ろの色の強さ。0 は灰色、100 はそのまま
 Glass readability	ガラスの読みやすさ
-Dims bright windows behind it	後ろの明るいウィンドウを暗くします
+Less shines through, so bright windows behind don't disturb	透け方を抑え、後ろの明るいウィンドウが気にならないようにします
 Glass as it came	最初のガラス
 Puts these glass settings back	これらのガラス設定を元に戻します
 Open	開く
@@ -861,8 +868,14 @@ This is no PixelPerch backup, or it is damaged.	PixelPerch のバックアップ
 The backup couldn't be restored. Nothing was changed.	バックアップを復元できませんでした。何も変更されていません。
 Bubbles	バブル
 A rounded box behind each item beside the dock's clock	ドックの時計のそばの各項目の後ろに角丸の枠を表示
+Bubble corners	バブルの角
+From sharp to fully round	直角から完全な丸まで
 Media keys	メディアキー
 Media keys on the dock	ドックにメディアキー
+Media keys light strength	メディアキーの光の強さ
+How strong the colours behind them are while something plays	再生中にキーの後ろに出る色の強さ
+Media keys light colour	メディアキーの光の色
+Without one, the colours of what plays, always changing	選ばなければ、再生中のものに合わせて移り変わる色
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	トレイアイコンの前に「前へ」「再生」「次へ」を表示。その画面が全画面アプリで隠れている間は、もう一方の画面のドックに移ります
 Previous track	前の曲
 Next track	次の曲

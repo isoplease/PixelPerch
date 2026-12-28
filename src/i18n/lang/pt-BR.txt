@@ -229,6 +229,11 @@ Installing…	Instalando…
 Into Word it needs Office or LibreOffice	Para Word, precisa do Office ou LibreOffice
 Into another format	Para outro formato
 Island	Ilha
+Song progress on the island	Progresso da música na ilha
+A light that fills the closed island as the song goes on	Uma luz que preenche a ilha fechada conforme a música avança
+Song progress strength	Intensidade do progresso da música
+Song progress colour	Cor do progresso da música
+Without one, the glass rim's or else the accent	Sem uma, a da borda do vidro ou então a de destaque
 Island in the music's colour	Ilha na cor da música
 It couldn't be put in that folder: {}	Não foi possível colocar nessa pasta: {}
 It couldn't be saved	Não foi possível salvar a captura
@@ -375,6 +380,8 @@ For see-through themes	Para temas translúcidos
 Rim colour	Cor da borda
 Dock clock box colour	Cor da caixa do relógio do dock
 A soft light in from the box's edge	Uma luz suave a partir da borda da caixa
+Dock clock box strength	Intensidade da caixa do relógio do dock
+How strong its colour is	O quão forte é a cor dela
 Dock clock time colour	Cor da hora no dock
 Dock clock date colour	Cor da data no dock
 Without one, the theme's text colour	Sem escolher, a cor do texto do tema
@@ -386,11 +393,11 @@ How bright the rim is	O quanto a borda brilha
 Cursor edge reflection	Reflexo perto do cursor
 The rim lights up near the pointer	A borda se ilumina perto do ponteiro
 Glass blur	Desfoque do vidro
-On top of Windows' own blur	Além do desfoque do próprio Windows
+More is milkier, like frosted glass	Quanto mais, mais leitoso, como vidro fosco
 Glass vibrancy	Vivacidade do vidro
-How strong the colours behind the glass are	A intensidade das cores atrás do vidro
+How strong the colours behind are: 0 is grey, 100 as they are	A intensidade das cores atrás: 0 é cinza, 100 como são
 Glass readability	Legibilidade do vidro
-Dims bright windows behind it	Escurece as janelas claras atrás dele
+Less shines through, so bright windows behind don't disturb	Deixa passar menos, para que janelas claras atrás não atrapalhem
 Glass as it came	Vidro original
 Puts these glass settings back	Restaura estes ajustes do vidro
 Open	Abrir
@@ -861,8 +868,14 @@ This is no PixelPerch backup, or it is damaged.	Este não é um backup do PixelP
 The backup couldn't be restored. Nothing was changed.	Não foi possível restaurar o backup. Nada foi alterado.
 Bubbles	Bolhas
 A rounded box behind each item beside the dock's clock	Uma caixa arredondada atrás de cada item ao lado do relógio do dock
+Bubble corners	Cantos das bolhas
+From sharp to fully round	De retos a totalmente redondos
 Media keys	Teclas de mídia
 Media keys on the dock	Teclas de mídia no dock
+Media keys light strength	Intensidade da luz das teclas de mídia
+How strong the colours behind them are while something plays	O quanto as cores atrás delas são fortes enquanto algo toca
+Media keys light colour	Cor da luz das teclas de mídia
+Without one, the colours of what plays, always changing	Sem uma cor própria, as cores mutáveis do que está tocando
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Anterior, reproduzir e próxima antes dos ícones da bandeja; enquanto um app em tela cheia ocupa a tela delas, ficam no dock da outra
 Previous track	Faixa anterior
 Next track	Próxima faixa

@@ -48,9 +48,14 @@ panels push `HitRegion`s; clicks are matched against those.
 **Glass** (`[glass]`, `config/glass.rs`, `render/glass.rs`, the fork's own): every
 theme carries it, so `IslandVisual::set_theme` is all a window needs. What is behind
 (blur, vibrancy, readability) is an effect on the host backdrop; Windows has already
-blurred that, so `blur` only adds. The rim is a line on the same geometry that clips
-the island, so it springs with it; along the shoulders it is a curve of its own,
-drawn on the body too (`joins`) where a shoulder gets thinner than the line. Our
+blurred that, so `blur` only adds. The theme's own colour lies over it and hides most
+of it, so settings for what is behind alone could hardly be seen (the owner said so):
+`Mix` and `body` work out blur's milk, vibrancy and readability together with how solid
+that colour is. `live_glass_settings_can_be_seen` measures each one. The rim is a line
+on the same geometry that clips the island, so it springs with it; along the shoulders
+it is a curve of its own, drawn on the body too (`joins`) where a shoulder gets thinner
+than the line. A full-width dock's rim has no line across its ends (`run_on`): the lines
+along it go on past the screen, as the owner asked. Our
 windows end with the glass, so the soft halo falls inwards. Plain themes have none of
 it. `rim_color` colours the whole rim, a little stronger than white (`COLOURED`), and
 the dock's own fine line with it. Grain was tried and taken out: the owner found it
@@ -58,6 +63,14 @@ ugly; `noise` in a file is still read, and ignored. As it comes, nothing is adde
 (MIT): keep its notice in `render/glass.rs`. `cargo test live_glass --
 --ignored --nocapture --test-threads=1` shows them all (they share a place on
 the screen).
+
+**How far a song is** (`render/progress.rs`, `[music] progress`, on at first, the
+fork's own): a light behind the title of the closed island and a fine line above its
+rim, in `progress_color`, else the rim's colour, else the accent, as strong as
+`progress_strength` says (65 at first: the owner found 100 too much). One compositor animation runs to the song's
+end; it is only made anew when the player's time disagrees (`Played::agrees`), so there
+is no timer. It comes and goes with the moving bars (`set_bars`). Without a length
+(live streams) there is none. `cargo test live_progress -- --ignored` reads its pixels.
 
 **Panels.** Each tab implements `Panel` (`src/panels/mod.rs`): `draw`,
 `on_open`, `on_close`, `on_action`, `on_event`, and more with defaults
@@ -359,7 +372,9 @@ copies ask the newest release for `update-arm64.json`.
   player's icon before them opens its window (`window_of`): the one that names the
   track in its title, else the app's first. While something plays, a light in the
   cover's colour (else the app icon's), with hues next to it, breathes behind them: `render/glow.rs`, done
-  by the compositor and off while the dock is away. They are on the main dock
+  by the compositor and off while the dock is away. `media_strength` (percent, 50 is the look the owner chose) dims each
+  lamp from outside, so dragging the slider doesn't start its breath anew;
+  `media_color` is a colour of the user's own, alone and without the other hues (`plain`). They are on the main dock
   only (`belongs_on`), also where every dock has the tray, as the owner asked. While a
   fullscreen app has sent every dock they belong on away (`Place::Gone`),
   `media::guest` names the dock that has them; `refresh_hiding` draws both again.
@@ -392,13 +407,17 @@ copies ask the newest release for `update-arm64.json`.
   dock's end. On a short dock it is the last to go before an app.
 - **Bubbles** (`DockParts::bubbles`, `[taskbar] bubbles`, off at first): a box
   behind each item after the divider; plain icons in a row share one, tray icons
-  have none.
-- **The dock's clock** (`[taskbar] clock_color`, `clock_time_color`, `clock_date_color`,
-  `clock_size`, the fork's own; its rows are on the Appearance page, as the owner asked).
+  have none. `bubble_corners` (percent, 45 is the look they came with) rounds them, the
+  clock's box and the media keys' light alike (`bubble_radius`); at a round end a
+  button's highlight gets shorter to stay inside (`highlight_in_bubble`), and the clock's box longer
+  (`CLOCK_MORE`), or it would cut into the date.
+- **The dock's clock** (`[taskbar] clock_color`, `clock_strength`, `clock_time_color`,
+  `clock_date_color`, `clock_size`, the fork's own; its rows are on the Appearance page, as the owner asked).
   `clock_color` is only the box, lit from its edge (`lit_box`), also without `bubbles`;
+  the weaker `clock_strength` makes it, the more of the usual bubble shows instead;
   the time and the date have the theme's text until they get their own. `clock_fit` keeps the text inside the dock.
   `[island] clock_size` is the island's clock, not this one.
-- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`, `clock_*color`): `""`
+- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`, `media_color`, `clock_*color`): `""`
   is none. In Settings they are `Control::Colour`, with the picker in
   `settings/colour.rs`; the window's one text field is the picker's code.
 - **The hide tab** (`handle.rs`, `[taskbar] handle`): a small window of its

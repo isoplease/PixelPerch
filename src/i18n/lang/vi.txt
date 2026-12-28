@@ -230,6 +230,11 @@ Installing…	Đang cài đặt…
 Into Word it needs Office or LibreOffice	Để chuyển sang Word cần có Office hoặc LibreOffice
 Into another format	Sang định dạng khác
 Island	Island
+Song progress on the island	Tiến độ bài hát trên đảo
+A light that fills the closed island as the song goes on	Ánh sáng lấp đầy đảo khi đóng theo tiến độ bài hát
+Song progress strength	Độ mạnh của tiến độ bài hát
+Song progress colour	Màu của tiến độ bài hát
+Without one, the glass rim's or else the accent	Nếu không chọn, dùng màu viền kính hoặc màu nhấn
 Island in the music's colour	Đổi màu island theo nhạc
 It couldn't be put in that folder: {}	Không thể đặt vào thư mục đó: {}
 It couldn't be saved	Không thể lưu
@@ -377,6 +382,8 @@ For see-through themes	Cho chủ đề trong suốt
 Rim colour	Màu viền
 Dock clock box colour	Màu khung đồng hồ trên dock
 A soft light in from the box's edge	Ánh sáng dịu từ viền khung hắt vào trong
+Dock clock box strength	Độ mạnh khung đồng hồ trên dock
+How strong its colour is	Màu của khung đậm đến mức nào
 Dock clock time colour	Màu giờ trên dock
 Dock clock date colour	Màu ngày trên dock
 Without one, the theme's text colour	Nếu không chọn, dùng màu chữ của chủ đề
@@ -388,11 +395,11 @@ How bright the rim is	Viền sáng đến mức nào
 Cursor edge reflection	Phản chiếu gần con trỏ
 The rim lights up near the pointer	Viền sáng lên khi con trỏ ở gần
 Glass blur	Độ mờ của kính
-On top of Windows' own blur	Thêm vào độ mờ sẵn có của Windows
+More is milkier, like frosted glass	Càng cao càng trắng đục, như kính mờ
 Glass vibrancy	Độ rực của kính
-How strong the colours behind the glass are	Màu phía sau kính đậm đến mức nào
+How strong the colours behind are: 0 is grey, 100 as they are	Màu phía sau đậm đến mức nào: 0 là xám, 100 là giữ nguyên
 Glass readability	Độ dễ đọc của kính
-Dims bright windows behind it	Làm tối các cửa sổ sáng phía sau
+Less shines through, so bright windows behind don't disturb	Ít lộ phía sau hơn, để cửa sổ sáng không gây rối mắt
 Glass as it came	Kính ban đầu
 Puts these glass settings back	Đưa các cài đặt kính này về như cũ
 Open	Mở
@@ -861,8 +868,14 @@ This is no PixelPerch backup, or it is damaged.	Đây không phải bản sao l�
 The backup couldn't be restored. Nothing was changed.	Không thể khôi phục bản sao lưu. Chưa có gì thay đổi.
 Bubbles	Bong bóng
 A rounded box behind each item beside the dock's clock	Một khung bo tròn sau mỗi mục cạnh đồng hồ của dock
+Bubble corners	Góc bong bóng
+From sharp to fully round	Từ vuông đến tròn hẳn
 Media keys	Phím đa phương tiện
 Media keys on the dock	Phím đa phương tiện trên dock
+Media keys light strength	Độ mạnh ánh sáng của phím đa phương tiện
+How strong the colours behind them are while something plays	Màu phía sau đậm đến mức nào khi đang phát
+Media keys light colour	Màu ánh sáng của phím đa phương tiện
+Without one, the colours of what plays, always changing	Nếu không chọn, các màu thay đổi theo nội dung đang phát
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Bài trước, phát và bài sau, nằm trước các biểu tượng khay; khi ứng dụng toàn màn hình chiếm màn hình đó, chúng chuyển sang dock của màn hình kia
 Previous track	Bài trước
 Next track	Bài sau

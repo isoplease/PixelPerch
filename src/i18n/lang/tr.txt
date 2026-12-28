@@ -237,6 +237,11 @@ Installing…	Yükleniyor…
 Into Word it needs Office or LibreOffice	Word'e dönüştürmek için Office veya LibreOffice gerekir
 Into another format	Başka bir biçime
 Island	Ada
+Song progress on the island	Adada şarkının ilerlemesi
+A light that fills the closed island as the song goes on	Şarkı ilerledikçe kapalı adayı dolduran hafif bir ışık
+Song progress strength	Şarkı ilerlemesinin şiddeti
+Song progress colour	Şarkı ilerlemesinin rengi
+Without one, the glass rim's or else the accent	Seçilmezse cam kenarının rengi, o da yoksa vurgu rengi
 Island in the music's colour	Müziğin renginde ada
 It couldn't be put in that folder: {}	O klasöre konamadı: {}
 It couldn't be saved	Kaydedilemedi
@@ -394,6 +399,8 @@ For see-through themes	Saydam temalar için
 Rim colour	Kenar rengi
 Dock clock box colour	Dock saat baloncuğunun rengi
 A soft light in from the box's edge	Çerçevesinden içeri doğru yumuşak bir ışık
+Dock clock box strength	Dock saat baloncuğunun şiddeti
+How strong its colour is	Renginin ne kadar güçlü olduğu
 Dock clock time colour	Dock saatinin yazı rengi
 Dock clock date colour	Dock tarihinin yazı rengi
 Without one, the theme's text colour	Seçilmezse temanın yazı rengi
@@ -405,11 +412,11 @@ How bright the rim is	Kenarın ne kadar parlak olduğu
 Cursor edge reflection	İmleç kenar yansıması
 The rim lights up near the pointer	Kenar, imlecin yakınında parlar
 Glass blur	Cam bulanıklığı
-On top of Windows' own blur	Windows'un kendi bulanıklığına eklenir
+More is milkier, like frosted glass	Arttıkça buzlu cam gibi sütlü görünür
 Glass vibrancy	Cam canlılığı
-How strong the colours behind the glass are	Camın arkasındaki renklerin ne kadar güçlü olduğu
+How strong the colours behind are: 0 is grey, 100 as they are	Arkadaki renklerin gücü: 0 gri, 100 olduğu gibi
 Glass readability	Cam okunurluğu
-Dims bright windows behind it	Arkadaki parlak pencereleri kısar
+Less shines through, so bright windows behind don't disturb	Arkası daha az geçer, parlak pencereler rahatsız etmez
 Glass as it came	Camın ilk hâli
 Puts these glass settings back	Bu cam ayarlarını başa döndürür
 Open	Aç
@@ -861,8 +868,14 @@ This is no PixelPerch backup, or it is damaged.	Bu bir PixelPerch yedeği değil
 The backup couldn't be restored. Nothing was changed.	Yedek geri yüklenemedi. Hiçbir şey değiştirilmedi.
 Bubbles	Baloncuklar
 A rounded box behind each item beside the dock's clock	Dock saatinin yanındaki her öğenin arkasında yuvarlak bir kutu
+Bubble corners	Baloncuk köşeleri
+From sharp to fully round	Sivriden tam ovale
 Media keys	Multimedya tuşları
 Media keys on the dock	Dock'ta multimedya tuşları
+Media keys light strength	Multimedya tuşlarının renk şiddeti
+How strong the colours behind them are while something plays	Bir şey çalarken arkalarındaki renklerin ne kadar güçlü olduğu
+Media keys light colour	Multimedya tuşlarının rengi
+Without one, the colours of what plays, always changing	Seçilmezse çalan şeyin geçişli renkleri
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Tepsi simgelerinin solunda önceki, oynat ve sonraki; ekranlarını tam ekran bir uygulama kaplayınca diğer ekranın dock'una geçerler
 Previous track	Önceki parça
 Next track	Sonraki parça

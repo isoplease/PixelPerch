@@ -229,6 +229,11 @@ Installing…	正在安装…
 Into Word it needs Office or LibreOffice	转换为 Word 需要 Office 或 LibreOffice
 Into another format	转为其他格式
 Island	灵动岛
+Song progress on the island	在灵动岛上显示歌曲进度
+A light that fills the closed island as the song goes on	随着歌曲播放，一道光逐渐填满收起的灵动岛
+Song progress strength	歌曲进度的强度
+Song progress colour	歌曲进度的颜色
+Without one, the glass rim's or else the accent	未选择时使用玻璃边缘颜色，否则使用强调色
 Island in the music's colour	灵动岛随音乐变色
 It couldn't be put in that folder: {}	无法放入该文件夹：{}
 It couldn't be saved	无法保存截图
@@ -375,6 +380,8 @@ For see-through themes	适用于透明主题
 Rim colour	边缘颜色
 Dock clock box colour	程序坞时钟边框颜色
 A soft light in from the box's edge	从边框向内的柔和光晕
+Dock clock box strength	程序坞时钟边框强度
+How strong its colour is	颜色的强弱
 Dock clock time colour	程序坞时间颜色
 Dock clock date colour	程序坞日期颜色
 Without one, the theme's text colour	未选择时使用主题的文字颜色
@@ -386,11 +393,11 @@ How bright the rim is	边缘有多亮
 Cursor edge reflection	光标边缘反光
 The rim lights up near the pointer	指针附近的边缘会亮起
 Glass blur	玻璃模糊
-On top of Windows' own blur	在 Windows 自带模糊的基础上叠加
+More is milkier, like frosted glass	数值越大越朦胧，如同磨砂玻璃
 Glass vibrancy	玻璃鲜艳度
-How strong the colours behind the glass are	玻璃后面的颜色有多浓
+How strong the colours behind are: 0 is grey, 100 as they are	后面的颜色有多浓：0 为灰色，100 为原样
 Glass readability	玻璃可读性
-Dims bright windows behind it	调暗后面的明亮窗口
+Less shines through, so bright windows behind don't disturb	透过的更少，后面的明亮窗口不会干扰
 Glass as it came	初始玻璃
 Puts these glass settings back	恢复这些玻璃设置
 Open	打开
@@ -861,8 +868,14 @@ This is no PixelPerch backup, or it is damaged.	这不是 PixelPerch 备份，�
 The backup couldn't be restored. Nothing was changed.	无法恢复备份。没有任何更改。
 Bubbles	气泡
 A rounded box behind each item beside the dock's clock	程序坞时钟旁的每个项目后面都有一个圆角框
+Bubble corners	气泡圆角
+From sharp to fully round	从直角到全圆
 Media keys	媒体键
 Media keys on the dock	程序坞上的媒体键
+Media keys light strength	媒体键光效强度
+How strong the colours behind them are while something plays	播放时按键背后颜色的强弱
+Media keys light colour	媒体键光效颜色
+Without one, the colours of what plays, always changing	未选择时，使用正在播放内容的渐变颜色
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	在托盘图标前显示上一首、播放和下一首；当全屏应用占用其屏幕时，会移到另一屏幕的程序坞
 Previous track	上一首
 Next track	下一首

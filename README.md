@@ -136,7 +136,7 @@ in **Settings, General**.
 
 | | |
 |---|---|
-| **Music**: whatever plays on your PC, with a seek bar, volume and, if you like, synced lyrics, on the closed island too. When several apps have something playing, dots switch between them.<br>![Music](docs/pictures/music.png) | **Search** (Alt+Space): apps, settings and files. Windows' own tools such as Device Manager are found too, and an open app comes to the front. Paste a path, and Enter opens that file or folder. With nothing typed, the last 10 things you opened.<br>![Search](docs/pictures/search.png) |
+| **Music**: whatever plays on your PC, with a seek bar, volume and, if you like, synced lyrics, on the closed island too. The closed island fills with a soft light as the song goes on. When several apps have something playing, dots switch between them.<br>![Music](docs/pictures/music.png) | **Search** (Alt+Space): apps, settings and files. Windows' own tools such as Device Manager are found too, and an open app comes to the front. Paste a path, and Enter opens that file or folder. With nothing typed, the last 10 things you opened.<br>![Search](docs/pictures/search.png) |
 | **AI**: ChatGPT, Claude, Gemini and others, one click away in your browser. Drag the tiles into your own order.<br>![AI](docs/pictures/ai.png) | **Calendar**: the month, and reminders. Write "call mum 6pm", and the island tells you then.<br>![Calendar](docs/pictures/calendar.png) |
 | **Notes**: write something down. It is saved by itself.<br>![Notes](docs/pictures/notes.png) | **File shelf**: drop files on the island, go to another folder or app, and drag them out again.<br>![File shelf](docs/pictures/shelf.png) |
 | **Widgets**: weather, your drives and a timer.<br>![Widgets](docs/pictures/widgets.png) | **Wallpapers**: sections such as Calm, Nature and Space, cut to your screen. "Daily" brings a new one every day.<br>![Wallpapers](docs/pictures/wallpapers.png) |
@@ -157,8 +157,9 @@ colour** uses the one you picked in Windows, and **Opacity** sets how much of
 what is behind shows through the island and the dock.
 
 **Glass**: see-through sets can have a rim that catches the light (**Sheen**,
-**Gradient rim** or **Soft halo**) and lights up near the pointer, more blur,
-stronger colours behind, and dimmed bright windows so words stay readable. The
+**Gradient rim** or **Soft halo**) and lights up near the pointer. **Blur** makes the
+glass milky like frosted glass, **vibrancy** takes the colours behind from grey to
+strong, and **readability** lets less shine through so words stay readable. The
 rim can have a colour of its own, picked or typed as a code. All of it is in **Settings, Appearance**; **Restore** puts it back. The
 looks follow [OpenTaskbar](https://github.com/alztrk/opentaskbar)'s glass (MIT).
 
@@ -357,7 +358,8 @@ previous, play and next just before the tray icons, for the player the Music tab
 shows; point at play to see the track. The icon before them is the app that plays,
 and a click on it opens its window (in a browser, not the tab). While something
 plays, a soft light in the colour of its cover, and hues next to it, breathes
-behind them. They stay there when nothing plays. With several screens they are on
+behind them; a slider under the switch makes it stronger or weaker, down to
+none, and with a colour of your own it is only that one. They stay there when nothing plays. With several screens they are on
 the main one's dock only; while a game or a fullscreen video has that screen, they
 are on the other one's, and go back afterwards.
 
@@ -381,11 +383,12 @@ when icons are put back, as they can't be placed with it. No file is moved. The
 button can be switched off in **Settings, Dock widgets**.
 
 **Bubbles** (off at first, in **Settings, Dock widgets**) puts a rounded box
-behind each item beside the dock's clock. The Windows logo and the search icon can
+behind each item beside the dock's clock, with corners from sharp to fully round
+(**Bubble corners**). The Windows logo and the search icon can
 have colours of their own, in **Settings, Taskbar**.
 
 **The dock's clock** can have three colours of its own, for the time, the date and a
-soft light in from the edge of its box, and text up to 150% bigger, as far as the dock
+soft light in from the edge of its box (as strong as you like), and text up to 150% bigger, as far as the dock
 is thick enough (**Settings, Appearance**).
 
 When the dock gets too short for all of it, the apps come first: the weather, the

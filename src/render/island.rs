@@ -9,6 +9,7 @@
 //!     ├── hl_layer (ContainerVisual, pinned to the window like content)
 //!     │   └── hl   (SpriteVisual: rounded hover highlight; taskbar)
 //!     ├── glow     (a breathing light, once one is asked for; see glow.rs)
+//!     ├── progress (how far the song is, once one plays; see progress.rs)
 //!     └── content  (SpriteVisual: D2D drawing surface)
 //! └── shoulders (two corner pieces for the hanging notch; see shoulder.rs)
 //! ```
@@ -36,6 +37,7 @@ use crate::events::WM_APP_ANIM_DONE;
 use crate::render::device::RenderDevice;
 use crate::render::glass::{self, Light, Look};
 use crate::render::glow::{Glow, GlowVisual};
+use crate::render::progress::{Bar, Played, ProgressVisual};
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
 
 /// Spring feel: slightly under-damped, quick.
@@ -47,6 +49,9 @@ pub struct IslandVisual {
     root: ContainerVisual,
     island: ContainerVisual,
     geometry: CompositionRoundedRectangleGeometry,
+    /// What the rim follows instead while the glass runs on past its ends (see
+    /// `run_on`).
+    rim_outline: Option<CompositionRoundedRectangleGeometry>,
     backdrop: SpriteVisual,
     tint: SpriteVisual,
     content: SpriteVisual,
@@ -75,6 +80,8 @@ pub struct IslandVisual {
     light: Option<Light>,
     /// Made when it is first asked for.
     glow: Option<GlowVisual>,
+    /// Likewise.
+    progress: Option<ProgressVisual>,
     /// Where the glass was last put, for a light that comes later.
     place: Option<glass::Place>,
     /// `at`: where the content's corner is in the window. The content stays
@@ -109,6 +116,9 @@ const HIGHLIGHT_FADE_MS: i64 = 120;
 const POP_SCALE: f32 = 0.92;
 const POP_IN_MS: i64 = 140;
 const POP_OUT_MS: i64 = 120;
+/// How far past the ends of glass that runs on its rim is drawn (px): further
+/// than the soft halo is thick, on any screen.
+const RIM_PAST: f32 = 64.0;
 /// The shortest an animation can be.
 const AT_ONCE: TimeSpan = TimeSpan { duration: 10_000 };
 /// A sliding dock's fade.
@@ -249,6 +259,7 @@ impl IslandVisual {
             root,
             island,
             geometry,
+            rim_outline: None,
             backdrop,
             tint,
             content,
@@ -269,6 +280,7 @@ impl IslandVisual {
             behind: None,
             light: None,
             glow: None,
+            progress: None,
             place: None,
             anchor,
             content_from_island: false,
@@ -324,6 +336,26 @@ impl IslandVisual {
         Ok(b)
     }
 
+    /// The glass lies from one end of the screen to the other: its rim has no
+    /// line across the ends, as if it went on past them. For glass that is
+    /// `vertical` those are its top and bottom. Before the first theme.
+    pub fn run_on(&mut self, vertical: bool) -> Result<()> {
+        let c = &self.dev_compositor;
+        let g = c.CreateRoundedRectangleGeometry()?;
+        let past = if vertical { Vector2 { x: 0.0, y: RIM_PAST } } else { Vector2 { x: RIM_PAST, y: 0.0 } };
+        // The same outline, only longer, so it springs along with the glass.
+        for (what, expr) in [("Size", "glass.Size + 2 * past"), ("Offset", "glass.Offset - past"), ("CornerRadius", "glass.CornerRadius")] {
+            let a = c.CreateExpressionAnimationWithExpression(&HSTRING::from(expr))?;
+            a.SetReferenceParameter(&HSTRING::from("glass"), &self.geometry)?;
+            if expr.contains("past") {
+                a.SetVector2Parameter(&HSTRING::from("past"), past)?;
+            }
+            g.StartAnimation(&HSTRING::from(what), &a)?;
+        }
+        self.rim_outline = Some(g);
+        Ok(())
+    }
+
     /// Puts the light on the glass, or takes it off. Failing, there is none.
     fn set_light(&mut self, look: Option<Look>) {
         if self.light.as_ref().map(Light::look) == look.as_ref() {
@@ -331,7 +363,7 @@ impl IslandVisual {
         }
         self.light = None;
         let Some(look) = look else { return };
-        let made = self.geometry.cast().and_then(|outline| {
+        let made = self.rim_outline.as_ref().unwrap_or(&self.geometry).cast().and_then(|outline| {
             Light::new(&self.dev_compositor, &self.d2d_factory, look, &self.island, &self.tint, &outline, &self.shoulders)
         });
         match made {
@@ -379,7 +411,8 @@ impl IslandVisual {
                 self.shoulders.set_brushes(&tint, None)?;
             }
             (Backdrop::Glass, Some(back)) => {
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
+                let over = look.map_or(t.tint, |l| glass::body(t.tint, &l));
+                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(over))?.cast()?;
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(&tint)?;
                 self.shoulders.set_brushes(&back, Some(&tint))?;
@@ -639,7 +672,8 @@ impl IslandVisual {
     }
 
     /// Shows animated equaliser bars at `(x, y)` (physical px, island-relative),
-    /// `h` tall, in `color`; `None` hides and stops them.
+    /// `h` tall, in `color`; `None` hides and stops them, and the song's
+    /// progress with them.
     pub fn set_bars(&mut self, place: Option<(f32, f32, f32, f32, Rgba)>) -> Result<()> {
         const DURATIONS_MS: [i64; 4] = [820, 640, 960, 720];
         let Some((x, y, h, scale, col)) = place else {
@@ -650,7 +684,7 @@ impl IslandVisual {
                 self.bars.SetIsVisible(false)?;
                 self.bars_on = false;
             }
-            return Ok(());
+            return self.progress.as_mut().map_or(Ok(()), ProgressVisual::hide);
         };
         let c = &self.dev_compositor;
         while self.bar_sprites.len() < DURATIONS_MS.len() {
@@ -678,6 +712,21 @@ impl IslandVisual {
         self.bars.SetIsVisible(true)?;
         self.bars_on = true;
         Ok(())
+    }
+
+    /// Shows how far a song is under the content, going on by itself from
+    /// `now` (tick ms), or hides it. See progress.rs.
+    pub fn set_progress(&mut self, to: Option<(Bar, Played)>, now: u64) -> Result<()> {
+        let c = &self.dev_compositor;
+        let Some((bar, played)) = to else {
+            return self.progress.as_mut().map_or(Ok(()), ProgressVisual::hide);
+        };
+        if self.progress.is_none() {
+            let v = ProgressVisual::new(c)?;
+            self.island.Children()?.InsertBelow(&v.layer, &self.content)?;
+            self.progress = Some(v);
+        }
+        self.progress.as_mut().map_or(Ok(()), |v| v.show(c, bar, played, now))
     }
 
     /// Resizes the content drawing surface (physical pixels) and the visual showing it.
@@ -876,13 +925,17 @@ mod tests {
         v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
         v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, None, 0.0, false).unwrap();
         let red_at = |x: i32, y: i32| crate::tools::capture::grab(stage.at).unwrap().px[((y * W + x) * 4 + 2) as usize];
-        let glow = Glow { at: RectF { x: 100.0, y: 10.0, w: 200.0, h: 40.0 }, radius: 9.0, color: RED, breathes: true };
+        let glow = Glow { at: RectF { x: 100.0, y: 10.0, w: 200.0, h: 40.0 }, radius: 9.0, color: RED, plain: false, strength: 0.5, breathes: true };
         v.set_glow(Some(glow)).unwrap();
         wait(700);
         let seen: Vec<u8> = (0..20).map(|_| { wait(300); red_at(200, 30) }).collect();
         let (low, high) = (*seen.iter().min().unwrap(), *seen.iter().max().unwrap());
         assert!(low > 10 && high > low + 15, "{seen:?}");
         assert_eq!(red_at(80, 30), 0, "beside it");
+        // Turned up, it is stronger at once.
+        v.set_glow(Some(Glow { strength: 1.0, ..glow })).unwrap();
+        let up = (0..20).map(|_| { wait(300); red_at(200, 30) }).max().unwrap();
+        assert!(up > high + 30, "{up} after {high}");
         // The next track's colour takes its place.
         v.set_glow(Some(Glow { color: Rgba(0, 0, 255, 255), ..glow })).unwrap();
         wait(900);
@@ -1038,52 +1091,144 @@ mod tests {
         assert!(gaps.is_empty(), "the rim has a gap: {gaps:?}");
     }
 
-    /// Blur, vibrancy and readability on colours of our own: a PC without a
-    /// real graphics card shows nothing behind a window, only black.
+    /// A dock from one end of the screen to the other: the lines along it go on
+    /// to its very ends, and none goes across them.
     #[test]
     #[ignore = "shows a window and reads its pixels"]
-    fn live_glass_changes_what_is_behind_it() {
-        use crate::config::glass::GlassCfg;
-        use crate::ui::painter::{TextCache, draw_on};
+    fn live_glass_that_runs_on_has_no_rim_at_its_ends() {
+        use crate::config::glass::{GlassCfg, Rim};
+        for (runs_on, vertical, rim) in [(false, false, Rim::Sheen), (true, false, Rim::Sheen), (true, false, Rim::Gradient), (true, false, Rim::Halo), (true, true, Rim::Halo)] {
+            let (stage, mut v) = Stage::new();
+            if runs_on {
+                v.run_on(vertical).unwrap();
+            }
+            // Nothing shows through, so only the rim makes a difference.
+            let glass = GlassCfg { rim, rim_color: Some(RED), pointer: false, ..GlassCfg::default() };
+            v.set_theme(&Theme { tint: Rgba(0, 0, 0, 0xFF), glass, ..Theme::default() }).unwrap();
+            // Sprung there, so the rim has to keep up.
+            v.set_shape(Vector2 { x: 200.0, y: 30.0 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, Some(Edge::Bottom), 0.0, false).unwrap();
+            v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, Some(Edge::Bottom), 0.0, true).unwrap();
+            wait(900);
+            let px = crate::tools::capture::grab(stage.at).unwrap().px;
+            let red = |x: i32, y: i32| i32::from(px[((y * W + x) * 4 + 2) as usize]);
+            // Along the glass and across it, `k` pixels in from the first end.
+            let along = |k: i32| if vertical { red(0, k) } else { red(k, 0) };
+            let across = |k: i32| if vertical { red(W / 2, k) } else { red(k, H / 2) };
+            let last = if vertical { H } else { W } - 1;
+            println!("{runs_on} {vertical} {rim:?}: along {} {}, across {} {} {}", along(0), along(20), across(0), across(20), across(last));
+            assert!(along(0) > 40, "the line goes on to the end");
+            // More than the soft light from above, which is there as well.
+            let lit = [across(0), across(last)].iter().any(|r| (r - across(20)).abs() > 24);
+            assert_eq!(lit, !runs_on, "a line across the end");
+        }
+    }
+
+    /// Blur, vibrancy and readability, each at its ends, over colours of our
+    /// own and under a theme's colour at 75%, as it is used. A PC without a
+    /// real graphics card shows nothing behind a window, only black, so there
+    /// `NP_OWN_BACK=1` puts the colours into the glass itself. With `NP_SHOTS`
+    /// it saves what it saw.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_glass_settings_can_be_seen() {
+        use crate::config::glass::{BLUR_MAX, GlassCfg};
         let (stage, mut v) = Stage::new();
+        let behind = stage.colours_behind();
+        let own = std::env::var_os("NP_OWN_BACK").is_some();
         v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, None, 0.0, false).unwrap();
         let off = GlassCfg::default();
-        let seen = |name: &str, cfg: GlassCfg, dark: bool| {
-            let look = Look { cfg, dark };
-            // Windows takes it for the real thing too.
-            glass::backdrop(&stage.dev.compositor, &look).unwrap();
-            // Left to right: white, a dull red, black.
-            let s = stage.dev.create_surface(W as f32, H as f32).unwrap();
-            draw_on(&s, &stage.dev.dwrite, &TextCache::default(), &Theme::default(), 1.0, |p| {
-                for (i, c) in [Rgba(255, 255, 255, 255), Rgba(160, 100, 100, 255), Rgba(0, 0, 0, 255)].into_iter().enumerate() {
-                    p.round_rect(RectF { x: i as f32 * 140.0, y: 0.0, w: 140.0, h: H as f32 }, 0.0, c);
-                }
-            })
-            .unwrap();
-            let source = stage.dev.compositor.CreateSurfaceBrushWithSurface(&s).unwrap().cast().unwrap();
-            v.backdrop.SetBrush(&glass::through(&stage.dev.compositor, &look, source).unwrap()).unwrap();
-            wait(300);
+        let mut seen = |name: &str, glass: GlassCfg| {
+            let theme = Theme { tint: Rgba(0x1C, 0x1C, 0x1E, 0xBF), glass, ..Theme::default() };
+            v.set_theme(&theme).unwrap();
+            if own {
+                let look = Look::of(&theme).unwrap();
+                let source = stage.dev.compositor.CreateSurfaceBrushWithSurface(behind.1.content_surface()).unwrap().cast().unwrap();
+                v.backdrop.SetBrush(&glass::through(&stage.dev.compositor, &look, source).unwrap()).unwrap();
+            }
+            wait(400);
             let px = crate::tools::capture::grab(stage.at).unwrap().px;
-            let at = |x: i32| {
-                let k = ((H / 2 * W + x) * 4) as usize;
-                (px[k + 2], px[k + 1], px[k])
-            };
-            let got = (at(70), at(210), at(350), at(285));
-            println!("{name}: white {:?}, red {:?}, black {:?}, beside the red {:?}", got.0, got.1, got.2, got.3);
-            got
+            if let Some(dir) = std::env::var_os("NP_SHOTS") {
+                std::fs::write(std::path::Path::new(&dir).join(format!("glass-set-{name}-{W}x{H}.raw")), &px).unwrap();
+            }
+            let n = (px.len() / 4) as f64;
+            let light = px.chunks_exact(4).map(|p| f64::from(p[0]) + f64::from(p[1]) + f64::from(p[2])).sum::<f64>() / 3.0 / n;
+            let colour = px.chunks_exact(4).map(|p| f64::from(p[..3].iter().max().unwrap() - p[..3].iter().min().unwrap())).sum::<f64>() / n;
+            println!("{name}: light {light:.1}, colour {colour:.1}");
+            (light, colour)
         };
-        let near = |a: u8, b: i32| (i32::from(a) - b).abs() <= 3;
-        let plain = seen("plain", off, true);
-        assert_eq!(plain, ((255, 255, 255), (160, 100, 100), (0, 0, 0), (0, 0, 0)));
-        let blur = seen("blur", GlassCfg { blur: 16.0, ..off }, true);
-        assert!(blur.3.0 > 30 && blur.3.0 < 100, "the red runs over its edge");
-        let vibrant = seen("vibrant", GlassCfg { vibrancy: 200.0, ..off }, true);
-        assert!(vibrant.1.0 > 185 && vibrant.1.1 < 90 && vibrant.0 == plain.0, "colours are stronger, white is white");
-        let dark = seen("readable", GlassCfg { readability: 100.0, ..off }, true);
-        assert!(near(dark.0.0, 128) && dark.2 == plain.2, "white is dimmed, black isn't");
-        let light = seen("readable, light", GlassCfg { readability: 100.0, ..off }, false);
-        assert!(near(light.2.0, 128) && light.0 == plain.0, "black is lifted, white isn't");
-        seen("all", GlassCfg { blur: 16.0, vibrancy: 120.0, readability: 50.0, ..off }, true);
+        let plain = seen("plain", off);
+        let milky = seen("blur", GlassCfg { blur: BLUR_MAX, ..off });
+        let grey = seen("grey", GlassCfg { vibrancy: 0.0, ..off });
+        let vivid = seen("vivid", GlassCfg { vibrancy: 200.0, ..off });
+        let calm = seen("calm", GlassCfg { readability: 100.0, ..off });
+        let mixed = seen("mixed", GlassCfg { blur: 18.0, vibrancy: 150.0, readability: 35.0, ..off });
+        unsafe {
+            let _ = DestroyWindow(behind.0);
+        }
+        assert!(milky.0 > plain.0 + 20.0, "blur makes it milky");
+        assert!(grey.1 < 4.0 && vivid.1 > plain.1 * 2.0, "vibrancy goes from grey to strong colours");
+        assert!((vivid.0 - plain.0).abs() < 15.0, "and leaves it as bright");
+        assert!(calm.0 < plain.0 - 8.0, "readability dims it");
+        assert!(mixed.1 > plain.1 * 1.4 && mixed.0 > plain.0, "together they are milky and still colourful");
+    }
+
+    /// The song's progress: where it should be, going on by itself, and never
+    /// under the island. `NP_SHOTS` gets the pictures.
+    /// cargo test live_progress -- --ignored --nocapture --test-threads=1
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_progress_fills_the_island() {
+        use crate::ui::painter::{TextCache, TextStyle, draw_on};
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(Rgba(0x1C, 0x1C, 0x1E, 0xFF))).unwrap();
+        v.set_shape(Vector2 { x: 350.0, y: 34.0 }, Vector2 { x: 30.0, y: 0.0 }, 17.0, Some(Edge::Top), 12.0, false).unwrap();
+        v.anchor.InsertVector3(&HSTRING::from("at"), Vector3 { x: 30.0, y: 0.0, z: 0.0 }).unwrap();
+        draw_on(v.content_surface(), &stage.dev.dwrite, &TextCache::default(), &Theme::default(), 1.0, |p| {
+            p.round_rect(RectF { x: 19.0, y: 6.0, w: 22.0, h: 22.0 }, 7.0, Rgba(0x60, 0x70, 0x90, 0xFF));
+            let title = TextStyle { size: 12.0, weight: 600, color: Rgba(0xFF, 0xFF, 0xFF, 0xFF), ..TextStyle::default() };
+            p.text("Evening over the hills", RectF { x: 50.0, y: 2.0, w: 240.0, h: 15.0 }, &title);
+            let artist = TextStyle { size: 11.0, color: Rgba(0xFF, 0xFF, 0xFF, 0xA0), ..TextStyle::default() };
+            p.text("The Paper Lanterns", RectF { x: 50.0, y: 17.0, w: 240.0, h: 14.0 }, &artist);
+        })
+        .unwrap();
+        let body = RectF { x: 12.0, y: 0.0, w: 326.0, h: 34.0 };
+        let now = || unsafe { windows::Win32::System::SystemInformation::GetTickCount64() };
+        let mut show = |name: &str, color: Rgba, strength: f32, share: f32, left_ms: u64, ms: u64| {
+            v.set_bars(Some((303.5, 10.0, 14.0, 1.0, color))).unwrap();
+            v.set_progress(Some((Bar { body, scale: 1.0, color, strength }, Played { share, left_ms })), now()).unwrap();
+            wait(ms);
+            let px = crate::tools::capture::grab(stage.at).unwrap().px;
+            if let Some(dir) = std::env::var_os("NP_SHOTS") {
+                std::fs::write(std::path::Path::new(&dir).join(format!("progress-{name}-{W}x{H}.raw")), &px).unwrap();
+            }
+            let at = |x: i32, y: i32| px[((y * W + x) * 4 + 2) as usize];
+            // The line: how far to the right it can be seen, up to the round
+            // corner, past which is whatever lies behind the window.
+            let end = (42..354).rev().find(|x| at(*x, 32) > 0x30).unwrap_or(42);
+            println!("{name}: ends at {end}");
+            (end - 42, (64..346).all(|x| at(x, 33) < 0x90))
+        };
+        let long = 100_000_000;
+        for share in [0.1f32, 0.5, 0.9] {
+            let (end, clear) = show(&format!("{}", (share * 100.0) as i32), RED, 100.0, share, long, 700);
+            assert!((end as f32 - 326.0 * share).abs() <= 6.0, "{share}: {end}");
+            assert!(clear, "nothing in the row for the rim");
+        }
+        let (end, _) = show("moving", RED, 100.0, 0.2, 2_000, 1_000);
+        assert!((end - 196).abs() < 30, "half of what was left has gone by: {end}");
+        let (end, _) = show("end", RED, 100.0, 0.2, 1_000, 1_500);
+        assert!(end > 310, "it stops at the end: {end}");
+        for (name, c) in [("wine", Rgba(0x9B, 0x2C, 0x4E, 0xFF)), ("green", Rgba(0x62, 0xD9, 0xA8, 0xFF)), ("blue", Rgba(0x34, 0x1D, 0xCA, 0xFF))] {
+            show(name, c, 100.0, 0.6, long, 700);
+        }
+        for strength in [65.0, 30.0] {
+            show(&format!("wine_at_{strength}"), Rgba(0x9B, 0x2C, 0x4E, 0xFF), strength, 0.6, long, 700);
+            show(&format!("green_at_{strength}"), Rgba(0x62, 0xD9, 0xA8, 0xFF), strength, 0.6, long, 700);
+        }
+        v.set_bars(None).unwrap();
+        wait(200);
+        let px = crate::tools::capture::grab(stage.at).unwrap().px;
+        assert_eq!(px[((32 * W + 100) * 4 + 2) as usize], 0x1C, "gone with the bars");
     }
 
     #[test]

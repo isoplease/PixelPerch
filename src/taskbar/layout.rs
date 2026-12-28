@@ -237,6 +237,8 @@ pub struct Contents<'a> {
     pub clock: bool,
     /// How much larger its text is than usual: it takes that much more room.
     pub clock_scale: f32,
+    /// And this much more (DIP), so that it stays inside a box with round ends.
+    pub clock_more: f32,
     /// Room for HORUS' mini bar (DIP along the dock); 0 for none.
     pub horus: f32,
     /// Room for theHUB's mini bar (DIP along the dock); 0 for none.
@@ -249,7 +251,7 @@ impl Contents<'_> {
     const EMPTY: Self = Self {
         no_start: false, fold: None, running: &[], search: false, tasks: 0, spacers: &[], tabs: 0, tabs_at: TabsAt::Start, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, weather: false, desk_icons: false, media: false, devices: 0, quotas: None, clock: false, clock_scale: 1.0, horus: 0.0, hub: 0.0, desktop: false,
+        quick: false, battery: false, weather: false, desk_icons: false, media: false, devices: 0, quotas: None, clock: false, clock_scale: 1.0, clock_more: 0.0, horus: 0.0, hub: 0.0, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
     };
 }
@@ -285,13 +287,13 @@ impl Default for Contents<'_> {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, fold, running, search, tasks, spacers, tabs, tabs_at, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, desk_icons, media, devices, quotas, clock, clock_scale, horus, hub, desktop, status_order } = contents;
+    let Contents { no_start, fold, running, search, tasks, spacers, tabs, tabs_at, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, weather, desk_icons, media, devices, quotas, clock, clock_scale, clock_more, horus, hub, desktop, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
     let (battery_len, clock_len) = if vertical { (BATTERY_LEN_V, CLOCK_LEN_V) } else { (BATTERY_LEN, CLOCK_LEN) };
     let battery_len = if battery { battery_len } else { 0.0 };
-    let clock_len = if clock { (clock_len * clock_scale).ceil() } else { 0.0 };
+    let clock_len = if clock { (clock_len * clock_scale + clock_more).ceil() } else { 0.0 };
     let weather_len = match (weather, vertical) {
         (false, _) => 0.0,
         (true, false) => WEATHER_LEN,
@@ -816,6 +818,8 @@ mod tests {
             assert_eq!(len(&large), len(&usual) * 1.5);
             assert_eq!(large.len - usual.len, len(&large) - len(&usual));
             assert_eq!(large.sound, usual.sound);
+            let round = layout_dock(48.0, 2000.0, vertical, Contents { tasks: 3, sound: true, clock: true, clock_more: 10.0, desktop: true, ..Contents::default() }, BUTTON_W);
+            assert_eq!((len(&round), round.len), (len(&usual) + 10.0, usual.len + 10.0));
         }
     }
 

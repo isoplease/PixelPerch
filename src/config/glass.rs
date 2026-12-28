@@ -28,14 +28,15 @@ pub struct GlassCfg {
     /// The colour of the rim's light; `None` is white.
     #[serde(deserialize_with = "super::colour_or_none")]
     pub rim_color: Option<Rgba>,
-    /// Blur on top of Windows' own, in pixels.
+    /// How frosted it is: blur on top of Windows' own, and the milk that goes
+    /// with it. In pixels.
     pub blur: f32,
-    /// How strong the colours behind are, in percent; 100 leaves them.
+    /// How strong the colours behind are, in percent; 100 leaves them, 0 is grey.
     pub vibrancy: f32,
     /// How bright the rim is, in percent.
     pub edge_light: f32,
     /// How much a bright window behind is dimmed (or a dark one lifted, behind
-    /// a light theme), in percent.
+    /// a light theme), and how much less comes through, in percent.
     pub readability: f32,
     /// The rim lights up near the pointer.
     pub pointer: bool,
@@ -45,7 +46,7 @@ pub struct GlassCfg {
 }
 
 pub const BLUR_MAX: f32 = 36.0;
-pub const VIBRANCY_MIN: f32 = 80.0;
+pub const VIBRANCY_MIN: f32 = 0.0;
 pub const VIBRANCY_MAX: f32 = 200.0;
 
 impl Default for GlassCfg {
@@ -88,7 +89,7 @@ mod tests {
 
     #[test]
     fn numbers_out_of_bounds_are_brought_back() {
-        let g = parse("[glass]\nblur = 500\nvibrancy = 0\nedge_light = -3\nreadability = 101").unwrap().glass;
+        let g = parse("[glass]\nblur = 500\nvibrancy = -5\nedge_light = -3\nreadability = 101").unwrap().glass;
         assert_eq!((g.blur, g.vibrancy, g.edge_light, g.readability), (BLUR_MAX, VIBRANCY_MIN, 0.0, 100.0));
     }
 

@@ -229,6 +229,11 @@ Installing…	설치 중…
 Into Word it needs Office or LibreOffice	Word로 변환하려면 Office 또는 LibreOffice가 필요합니다
 Into another format	다른 형식으로
 Island	아일랜드
+Song progress on the island	아일랜드에 곡 진행 표시
+A light that fills the closed island as the song goes on	곡이 진행될수록 닫힌 아일랜드를 채우는 빛
+Song progress strength	곡 진행 표시 세기
+Song progress colour	곡 진행 표시 색
+Without one, the glass rim's or else the accent	고르지 않으면 유리 가장자리 색 또는 강조 색
 Island in the music's colour	음악 색상의 아일랜드
 It couldn't be put in that folder: {}	해당 폴더에 넣을 수 없습니다: {}
 It couldn't be saved	스크린샷을 저장할 수 없습니다
@@ -375,6 +380,8 @@ For see-through themes	비치는 테마용
 Rim colour	가장자리 색
 Dock clock box colour	독 시계 상자 색
 A soft light in from the box's edge	상자 가장자리에서 안쪽으로 번지는 은은한 빛
+Dock clock box strength	독 시계 상자 세기
+How strong its colour is	색이 얼마나 강한지
 Dock clock time colour	독 시계 시간 색
 Dock clock date colour	독 시계 날짜 색
 Without one, the theme's text colour	고르지 않으면 테마의 글자 색
@@ -386,11 +393,11 @@ How bright the rim is	가장자리의 밝기
 Cursor edge reflection	커서 가장자리 반사
 The rim lights up near the pointer	포인터 근처에서 가장자리가 빛납니다
 Glass blur	유리 흐림
-On top of Windows' own blur	Windows 자체 흐림에 더해집니다
+More is milkier, like frosted glass	높일수록 간유리처럼 뿌옇게 됩니다
 Glass vibrancy	유리 생동감
-How strong the colours behind the glass are	유리 뒤 색의 진하기
+How strong the colours behind are: 0 is grey, 100 as they are	뒤쪽 색의 진하기: 0은 회색, 100은 그대로
 Glass readability	유리 가독성
-Dims bright windows behind it	뒤의 밝은 창을 어둡게 합니다
+Less shines through, so bright windows behind don't disturb	덜 비쳐서 뒤의 밝은 창이 거슬리지 않습니다
 Glass as it came	처음 유리
 Puts these glass settings back	이 유리 설정을 되돌립니다
 Open	열기
@@ -861,8 +868,14 @@ This is no PixelPerch backup, or it is damaged.	PixelPerch 백업이 아니거�
 The backup couldn't be restored. Nothing was changed.	백업을 복원하지 못했습니다. 바뀐 것은 없습니다.
 Bubbles	말풍선
 A rounded box behind each item beside the dock's clock	독 시계 옆 항목마다 뒤에 둥근 상자를 표시합니다
+Bubble corners	말풍선 모서리
+From sharp to fully round	각진 모양부터 완전히 둥근 모양까지
 Media keys	미디어 키
 Media keys on the dock	독에 미디어 키 표시
+Media keys light strength	미디어 키 빛 세기
+How strong the colours behind them are while something plays	재생 중에 키 뒤에 비치는 색의 세기
+Media keys light colour	미디어 키 빛 색
+Without one, the colours of what plays, always changing	고르지 않으면 재생 중인 항목의 변하는 색
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	트레이 아이콘 앞에 이전, 재생, 다음 버튼 표시. 해당 화면을 전체 화면 앱이 차지하는 동안에는 다른 화면의 독으로 옮겨집니다
 Previous track	이전 곡
 Next track	다음 곡

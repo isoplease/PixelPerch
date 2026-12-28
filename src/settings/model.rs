@@ -319,15 +319,16 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Rim colour"), k!("For every glass rim; white without one"), colour("glass", "rim_color", |c| c.glass.rim_color)),
                 row(k!("Glass edge light"), k!("How bright the rim is"), slider("glass", "edge_light", 0.0, 100.0, 1.0, "%", |c| c.glass.edge_light)),
                 row(k!("Cursor edge reflection"), k!("The rim lights up near the pointer"), toggle("glass", "pointer", |c| c.glass.pointer)),
-                row(k!("Glass blur"), k!("On top of Windows' own blur"), slider("glass", "blur", 0.0, glass::BLUR_MAX, 1.0, " px", |c| c.glass.blur)),
-                row(k!("Glass vibrancy"), k!("How strong the colours behind the glass are"), slider("glass", "vibrancy", glass::VIBRANCY_MIN, glass::VIBRANCY_MAX, 5.0, "%", |c| c.glass.vibrancy)),
+                row(k!("Glass blur"), k!("More is milkier, like frosted glass"), slider("glass", "blur", 0.0, glass::BLUR_MAX, 1.0, " px", |c| c.glass.blur)),
+                row(k!("Glass vibrancy"), k!("How strong the colours behind are: 0 is grey, 100 as they are"), slider("glass", "vibrancy", glass::VIBRANCY_MIN, glass::VIBRANCY_MAX, 5.0, "%", |c| c.glass.vibrancy)),
                 row(
                     k!("Glass readability"),
-                    k!("Dims bright windows behind it"),
+                    k!("Less shines through, so bright windows behind don't disturb"),
                     slider("glass", "readability", 0.0, 100.0, 5.0, "%", |c| c.glass.readability),
                 ),
                 row(k!("Glass as it came"), k!("Puts these glass settings back"), Control::RestoreGlass),
                 row(k!("Dock clock box colour"), k!("A soft light in from the box's edge"), colour("taskbar", "clock_color", |c| c.taskbar.clock_color)).apart(),
+                row(k!("Dock clock box strength"), k!("How strong its colour is"), slider("taskbar", "clock_strength", 0.0, 100.0, 5.0, "%", |c| c.taskbar.clock_strength)),
                 row(k!("Dock clock time colour"), k!("Without one, the theme's text colour"), colour("taskbar", "clock_time_color", |c| c.taskbar.clock_time_color)),
                 row(k!("Dock clock date colour"), k!("Without one, the theme's text colour"), colour("taskbar", "clock_date_color", |c| c.taskbar.clock_date_color)),
                 row(k!("Dock clock size"), k!("As large as the dock has room for"), slider("taskbar", "clock_size", crate::config::CLOCK_SIZE_MIN, crate::config::CLOCK_SIZE_MAX, 5.0, "%", |c| c.taskbar.clock_size)),
@@ -619,6 +620,8 @@ pub fn pages() -> Vec<Page> {
             rows: vec![
                 row(k!("Desktop icons"), k!("A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click"), toggle("taskbar", "desktop_icons", |c| c.taskbar.desktop_icons)),
                 row(k!("Media keys on the dock"), k!("Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock"), toggle("taskbar", "media", |c| c.taskbar.media)),
+                row(k!("Media keys light strength"), k!("How strong the colours behind them are while something plays"), slider("taskbar", "media_strength", 0.0, 100.0, 5.0, "%", |c| c.taskbar.media_strength)),
+                row(k!("Media keys light colour"), k!("Without one, the colours of what plays, always changing"), colour("taskbar", "media_color", |c| c.taskbar.media_color)),
                 row(
                     k!("Laptop battery"),
                     k!("Appears by itself on a PC with a battery"),
@@ -641,6 +644,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("theHUB on the dock"), k!("While theHUB runs in its mini layout, its bar sits at the dock's end"), toggle("taskbar", "thehub", |c| c.taskbar.thehub)),
                 row(k!("HORUS on the dock"), k!("While HORUS' mini bar is locked, it sits beside the dock's clock"), toggle("taskbar", "horus", |c| c.taskbar.horus)),
                 row(k!("Bubbles"), k!("A rounded box behind each item beside the dock's clock"), toggle("taskbar", "bubbles", |c| c.taskbar.bubbles)).apart(),
+                row(k!("Bubble corners"), k!("From sharp to fully round"), slider("taskbar", "bubble_corners", 0.0, 100.0, 5.0, "%", |c| c.taskbar.bubble_corners)),
             ],
         },
         Page {
@@ -735,6 +739,9 @@ pub fn pages() -> Vec<Page> {
                     k!("Show the current line on the closed island while playing"),
                     toggle("music", "closed_lyrics", |c| c.music.closed_lyrics),
                 ),
+                row(k!("Song progress on the island"), k!("A light that fills the closed island as the song goes on"), toggle("music", "progress", |c| c.music.progress)),
+                row(k!("Song progress strength"), k!("How strong its colour is"), slider("music", "progress_strength", 0.0, 100.0, 5.0, "%", |c| c.music.progress_strength)),
+                row(k!("Song progress colour"), k!("Without one, the glass rim's or else the accent"), colour("music", "progress_color", |c| c.music.progress_color)),
                 row(k!("Island in the music's colour"), k!("While something plays"), toggle("music", "tint", |c| c.music.tint)),
                 row(k!("Clock while music plays"), k!("On the closed island, between the cover and the bars"), toggle("music", "clock", |c| c.music.clock)),
                 row(k!("Only icons on the buttons"), k!("Under the record: the apps' icons, without their names"), toggle("music", "icons_only", |c| c.music.icons_only)),
@@ -1005,7 +1012,7 @@ mod tests {
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..15, 15..16]);
         // The theme cards stand alone; the glass, the dock's clock, sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..17, 17..22, 22..25]);
+        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..18, 18..23, 23..26]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

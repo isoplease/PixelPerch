@@ -6,6 +6,7 @@
 7 days
 A > button beside Start opens them while the pointer is on the dock
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click
+A light that fills the closed island as the song goes on
 A note before events
 A rounded box behind each item beside the dock's clock
 A small tab above the dock's end: one click hides the dock or brings it back
@@ -67,6 +68,7 @@ Bluetooth is off
 Bottom
 Brightness
 Brightness can't be changed on this screen
+Bubble corners
 Bubbles
 Built-in screen
 Busy
@@ -162,12 +164,12 @@ Delete settings and history too
 Desktop PCs only
 Desktop icons
 Device Manager
-Dims bright windows behind it
 Disconnect
 Disconnected
 Disk Management
 Display
 Dock clock box colour
+Dock clock box strength
 Dock clock date colour
 Dock clock size
 Dock clock time colour
@@ -219,6 +221,7 @@ Forest
 Found 1 event in {} ✓
 Found {} events in {} ✓
 Frequent
+From sharp to fully round
 From the section you switch "Daily" on for in the Wallpapers tab
 From the top
 Full over maximised windows
@@ -270,7 +273,9 @@ How much of its limits is used, as Codex notes it on this PC; a click opens its 
 How much of its limits is used, asked every five minutes with your key; a click opens its page
 How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page
 How quickly the island opens and closes
-How strong the colours behind the glass are
+How strong its colour is
+How strong the colours behind are: 0 is grey, 100 as they are
+How strong the colours behind them are while something plays
 How thick the dock is
 How thick the line is over maximised windows
 IME mode
@@ -322,6 +327,7 @@ Last: {}
 Last: {} · {}
 Left
 Length
+Less shines through, so bright windows behind don't disturb
 LibreOffice couldn't convert that file
 LibreOffice isn't there any more
 LibreOffice took too long
@@ -350,6 +356,8 @@ Maximised and snapped windows stop below it
 Maximised windows stop above it; fullscreen apps still get the whole screen
 Measuring…
 Media keys
+Media keys light colour
+Media keys light strength
 Media keys on the dock
 Medium
 Memory
@@ -371,6 +379,7 @@ More apps
 More beside the dock's clock; drag them into the order you like
 More display settings
 More files
+More is milkier, like frosted glass
 Mostly clear
 Mouse
 Mouse and headset batteries
@@ -471,7 +480,6 @@ On the island
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 On the second screen
-On top of Windows' own blur
 One moment
 Only icons on the buttons
 Only open apps
@@ -623,6 +631,9 @@ Snow
 Soft halo
 Solid when closed
 Some files are still in use: {}
+Song progress colour
+Song progress on the island
+Song progress strength
 Song title on the closed island
 Sound
 Sound devices
@@ -846,6 +857,8 @@ With a dock on every screen: picked items move to the second one, the rest stay 
 With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
+Without one, the colours of what plays, always changing
+Without one, the glass rim's or else the accent
 Without one, the theme's text colour
 Working on it…
 Write something down…
