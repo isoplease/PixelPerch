@@ -563,6 +563,9 @@ impl Bar {
         };
         let mut visual = visual;
         visual.set_pace(cfg.speed.pace());
+        if full && let Err(e) = visual.run_on(side.is_vertical()) {
+            log::debug(&format!("the dock's rim closes at its ends: {e}"));
+        }
         // From here, Drop destroys the window.
         let mut bar = Bar {
             hwnd,
