@@ -49,6 +49,9 @@ pub struct IslandVisual {
     root: ContainerVisual,
     island: ContainerVisual,
     geometry: CompositionRoundedRectangleGeometry,
+    /// What the rim follows instead while the glass runs on past its ends (see
+    /// `run_on`).
+    rim_outline: Option<CompositionRoundedRectangleGeometry>,
     backdrop: SpriteVisual,
     tint: SpriteVisual,
     content: SpriteVisual,
@@ -113,6 +116,9 @@ const HIGHLIGHT_FADE_MS: i64 = 120;
 const POP_SCALE: f32 = 0.92;
 const POP_IN_MS: i64 = 140;
 const POP_OUT_MS: i64 = 120;
+/// How far past the ends of glass that runs on its rim is drawn (px): further
+/// than the soft halo is thick, on any screen.
+const RIM_PAST: f32 = 64.0;
 /// The shortest an animation can be.
 const AT_ONCE: TimeSpan = TimeSpan { duration: 10_000 };
 /// A sliding dock's fade.
@@ -253,6 +259,7 @@ impl IslandVisual {
             root,
             island,
             geometry,
+            rim_outline: None,
             backdrop,
             tint,
             content,
@@ -329,6 +336,26 @@ impl IslandVisual {
         Ok(b)
     }
 
+    /// The glass lies from one end of the screen to the other: its rim has no
+    /// line across the ends, as if it went on past them. For glass that is
+    /// `vertical` those are its top and bottom. Before the first theme.
+    pub fn run_on(&mut self, vertical: bool) -> Result<()> {
+        let c = &self.dev_compositor;
+        let g = c.CreateRoundedRectangleGeometry()?;
+        let past = if vertical { Vector2 { x: 0.0, y: RIM_PAST } } else { Vector2 { x: RIM_PAST, y: 0.0 } };
+        // The same outline, only longer, so it springs along with the glass.
+        for (what, expr) in [("Size", "glass.Size + 2 * past"), ("Offset", "glass.Offset - past"), ("CornerRadius", "glass.CornerRadius")] {
+            let a = c.CreateExpressionAnimationWithExpression(&HSTRING::from(expr))?;
+            a.SetReferenceParameter(&HSTRING::from("glass"), &self.geometry)?;
+            if expr.contains("past") {
+                a.SetVector2Parameter(&HSTRING::from("past"), past)?;
+            }
+            g.StartAnimation(&HSTRING::from(what), &a)?;
+        }
+        self.rim_outline = Some(g);
+        Ok(())
+    }
+
     /// Puts the light on the glass, or takes it off. Failing, there is none.
     fn set_light(&mut self, look: Option<Look>) {
         if self.light.as_ref().map(Light::look) == look.as_ref() {
@@ -336,7 +363,7 @@ impl IslandVisual {
         }
         self.light = None;
         let Some(look) = look else { return };
-        let made = self.geometry.cast().and_then(|outline| {
+        let made = self.rim_outline.as_ref().unwrap_or(&self.geometry).cast().and_then(|outline| {
             Light::new(&self.dev_compositor, &self.d2d_factory, look, &self.island, &self.tint, &outline, &self.shoulders)
         });
         match made {
@@ -1058,6 +1085,38 @@ mod tests {
         }
         assert!(wrong.is_empty(), "these change nothing: {wrong:?}");
         assert!(gaps.is_empty(), "the rim has a gap: {gaps:?}");
+    }
+
+    /// A dock from one end of the screen to the other: the lines along it go on
+    /// to its very ends, and none goes across them.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_glass_that_runs_on_has_no_rim_at_its_ends() {
+        use crate::config::glass::{GlassCfg, Rim};
+        for (runs_on, vertical, rim) in [(false, false, Rim::Sheen), (true, false, Rim::Sheen), (true, false, Rim::Gradient), (true, false, Rim::Halo), (true, true, Rim::Halo)] {
+            let (stage, mut v) = Stage::new();
+            if runs_on {
+                v.run_on(vertical).unwrap();
+            }
+            // Nothing shows through, so only the rim makes a difference.
+            let glass = GlassCfg { rim, rim_color: Some(RED), pointer: false, ..GlassCfg::default() };
+            v.set_theme(&Theme { tint: Rgba(0, 0, 0, 0xFF), glass, ..Theme::default() }).unwrap();
+            // Sprung there, so the rim has to keep up.
+            v.set_shape(Vector2 { x: 200.0, y: 30.0 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, Some(Edge::Bottom), 0.0, false).unwrap();
+            v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2 { x: 0.0, y: 0.0 }, 0.0, Some(Edge::Bottom), 0.0, true).unwrap();
+            wait(900);
+            let px = crate::tools::capture::grab(stage.at).unwrap().px;
+            let red = |x: i32, y: i32| i32::from(px[((y * W + x) * 4 + 2) as usize]);
+            // Along the glass and across it, `k` pixels in from the first end.
+            let along = |k: i32| if vertical { red(0, k) } else { red(k, 0) };
+            let across = |k: i32| if vertical { red(W / 2, k) } else { red(k, H / 2) };
+            let last = if vertical { H } else { W } - 1;
+            println!("{runs_on} {vertical} {rim:?}: along {} {}, across {} {} {}", along(0), along(20), across(0), across(20), across(last));
+            assert!(along(0) > 40, "the line goes on to the end");
+            // More than the soft light from above, which is there as well.
+            let lit = [across(0), across(last)].iter().any(|r| (r - across(20)).abs() > 24);
+            assert_eq!(lit, !runs_on, "a line across the end");
+        }
     }
 
     /// Blur, vibrancy and readability, each at its ends, over colours of our

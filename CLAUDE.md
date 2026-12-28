@@ -54,7 +54,8 @@ of it, so settings for what is behind alone could hardly be seen (the owner said
 that colour is. `live_glass_settings_can_be_seen` measures each one. The rim is a line
 on the same geometry that clips the island, so it springs with it; along the shoulders
 it is a curve of its own, drawn on the body too (`joins`) where a shoulder gets thinner
-than the line. Our
+than the line. A full-width dock's rim has no line across its ends (`run_on`): the lines
+along it go on past the screen, as the owner asked. Our
 windows end with the glass, so the soft halo falls inwards. Plain themes have none of
 it. `rim_color` colours the whole rim, a little stronger than white (`COLOURED`), and
 the dock's own fine line with it. Grain was tried and taken out: the owner found it
