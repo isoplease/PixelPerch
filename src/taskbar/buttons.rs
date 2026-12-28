@@ -19,7 +19,7 @@ use super::jumplist::{self, JumpAction};
 use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
-use super::{Host, LANG_MS, TIMER_FADE, TIMER_LANG, TIMER_SPACER, TIMER_TRAY_MENU, WM_MOUSEHOVER, WM_MOUSELEAVE, badges, icons, lang, point, relaunch, track_leave, winwatch};
+use super::{Host, LANG_MS, TIMER_FADE, TIMER_LANG, TIMER_SPACER, TIMER_TRAY_MENU, WM_MOUSEHOVER, WM_MOUSELEAVE, badges, icons, lang, point, quotas, relaunch, track_leave, winwatch};
 use crate::config::{BarApps, BarHide, Rgba, TabsAt};
 use crate::events::AppEvent;
 use crate::layout::{RectF, RectI};
@@ -375,17 +375,23 @@ pub(super) struct OpenFlyout {
     pub tray: Vec<Icon>,
     /// The desktop icons' panel.
     pub icons: Option<Panel>,
+    /// The list of the AIs' limits.
+    pub quotas: Option<quotas::Panel>,
 }
 
 impl OpenFlyout {
     /// The "^" flyout with `tray`'s icons.
     pub fn tray(flyout: Flyout, bar: usize, anchor: RectI, tray: Vec<Icon>) -> OpenFlyout {
-        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, icons: None }
+        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, icons: None, quotas: None }
     }
 
     /// The desktop icons' panel.
     pub fn icons(flyout: Flyout, bar: usize, anchor: RectI, panel: Panel) -> OpenFlyout {
         OpenFlyout { icons: Some(panel), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new()) }
+    }
+
+    pub fn quotas(flyout: Flyout, bar: usize, anchor: RectI, panel: quotas::Panel) -> OpenFlyout {
+        OpenFlyout { quotas: Some(panel), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new()) }
     }
 
     fn is_menu(&self) -> bool {
@@ -405,6 +411,9 @@ impl OpenFlyout {
         }
         if let Some(panel) = &self.icons {
             return panel.hit(x, y).map(|(k, r)| (RowHit::Open(k), r));
+        }
+        if let Some(list) = &self.quotas {
+            return list.hit(x, y).map(|(k, r)| (RowHit::Open(k), r));
         }
         if self.is_menu() {
             let kinds: Vec<MenuRowKind> = self.items.iter().map(|it| it.kind).collect();
@@ -835,7 +844,7 @@ impl Host {
         let (_, size) = flyout::menu_layout(&kinds, width);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), icons: None };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), icons: None, quotas: None };
                 self.draw_menu(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -1047,7 +1056,7 @@ impl Host {
         let kind = FlyoutKind::Windows(key.to_string());
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), icons: None };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), icons: None, quotas: None };
                 self.draw_windows_flyout(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -1223,6 +1232,7 @@ impl Host {
                 self.overflow_click(msg, lp);
             }
             WM_LBUTTONUP if self.flyout.as_ref().is_some_and(|f| f.icons.is_some()) => self.icon_panel_click(lp),
+            WM_LBUTTONUP if self.flyout.as_ref().is_some_and(|f| f.quotas.is_some()) => self.quotas_click(lp),
             WM_LBUTTONUP => {
                 let f = self.flyout.as_ref()?;
                 let (px, py) = point(lp);

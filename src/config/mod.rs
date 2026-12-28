@@ -740,11 +740,10 @@ pub enum StatusItem {
     Battery,
     Quick,
     Devices,
-    Codex,
-    Claude,
-    Gemini,
-    OpenCode,
-    DeepSeek,
+    /// The AIs' limits (see `taskbar/quotas.rs`). Each was an item of its own
+    /// before: those names still count.
+    #[serde(alias = "codex", alias = "claude", alias = "gemini", alias = "opencode", alias = "deepseek")]
+    Quotas,
     Weather,
     Clock,
     /// The media keys (see `taskbar/media.rs`).
@@ -753,13 +752,12 @@ pub enum StatusItem {
     Icons,
 }
 
-pub const STATUS_ITEMS: usize = 17;
+pub const STATUS_ITEMS: usize = 13;
 
 pub const DEFAULT_STATUS_ORDER: [StatusItem; STATUS_ITEMS] = [
     StatusItem::Media,
     StatusItem::Tray, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
-    StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Devices, StatusItem::Codex, StatusItem::Claude,
-    StatusItem::Gemini, StatusItem::OpenCode, StatusItem::DeepSeek, StatusItem::Weather, StatusItem::Icons, StatusItem::Clock,
+    StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Devices, StatusItem::Quotas, StatusItem::Weather, StatusItem::Icons, StatusItem::Clock,
 ];
 
 impl StatusItem {
@@ -774,11 +772,7 @@ impl StatusItem {
             StatusItem::Battery => "battery",
             StatusItem::Quick => "quick",
             StatusItem::Devices => "devices",
-            StatusItem::Codex => "codex",
-            StatusItem::Claude => "claude",
-            StatusItem::Gemini => "gemini",
-            StatusItem::OpenCode => "opencode",
-            StatusItem::DeepSeek => "deepseek",
+            StatusItem::Quotas => "quotas",
             StatusItem::Weather => "weather",
             StatusItem::Clock => "clock",
             StatusItem::Media => "media",
@@ -786,7 +780,7 @@ impl StatusItem {
         }
     }
 
-    /// What Settings calls it; products' names are the same in every language.
+    /// What Settings calls it.
     pub fn label(self) -> &'static str {
         match self {
             StatusItem::Tray => k!("Tray icons"),
@@ -797,15 +791,49 @@ impl StatusItem {
             StatusItem::Battery => k!("Battery"),
             StatusItem::Quick => k!("Quick settings"),
             StatusItem::Devices => k!("Mouse and headset batteries"),
-            StatusItem::Codex => "Codex",
-            StatusItem::Claude => "Claude",
-            StatusItem::Gemini => "Gemini",
-            StatusItem::OpenCode => "OpenCode Go",
-            StatusItem::DeepSeek => "DeepSeek",
+            StatusItem::Quotas => k!("AI limits"),
             StatusItem::Weather => k!("Weather"),
             StatusItem::Clock => k!("Clock"),
             StatusItem::Media => k!("Media keys"),
             StatusItem::Icons => k!("Desktop icons"),
+        }
+    }
+}
+
+/// An AI whose limits, or balance, the dock can tell.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Quota {
+    Claude,
+    Codex,
+    Gemini,
+    OpenCode,
+    DeepSeek,
+}
+
+impl Quota {
+    /// In the order the dock has them; on a short one the last go first.
+    pub const ALL: [Quota; 5] = [Quota::Claude, Quota::Codex, Quota::Gemini, Quota::OpenCode, Quota::DeepSeek];
+
+    /// Its name in `quotas_shown`, and that of its switch.
+    pub fn name(self) -> &'static str {
+        match self {
+            Quota::Claude => "claude",
+            Quota::Codex => "codex",
+            Quota::Gemini => "gemini",
+            Quota::OpenCode => "opencode",
+            Quota::DeepSeek => "deepseek",
+        }
+    }
+
+    /// Products' names are the same in every language.
+    pub fn title(self) -> &'static str {
+        match self {
+            Quota::Claude => "Claude",
+            Quota::Codex => "Codex",
+            Quota::Gemini => "Gemini",
+            Quota::OpenCode => "OpenCode Go",
+            Quota::DeepSeek => "DeepSeek",
         }
     }
 }
@@ -950,6 +978,9 @@ pub struct TaskbarCfg {
     /// DeepSeek account (see `taskbar/keyed.rs`).
     pub opencode: bool,
     pub deepseek: bool,
+    /// Which of these the dock shows itself; the others are only in the list
+    /// that opens over them (see `taskbar/quotas.rs`).
+    pub quotas_shown: Vec<Quota>,
     /// The weather at `[widgets] place` (see `taskbar/weather.rs`).
     pub weather: bool,
     /// The button for the desktop icons' panel, on the main screen's dock (see
@@ -1040,6 +1071,7 @@ impl Default for TaskbarCfg {
             gemini: false,
             opencode: false,
             deepseek: false,
+            quotas_shown: vec![Quota::Claude],
             weather: false,
             desktop_icons: true,
             media: false,
@@ -1089,16 +1121,29 @@ impl TaskbarCfg {
             StatusItem::Battery => battery,
             StatusItem::Quick => self.quick.shows(battery),
             StatusItem::Devices => self.devices,
-            StatusItem::Codex => self.codex,
-            StatusItem::Claude => self.claude,
-            StatusItem::Gemini => self.gemini,
-            StatusItem::OpenCode => self.opencode,
-            StatusItem::DeepSeek => self.deepseek,
+            StatusItem::Quotas => !self.quotas().is_empty(),
             StatusItem::Weather => self.weather,
             StatusItem::Clock => self.clock,
             StatusItem::Media => self.media,
             StatusItem::Icons => self.desktop_icons,
         }
+    }
+
+    /// The AIs that are asked for their limits.
+    pub fn quotas(&self) -> Vec<Quota> {
+        let on = |q: &Quota| match q {
+            Quota::Claude => self.claude,
+            Quota::Codex => self.codex,
+            Quota::Gemini => self.gemini,
+            Quota::OpenCode => self.opencode,
+            Quota::DeepSeek => self.deepseek,
+        };
+        Quota::ALL.into_iter().filter(on).collect()
+    }
+
+    /// `quotas_shown` with `quota` on the dock or not, in the usual order.
+    pub fn quotas_with(&self, quota: Quota, on: bool) -> Vec<Quota> {
+        Quota::ALL.into_iter().filter(|q| if *q == quota { on } else { self.quotas_shown.contains(q) }).collect()
     }
 
     /// Whether a dock shows `item`, where `usual` says so for one that wasn't
@@ -1478,8 +1523,8 @@ mod tests {
     #[test]
     fn the_dock_accepts_a_new_order_for_all_its_status_items() {
         use StatusItem::*;
-        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language', 'devices', 'codex', 'claude', 'gemini', 'opencode', 'deepseek', 'weather', 'media', 'icons']").unwrap().taskbar;
-        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Media, Icons];
+        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language', 'devices', 'quotas', 'weather', 'media', 'icons']").unwrap().taskbar;
+        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Devices, Quotas, Weather, Media, Icons];
         assert_eq!(t.status_order, order);
         assert_eq!(resolved_status_order(&t.status_order), order);
     }
@@ -1488,14 +1533,14 @@ mod tests {
     fn a_repeated_status_item_keeps_its_first_place() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['sound', 'clock', 'sound', 'tray', 'clock']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Media, Sound, Icons, Clock, Tray, Mic, Language, Network, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
+        assert_eq!(normalize_status_order(&t.status_order), [Media, Sound, Icons, Clock, Tray, Mic, Language, Network, Quick, Battery, Devices, Quotas, Weather]);
     }
 
     #[test]
     fn missing_status_items_follow_in_their_usual_order() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['battery', 'network']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Media, Battery, Network, Tray, Mic, Language, Sound, Quick, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather, Icons, Clock]);
+        assert_eq!(normalize_status_order(&t.status_order), [Media, Battery, Network, Tray, Mic, Language, Sound, Quick, Devices, Quotas, Weather, Icons, Clock]);
     }
 
     #[test]
@@ -1503,7 +1548,7 @@ mod tests {
         use StatusItem::*;
         let order = |text: &str| parse(text).unwrap().taskbar.order();
         let old = "[taskbar]\nsystem_order = ['clock', 'wifi', 'clock', 'mic']";
-        assert_eq!(order(old), [Media, Tray, Icons, Clock, Mic, Language, Network, Sound, Quick, Battery, Devices, Codex, Claude, Gemini, OpenCode, DeepSeek, Weather]);
+        assert_eq!(order(old), [Media, Tray, Icons, Clock, Mic, Language, Network, Sound, Quick, Battery, Devices, Quotas, Weather]);
         // The new key wins once there is one.
         assert_eq!(order(&format!("{old}\nstatus_order = ['sound']"))[..3], [Media, Sound, Tray]);
         assert_eq!(order(""), DEFAULT_STATUS_ORDER);
@@ -1512,15 +1557,37 @@ mod tests {
     #[test]
     fn items_picked_for_the_second_screen_move_there_and_the_rest_stay() {
         use StatusItem::*;
-        let t = parse("[taskbar]\nsecond_screen = ['network', 'claude']").unwrap().taskbar;
+        let t = parse("[taskbar]\nsecond_screen = ['network', 'quotas']").unwrap().taskbar;
         let docks = |item, second: [Option<bool>; 2]| [t.shows_on(item, true, second[0]), t.shows_on(item, false, second[1])];
         let two = [Some(false), Some(true)];
         assert_eq!(docks(Network, two), [false, true]);
-        assert_eq!(docks(Codex, two), [true, false]);
+        assert_eq!(docks(Weather, two), [true, false]);
         // With the second screen unplugged, all of it is on the main one.
         assert!(t.shows_on(Network, true, None));
-        assert_eq!(t.picked(Tray, true), [Tray, Network, Claude]);
-        assert_eq!(t.picked(Network, false), [Claude]);
+        assert_eq!(t.picked(Tray, true), [Tray, Network, Quotas]);
+        assert_eq!(t.picked(Network, false), [Quotas]);
+    }
+
+    #[test]
+    fn the_ais_that_were_items_of_their_own_are_one_now() {
+        use StatusItem::*;
+        let t = parse("[taskbar]\nstatus_order = ['claude', 'sound', 'codex', 'deepseek', 'clock']\nsecond_screen = ['codex', 'claude']").unwrap().taskbar;
+        assert_eq!(normalize_status_order(&t.status_order)[..3], [Media, Quotas, Sound]);
+        assert_eq!(t.picked(Network, true), [Network, Quotas]);
+    }
+
+    #[test]
+    fn an_ai_is_listed_once_it_is_on_and_on_the_dock_once_it_is_picked() {
+        let t = parse("[taskbar]\ncodex = true\ndeepseek = true").unwrap().taskbar;
+        assert!(t.has(StatusItem::Quotas, false) && !TaskbarCfg::default().has(StatusItem::Quotas, false));
+        assert_eq!(t.quotas(), [Quota::Codex, Quota::DeepSeek]);
+        // Claude's was there before the list came.
+        assert_eq!(t.quotas_shown, [Quota::Claude]);
+        assert_eq!(t.quotas_with(Quota::Codex, true), [Quota::Claude, Quota::Codex]);
+        assert!(t.quotas_with(Quota::Claude, false).is_empty());
+        let names = Quota::ALL.map(|q| q.name().to_string());
+        let text = format!("[taskbar]\nquotas_shown = {}", crate::settings::edit::toml_array(&names));
+        assert_eq!(parse(&text).unwrap().taskbar.quotas_shown, Quota::ALL);
     }
 
     #[test]

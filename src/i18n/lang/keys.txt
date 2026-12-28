@@ -13,6 +13,7 @@ A soft light in from the box's edge
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
+AI limits
 About this PC
 Accent colour
 Accessibility
@@ -96,7 +97,6 @@ Clear sky
 Clear unpinned?
 Clear?
 Click
-Click a screen to put its icons back
 Click one to show or hide it in the AI tab
 Click to add
 Clicking an item also pastes it where you were typing
@@ -242,6 +242,7 @@ Glass edge light
 Glass readability
 Glass rim
 Glass vibrancy
+Go back to the earlier save
 Google Calendar, Outlook or Todoist, by their secret link
 Gradient rim
 Graphite
@@ -439,6 +440,7 @@ Notes
 Nothing came out of that file
 Nothing copied yet
 Nothing counted here yet
+Nothing known yet
 Nothing on this day
 Nothing playing
 Nothing saved yet
@@ -502,6 +504,7 @@ Over maximised windows
 PC screen only
 Paired
 Partly cloudy
+Paste its key in Settings first
 Paste key
 Paste link
 Paste on click
@@ -543,6 +546,7 @@ Programs and Features
 Project
 Project page
 Push the pointer against the edge to bring the dock back
+Put icons back
 Puts these glass settings back
 Quick
 Quick Controls
@@ -605,6 +609,7 @@ Show hidden icons
 Show it
 Show notch
 Show notifications
+Show on the dock
 Show the current line on the closed island while playing
 Show tray icon
 Showers
@@ -687,6 +692,7 @@ The one playing
 The one you type with; a click switches
 The picture service didn't answer
 The rim lights up near the pointer
+The saved places can be put back any time
 The shelf is full
 The town typed in the Widgets tab, asked every half hour; a click opens that tab
 The update couldn't be put in place. Nothing has changed.
@@ -747,7 +753,7 @@ Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.
-Undo the last step
+Undo putting back
 Undone
 Unknown title
 Unpin from taskbar
@@ -855,6 +861,7 @@ min
 not on this PC yet
 now
 permission wasn't given
+resets {}
 theHUB on the dock
 there is no app to update
 under 1 min
@@ -886,8 +893,6 @@ under 1 min
 {}, feels like {}
 {}, plugged in
 {}: open the island and click Update
-{}: {} used
-{}: {} used, resets {}
 {}d
 {}h
 {}m

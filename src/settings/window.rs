@@ -1874,7 +1874,7 @@ mod tests {
         let mut second = view("Taskbar", Pointer::default());
         let t = &mut second.cfg.taskbar;
         (t.devices, t.codex, t.claude, t.weather, t.clock) = (true, true, true, true, true);
-        t.second_screen = vec![StatusItem::Network, StatusItem::Codex, StatusItem::Claude, StatusItem::Weather];
+        t.second_screen = vec![StatusItem::Network, StatusItem::Quotas, StatusItem::Weather];
         second.scroll = 760.0;
         second.clamp_scroll();
         drawn("settings-second-screen", &second);

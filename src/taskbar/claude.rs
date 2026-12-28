@@ -98,13 +98,9 @@ impl Claude {
         limits.or_else(|| self.trouble.map(|_| Vec::new()))
     }
 
-    /// "Claude  5h: 31% used, resets 24 Dec 21:30", or why there are none.
-    pub fn tip(&self) -> String {
-        let limits = self.now().unwrap_or_default();
-        match self.trouble {
-            Some(t) if limits.is_empty() => t.words().into(),
-            _ => codex::tip("Claude", &limits),
-        }
+    /// Why there are no limits, if there are none.
+    pub fn trouble(&self) -> Option<&'static str> {
+        self.trouble.filter(|_| self.now().is_some_and(|l| l.is_empty())).map(Trouble::words)
     }
 }
 
@@ -267,15 +263,15 @@ mod tests {
         let mut c = Claude::default();
         assert!(!c.take(Err(Trouble::Missing)) && c.now().is_none(), "off");
         c.follow(true);
-        assert!(c.now().is_none() && c.tip().is_empty(), "not answered yet");
+        assert!(c.now().is_none() && c.trouble().is_none(), "not answered yet");
         assert!(c.take(Err(Trouble::Missing)) && !c.take(Err(Trouble::Missing)), "drawn once");
-        assert_eq!((c.now(), c.tip().as_str()), (Some(vec![]), Trouble::Missing.words()));
+        assert_eq!((c.now(), c.trouble()), (Some(vec![]), Some(Trouble::Missing.words())));
         assert!(c.take(Ok(sample())) && c.now() == Some(sample()));
         // One that fails now and then keeps the last limits.
         c.take(Err(Trouble::Silent));
-        assert!(c.now() == Some(sample()) && c.tip().starts_with("Claude"));
+        assert!(c.now() == Some(sample()) && c.trouble().is_none());
         c.follow(false);
-        assert!(c.now().is_none() && c.tip().is_empty());
+        assert!(c.now().is_none() && c.trouble().is_none());
     }
 
     /// Asks this PC's Claude Code: cargo test live_claude -- --ignored --nocapture

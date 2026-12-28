@@ -610,14 +610,16 @@ Unpin from taskbar	从任务栏取消固定
 Add spacer	添加间隔
 Desktop icons	桌面图标
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	主屏幕程序坞上的按钮：保存每个屏幕的图标位置，单击即可还原
-Click a screen to put its icons back	单击屏幕即可还原其图标
 Arrange your icons, then save them here	排列好图标，然后在此保存
 Their places are saved	位置已保存
 The icons are back in place	图标已回到原位
 Icons not put back: {}	未还原的图标：{}
 Undone	已撤销
-Undo the last step	撤销上一步
 Nothing saved yet	尚未保存
+Put icons back	还原图标
+The saved places can be put back any time	可随时还原到已保存的位置
+Undo putting back	撤销还原
+Go back to the earlier save	返回上一次保存
 There are no icons on this screen	此屏幕上没有图标
 Save icon places	保存图标位置
 Remove spacer	移除间隔
@@ -891,8 +893,11 @@ That key was refused, or has no subscription	密钥被拒绝，或没有订阅
 No answer yet: the key is kept and tried again	暂无回应：密钥已保存，会再次尝试
 {} left	剩余 {}
 Balance	余额
-{}: {} used	{}：已用 {}
-{}: {} used, resets {}	{}：已用 {}，{} 重置
+AI limits	AI 额度
+Show on the dock	在程序坞显示
+resets {}	{} 重置
+Nothing known yet	暂无信息
+Paste its key in Settings first	请先在设置中粘贴密钥
 Dock widgets	程序坞小组件
 More beside the dock's clock; drag them into the order you like	在程序坞时钟旁显示更多内容；拖动可调整顺序
 Mouse and headset batteries	鼠标和耳机电量

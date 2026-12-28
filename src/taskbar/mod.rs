@@ -48,6 +48,7 @@ pub mod numkeys;
 pub mod peek;
 mod peekbar;
 mod quick;
+pub mod quotas;
 pub mod pins;
 mod relaunch;
 mod start;
@@ -1037,11 +1038,7 @@ impl Host {
             media,
             tabs: self.tabs_shown(i),
             devices: self.devices.now(),
-            codex: self.codex.now(),
-            claude: self.claude.now(),
-            gemini: self.gemini.now(),
-            opencode: self.opencode_now(),
-            deepseek: self.deepseek.now().cloned(),
+            quotas: self.quotas_shown(),
             net: self.cfg.network.then_some(self.net),
             net_rates: self.live.as_ref().map(|l| l.rates),
             sound: self.sound.filter(|_| self.cfg.sound),
@@ -1110,6 +1107,7 @@ impl Host {
         for i in 0..self.bars.len() {
             self.redraw(i);
         }
+        self.refresh_quotas();
     }
 
     /// One-shot timer for the next minute; re-armed on every tick.
@@ -1231,10 +1229,6 @@ impl Host {
         if self.deepseek.ask_now() {
             keyed::fetch(Service::DeepSeek, keyed::balance_in, AppEvent::DeepSeek, &self.tx);
         }
-    }
-
-    fn opencode_now(&self) -> Option<Vec<codex::Limit>> {
-        self.opencode.now().map(|l| codex::as_of_now(l))
     }
 
     fn tick(&mut self) {
@@ -1631,6 +1625,7 @@ impl Host {
         match msg {
             WM_TIMER if wp.0 == peekbar::TIMER_PEEK => self.on_peek_timer(i),
             WM_TIMER if wp.0 == peekbar::TIMER_AIM => self.on_aim_timer(i),
+            WM_TIMER if wp.0 == quotas::TIMER_QUOTAS => self.on_quotas_timer(i),
             WM_TIMER if wp.0 == TIMER_LENS => self.on_lens_timer(i),
             WM_TIMER if wp.0 == fold::TIMER_FOLD => self.on_fold_timer(i),
             WM_TIMER if wp.0 == fold::TIMER_FOLD_AWAY => self.on_fold_away_timer(i),
@@ -1731,6 +1726,11 @@ impl Host {
                     Some(BarHit::Lang) => self.lang_menu(i),
                     Some(BarHit::DeskIcons) => self.toggle_icon_panel(i),
                     Some(BarHit::Net) => self.toggle_speed(i),
+                    Some(BarHit::Quotas) => {
+                        if self.click_quotas(i, x, y) {
+                            return Some(LRESULT(0));
+                        }
+                    }
                     Some(BarHit::Media(k)) => self.click_media(k),
                     Some(BarHit::Tab(k)) => self.click_tab(k),
                     Some(BarHit::Tabs) => self.tabs_menu(i, None),
@@ -1875,17 +1875,11 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
         BarHit::Mic => crate::controls::system::open(tray::MIC_SETTINGS),
         BarHit::Weather => tx.send(AppEvent::OpenWidgets),
         BarHit::Devices => crate::controls::system::open(devices::PAGE),
-        BarHit::Codex => crate::controls::system::open(codex::PAGE),
-        BarHit::Claude => crate::controls::system::open(claude::PAGE),
-        BarHit::OpenCode => crate::controls::system::open(Service::OpenCode.page()),
-        BarHit::DeepSeek => crate::controls::system::open(Service::DeepSeek.page()),
-        // Google has no page of it: the tip says all there is.
-        BarHit::Gemini => {}
         BarHit::Battery | BarHit::Quick | BarHit::Sound => match battery {
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
         },
-        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::DeskIcons | BarHit::Net | BarHit::Media(_) | BarHit::Tab(_) | BarHit::Tabs => {}
+        BarHit::Start | BarHit::Fold | BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::DeskIcons | BarHit::Quotas | BarHit::Net | BarHit::Media(_) | BarHit::Tab(_) | BarHit::Tabs => {}
     }
 }
 
@@ -1974,7 +1968,7 @@ mod tests {
 
     #[test]
     fn the_dock_timers_never_share_an_id() {
-        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE, TIMER_SPACER, fold::TIMER_FOLD, fold::TIMER_FOLD_AWAY, peekbar::TIMER_PEEK, peekbar::TIMER_AIM, tuck::TIMER_EDGE, tuck::TIMER_AWAY];
+        let ids = [TIMER_CLOCK, TIMER_FADE, TIMER_EXPLORER, TIMER_LENS, TIMER_LOOK, TIMER_SPACE, TIMER_DEAD, TIMER_LANG, TIMER_NET, TIMER_LANG_WATCH, TIMER_NET_LIVE, TIMER_TRAY_MENU, TIMER_RAISE, TIMER_SPACER, fold::TIMER_FOLD, fold::TIMER_FOLD_AWAY, peekbar::TIMER_PEEK, peekbar::TIMER_AIM, quotas::TIMER_QUOTAS, tuck::TIMER_EDGE, tuck::TIMER_AWAY];
         let mut seen = std::collections::HashSet::new();
         assert!(ids.iter().all(|i| seen.insert(*i)), "{ids:?}");
         // Win+Space changes it without a reliable word from Windows (#37),

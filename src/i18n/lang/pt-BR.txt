@@ -610,14 +610,16 @@ Unpin from taskbar	Desafixar da barra de tarefas
 Add spacer	Adicionar espaço
 Desktop icons	Ícones da área de trabalho
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	Um botão no dock da tela principal: guarda onde estão os ícones de cada tela e os devolve com um clique
-Click a screen to put its icons back	Clique em uma tela para restaurar os ícones
 Arrange your icons, then save them here	Organize os ícones e salve-os aqui
 Their places are saved	Posições salvas
 The icons are back in place	Os ícones voltaram ao lugar
 Icons not put back: {}	Ícones não restaurados: {}
 Undone	Desfeito
-Undo the last step	Desfazer a última ação
 Nothing saved yet	Nada salvo ainda
+Put icons back	Restaurar ícones
+The saved places can be put back any time	Você pode voltar ao que salvou quando quiser
+Undo putting back	Desfazer a restauração
+Go back to the earlier save	Voltar ao que foi salvo antes
 There are no icons on this screen	Não há ícones nesta tela
 Save icon places	Salvar posições
 Remove spacer	Remover espaço
@@ -891,8 +893,11 @@ That key was refused, or has no subscription	A chave foi recusada ou não tem as
 No answer yet: the key is kept and tried again	Ainda sem resposta: a chave fica guardada e será tentada de novo
 {} left	Restam {}
 Balance	Saldo
-{}: {} used	{}: {} usado
-{}: {} used, resets {}	{}: {} usado, renova em {}
+AI limits	Limites das IAs
+Show on the dock	Mostrar no dock
+resets {}	renova em {}
+Nothing known yet	Nada conhecido ainda
+Paste its key in Settings first	Primeiro cole a chave nas Configurações
 Dock widgets	Widgets do dock
 More beside the dock's clock; drag them into the order you like	Mais ao lado do relógio do dock; arraste para a ordem que quiser
 Mouse and headset batteries	Bateria do mouse e do headset

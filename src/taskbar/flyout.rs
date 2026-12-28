@@ -12,7 +12,8 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_ESCAPE;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_DBLCLKS, CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_TOPMOST, IDC_ARROW, LoadCursorW, PostMessageW, RegisterClassExW,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, WA_INACTIVE, WM_ACTIVATE, WM_CLOSE, WM_KEYDOWN, WNDCLASSEXW,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, WA_INACTIVE, WM_ACTIVATE, WM_CLOSE, WM_KEYDOWN, WNDCLASSEXW,
+    WINDOW_EX_STYLE, WS_EX_NOACTIVATE,
     WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 use windows::core::{BOOL, PCWSTR, Result, w};
@@ -61,6 +62,9 @@ pub enum FlyoutKind {
     TrayOverflow,
     /// The screens with their icons (see `iconpanel.rs`).
     DesktopIcons,
+    /// The AIs' limits (see `quotas.rs`). It comes and goes with the pointer,
+    /// as previews do, so it never takes the focus.
+    Quotas,
 }
 
 /// Which menu a flyout is.
@@ -291,15 +295,16 @@ impl Flyout {
         let s = mon.scale;
         let (w, h) = ((size_dip.0 * s).round() as i32, (size_dip.1 * s).round() as i32);
         let gap = (GAP * s).round() as i32;
-        let r = if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_) | MenuOf::Tabs(_))) {
+        let r = if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_) | MenuOf::Tabs(_)) | FlyoutKind::Quotas) {
             geometry::beside(anchor, w, h, mon.rect, gap, side)
         } else {
             geometry::flyout_rect(anchor, w, h, mon.rect, gap, side)
         };
         let (ox, oy) = pop_origin(r, anchor);
+        let focus = if kind == FlyoutKind::Quotas { WS_EX_NOACTIVATE } else { WINDOW_EX_STYLE(0) };
         let hwnd = unsafe {
             CreateWindowExW(
-                WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP,
+                WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | focus,
                 CLASS,
                 w!("PixelPerch flyout"),
                 WS_POPUP,
@@ -350,7 +355,12 @@ impl Flyout {
             crate::log::debug(&format!("taskbar flyout animation failed: {e}"));
         }
         unsafe {
-            let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE);
+            let flags = SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE;
+            if self.kind == FlyoutKind::Quotas {
+                let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, flags | SWP_NOACTIVATE);
+                return;
+            }
+            let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, flags);
             let _ = SetForegroundWindow(self.hwnd);
         }
     }

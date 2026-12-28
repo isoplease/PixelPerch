@@ -610,14 +610,16 @@ Unpin from taskbar	タスクバーからピン留めを外す
 Add spacer	スペースを追加
 Desktop icons	デスクトップ アイコン
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	メイン画面のドックのボタン。画面ごとにアイコンの配置を保存し、クリックで元に戻します
-Click a screen to put its icons back	画面をクリックするとアイコンが元に戻ります
 Arrange your icons, then save them here	アイコンを並べてから、ここで保存します
 Their places are saved	配置を保存しました
 The icons are back in place	アイコンが元の位置に戻りました
 Icons not put back: {}	戻せなかったアイコン: {}
 Undone	元に戻しました
-Undo the last step	直前の操作を取り消す
 Nothing saved yet	まだ保存なし
+Put icons back	アイコンを元に戻す
+The saved places can be put back any time	保存した配置にいつでも戻せます
+Undo putting back	元に戻す前の配置にする
+Go back to the earlier save	前回の保存に戻す
 There are no icons on this screen	この画面にはアイコンがありません
 Save icon places	アイコンの配置を保存
 Remove spacer	スペースを削除
@@ -891,8 +893,11 @@ That key was refused, or has no subscription	キーが拒否されたか、サ�
 No answer yet: the key is kept and tried again	まだ応答がありません。キーは保存され、再試行されます
 {} left	残り {}
 Balance	残高
-{}: {} used	{}: {} 使用
-{}: {} used, resets {}	{}: {} 使用、{} にリセット
+AI limits	AI の上限
+Show on the dock	ドックに表示
+resets {}	{} にリセット
+Nothing known yet	まだ情報がありません
+Paste its key in Settings first	先に設定でキーを貼り付けてください
 Dock widgets	ドックのウィジェット
 More beside the dock's clock; drag them into the order you like	ドックの時計の横に表示します。ドラッグで並べ替えられます
 Mouse and headset batteries	マウスとヘッドセットのバッテリー

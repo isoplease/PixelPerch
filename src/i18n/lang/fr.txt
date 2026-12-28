@@ -610,14 +610,16 @@ Unpin from taskbar	Détacher de la barre des tâches
 Add spacer	Ajouter un espace
 Desktop icons	Icônes du Bureau
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	Un bouton sur le dock de l'écran principal : retient la place des icônes de chaque écran et les y remet d'un clic
-Click a screen to put its icons back	Cliquez sur un écran pour replacer ses icônes
 Arrange your icons, then save them here	Rangez vos icônes, puis enregistrez-les ici
 Their places are saved	Emplacements enregistrés
 The icons are back in place	Les icônes sont de retour à leur place
 Icons not put back: {}	Icônes non replacées : {}
 Undone	Annulé
-Undo the last step	Annuler la dernière action
 Nothing saved yet	Rien d'enregistré
+Put icons back	Replacer les icônes
+The saved places can be put back any time	Revenez aux places enregistrées à tout moment
+Undo putting back	Annuler le replacement
+Go back to the earlier save	Revenir à l'enregistrement précédent
 There are no icons on this screen	Aucune icône sur cet écran
 Save icon places	Enregistrer les places
 Remove spacer	Supprimer l'espace
@@ -891,8 +893,11 @@ That key was refused, or has no subscription	Cette clé a été refusée, ou n'a
 No answer yet: the key is kept and tried again	Pas encore de réponse : la clé est gardée et sera réessayée
 {} left	Il reste {}
 Balance	Solde
-{}: {} used	{} : {} utilisés
-{}: {} used, resets {}	{} : {} utilisés, remis à zéro le {}
+AI limits	Limites des IA
+Show on the dock	Afficher dans le dock
+resets {}	remis à zéro le {}
+Nothing known yet	Rien de connu pour l'instant
+Paste its key in Settings first	Collez d'abord sa clé dans les paramètres
 Dock widgets	Widgets du dock
 More beside the dock's clock; drag them into the order you like	Plus à côté de l'horloge du dock ; faites-les glisser dans l'ordre voulu
 Mouse and headset batteries	Batterie de la souris et du casque

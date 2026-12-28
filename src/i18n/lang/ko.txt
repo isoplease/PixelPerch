@@ -610,14 +610,16 @@ Unpin from taskbar	작업 표시줄에서 제거
 Add spacer	간격 추가
 Desktop icons	바탕 화면 아이콘
 A button on the main screen's dock: keeps where each screen's icons are, and puts them back with a click	주 화면 독의 버튼: 화면마다 아이콘 위치를 저장하고 클릭 한 번으로 되돌립니다
-Click a screen to put its icons back	화면을 클릭하면 아이콘이 되돌아갑니다
 Arrange your icons, then save them here	아이콘을 정리한 뒤 여기에서 저장하세요
 Their places are saved	위치를 저장했습니다
 The icons are back in place	아이콘이 제자리로 돌아왔습니다
 Icons not put back: {}	되돌리지 못한 아이콘: {}
 Undone	실행 취소됨
-Undo the last step	마지막 작업 취소
 Nothing saved yet	저장된 항목 없음
+Put icons back	아이콘 되돌리기
+The saved places can be put back any time	저장한 위치로 언제든 되돌릴 수 있습니다
+Undo putting back	되돌리기 취소
+Go back to the earlier save	이전 저장으로 돌아가기
 There are no icons on this screen	이 화면에는 아이콘이 없습니다
 Save icon places	아이콘 위치 저장
 Remove spacer	간격 제거
@@ -891,8 +893,11 @@ That key was refused, or has no subscription	키가 거부되었거나 구독이
 No answer yet: the key is kept and tried again	아직 응답이 없습니다. 키를 보관하고 다시 시도합니다
 {} left	{} 남음
 Balance	잔액
-{}: {} used	{}: {} 사용
-{}: {} used, resets {}	{}: {} 사용, {}에 초기화
+AI limits	AI 한도
+Show on the dock	독에 표시
+resets {}	{}에 초기화
+Nothing known yet	아직 정보가 없습니다
+Paste its key in Settings first	먼저 설정에서 키를 붙여넣으세요
 Dock widgets	독 위젯
 More beside the dock's clock; drag them into the order you like	독의 시계 옆에 더 표시합니다. 끌어서 순서를 바꿀 수 있습니다
 Mouse and headset batteries	마우스와 헤드셋 배터리
