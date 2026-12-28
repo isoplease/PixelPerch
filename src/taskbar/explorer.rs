@@ -12,7 +12,7 @@ use windows::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::Shell::{ABM_GETSTATE, ABM_GETTASKBARPOS, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA, SHAppBarMessage};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EVENT_OBJECT_SHOW, FindWindowExW, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, OBJID_WINDOW, SW_HIDE, SW_SHOWNA, ShowWindow,
+    EVENT_OBJECT_SHOW, FindWindowExW, GetPropW, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, OBJID_WINDOW, SW_HIDE, SW_SHOWNA, ShowWindow,
     WINEVENT_OUTOFCONTEXT,
 };
 use windows::core::{PCWSTR, w};
@@ -124,6 +124,12 @@ pub fn hidden_tray_rects() -> Vec<RectI> {
 /// Windows' main taskbar window (Explorer's `Shell_TrayWnd`), never ours.
 pub fn explorer_main_tray() -> Option<HWND> {
     windows_of_class(w!("Shell_TrayWnd")).into_iter().next()
+}
+
+/// Whether Windows' taskbar is made and shows: before that it can't be asked
+/// how it was, nor hidden for good.
+pub fn is_up() -> bool {
+    explorer_main_tray().is_some_and(|t| unsafe { IsWindowVisible(t).as_bool() && !GetPropW(t, super::tray::host::BAND).is_invalid() })
 }
 
 fn appbar_data(hwnd: HWND, lparam: isize) -> APPBARDATA {

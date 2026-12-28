@@ -367,6 +367,13 @@ Gradient rim	渐变边缘
 Soft halo	柔和光晕
 For see-through themes	适用于透明主题
 Rim colour	边缘颜色
+Dock clock box colour	程序坞时钟边框颜色
+A soft light in from the box's edge	从边框向内的柔和光晕
+Dock clock time colour	程序坞时间颜色
+Dock clock date colour	程序坞日期颜色
+Without one, the theme's text colour	未选择时使用主题的文字颜色
+Dock clock size	程序坞时钟大小
+As large as the dock has room for	最大到程序坞能容纳的程度
 For every glass rim; white without one	用于所有玻璃边缘；不选则为白色
 Glass edge light	玻璃边缘亮度
 How bright the rim is	边缘有多亮
@@ -858,6 +865,8 @@ Codex limits on the dock	程序坞上的 Codex 限额
 How much of its limits is used, as Codex notes it on this PC; a click opens its page	限额已用多少，以 Codex 在这台电脑上的记录为准；点击打开其页面
 Claude limits on the dock	程序坞上的 Claude 限额
 How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page	已用掉多少限额，每五分钟向 Claude Code 查询一次；需要已安装并登录。点击可打开其页面
+Claude Code isn't installed on this PC (the Claude app alone isn't enough)	此电脑未安装 Claude Code(仅有 Claude 应用不够)
+Claude Code didn't tell its limits. Is it up to date and signed in?	Claude Code 没有提供限额。它是最新版本并已登录吗?
 Gemini limits on the dock	程序坞上的 Gemini 限额
 Told by Antigravity's agy while it runs, through a status line added to its settings	由 Antigravity 的 agy 在运行时提供，会在它的设置中添加一个状态行
 OpenCode Go limits on the dock	程序坞上的 OpenCode Go 限额

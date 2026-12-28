@@ -367,6 +367,13 @@ Gradient rim	Verlaufsrand
 Soft halo	Sanfter Schein
 For see-through themes	Für durchsichtige Designs
 Rim colour	Randfarbe
+Dock clock box colour	Feldfarbe der Dock-Uhr
+A soft light in from the box's edge	Ein sanftes Licht vom Rand des Felds nach innen
+Dock clock time colour	Uhrzeitfarbe der Dock-Uhr
+Dock clock date colour	Datumsfarbe der Dock-Uhr
+Without one, the theme's text colour	Ohne eigene Farbe die Textfarbe des Designs
+Dock clock size	Größe der Dock-Uhr
+As large as the dock has room for	So groß, wie im Dock Platz ist
 For every glass rim; white without one	Für jeden Glasrand; ohne Farbe weiß
 Glass edge light	Licht am Glasrand
 How bright the rim is	Wie hell der Rand ist
@@ -858,6 +865,8 @@ Codex limits on the dock	Codex-Limits im Dock
 How much of its limits is used, as Codex notes it on this PC; a click opens its page	Wie viel der Limits verbraucht ist, wie Codex es auf diesem PC notiert; ein Klick öffnet die Seite dazu
 Claude limits on the dock	Claude-Limits im Dock
 How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page	Wie viel der Limits verbraucht ist, alle fünf Minuten bei Claude Code erfragt; es muss installiert und angemeldet sein. Ein Klick öffnet die Seite dazu
+Claude Code isn't installed on this PC (the Claude app alone isn't enough)	Claude Code ist auf diesem PC nicht installiert (die Claude-App allein genügt nicht)
+Claude Code didn't tell its limits. Is it up to date and signed in?	Claude Code hat seine Limits nicht genannt. Ist es aktuell und angemeldet?
 Gemini limits on the dock	Gemini-Limits im Dock
 Told by Antigravity's agy while it runs, through a status line added to its settings	Von Antigravitys agy genannt, während es läuft, über eine Statuszeile in seinen Einstellungen
 OpenCode Go limits on the dock	OpenCode-Go-Limits im Dock

@@ -1024,6 +1024,9 @@ impl Host {
             start_color: self.cfg.start_color,
             search_color: self.cfg.search_color,
             bubbles: self.cfg.bubbles,
+            clock_color: self.cfg.clock_color,
+            clock_text: [self.cfg.clock_time_color, self.cfg.clock_date_color],
+            clock_scale: self.cfg.clock_scale(),
             start: self.cfg.start,
             fold: self.folds(i),
             battery: self.battery,
@@ -1238,7 +1241,7 @@ impl Host {
         self.battery = crate::controls::system::battery();
         self.read_lang();
         // Signal bars change without a word from Windows.
-        self.net = net::link();
+        self.take_net(net::link());
         self.ask_widgets();
         self.redraw_all();
         // One that crashed said nothing: its room goes now.

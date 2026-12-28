@@ -112,9 +112,25 @@ impl Host {
     pub(super) fn on_net_changed(&mut self) {
         let now = link();
         if now != self.net {
-            self.net = now;
+            if self.take_net(now) {
+                self.ask_widgets();
+            }
             self.redraw_all();
         }
+    }
+
+    /// Notes the connection. True when there is one again: what failed without
+    /// it (at sign-in the dock is there before the Wi-Fi) is due at once.
+    pub(super) fn take_net(&mut self, now: Net) -> bool {
+        let back = self.net == Net::Offline && now != Net::Offline;
+        self.net = now;
+        if back {
+            self.weather.try_again();
+            self.claude.try_again();
+            self.opencode.try_again();
+            self.deepseek.try_again();
+        }
+        back
     }
 
     /// Starts or stops the speed that always shows, as the settings say.

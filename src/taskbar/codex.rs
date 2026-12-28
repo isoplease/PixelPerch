@@ -46,6 +46,8 @@ const BAR_H: f32 = 4.0;
 const PERCENT_W: f32 = 32.0;
 const ROW_H: f32 = 15.0;
 const TEXT: f32 = 11.0;
+/// Instead of a percentage nobody told; the tooltip says why.
+const UNKNOWN: &str = "?";
 
 /// One limit: so much of it used in a window of so many minutes.
 #[derive(Clone, Debug, PartialEq)]
@@ -279,9 +281,9 @@ pub fn draw(p: &mut Painter, cell: RectF, of: Brand, limits: &[Limit], theme: &T
     let logo = |p: &mut Painter, x: f32, y: f32| LOGOS.with_borrow_mut(|l| l.draw(p, of, RectF { x, y, w: LOGO, h: LOGO }));
     let st = TextStyle { size: TEXT, color: theme.text, align: Align::Left, ..TextStyle::default() };
     if narrow {
-        let Some(most) = limits.iter().max_by(|a, b| a.used.total_cmp(&b.used)) else { return };
+        let most = limits.iter().max_by(|a, b| a.used.total_cmp(&b.used)).map_or(UNKNOWN.into(), Limit::percent);
         logo(p, cell.x + (cell.w - LOGO) / 2.0, mid - LOGO - 1.0);
-        p.text(&most.percent(), RectF { y: mid + 1.0, h: ROW_H, ..cell }, &TextStyle { align: Align::Center, ..st });
+        p.text(&most, RectF { y: mid + 1.0, h: ROW_H, ..cell }, &TextStyle { align: Align::Center, ..st });
         return;
     }
     // The first one, and the fuller of those after it: the one that stops first.
@@ -292,6 +294,10 @@ pub fn draw(p: &mut Painter, cell: RectF, of: Brand, limits: &[Limit], theme: &T
     let x = cell.x + (cell.w - wide) / 2.0;
     logo(p, x, mid - LOGO / 2.0);
     let sub = TextStyle { color: theme.subtext, ..st };
+    if limits.is_empty() {
+        p.text(UNKNOWN, RectF { x: x + LOGO + GAP, y: mid - ROW_H / 2.0, w: LABEL_W, h: ROW_H }, &sub);
+        return;
+    }
     for (i, l) in shown.enumerate() {
         let y = mid + (i as f32 - rows as f32 / 2.0) * ROW_H;
         let at = x + LOGO + GAP;

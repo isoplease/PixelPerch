@@ -9,6 +9,7 @@ A button on the main screen's dock: keeps where each screen's icons are, and put
 A note before events
 A rounded box behind each item beside the dock's clock
 A small tab above the dock's end: one click hides the dock or brings it back
+A soft light in from the box's edge
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
@@ -42,6 +43,7 @@ Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
 Arrange your icons, then save them here
+As large as the dock has room for
 Assistants
 At the end
 At the start
@@ -83,6 +85,8 @@ Checking the key…
 Checking the link…
 Choose files
 City
+Claude Code didn't tell its limits. Is it up to date and signed in?
+Claude Code isn't installed on this PC (the Claude app alone isn't enough)
 Claude limits on the dock
 Clear
 Clear all
@@ -162,6 +166,10 @@ Disconnect
 Disconnected
 Disk Management
 Display
+Dock clock box colour
+Dock clock date colour
+Dock clock size
+Dock clock time colour
 Dock widgets
 Down and up beside the icon, every second
 Drag all
@@ -827,6 +835,7 @@ With a dock on every screen: picked items move to the second one, the rest stay 
 With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
+Without one, the theme's text colour
 Working on it…
 Write something down…
 W{}

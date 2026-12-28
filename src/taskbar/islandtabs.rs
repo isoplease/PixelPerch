@@ -122,7 +122,7 @@ impl Host {
         self.call_out(i);
         let b = &self.bars[i];
         // On a dock too short for them there are no icons: beside its middle.
-        let anchor = b.on_dock(BarHit::Tab(k)).or_else(|| b.resting())?;
+        let anchor = b.on_dock(BarHit::Tab(k)).or_else(|| b.dock())?;
         Some(DockSpot { monitor: b.monitor.clone(), anchor, side: self.side })
     }
 
@@ -198,7 +198,7 @@ impl Host {
 
     /// The "+" is dragged, `pos` px along the screen: all of them go with it.
     pub(super) fn drag_tabs_to(&mut self, i: usize, pos: i32) {
-        let Some(r) = self.bars[i].resting() else { return };
+        let Some(r) = self.bars[i].dock() else { return };
         let (from, len) = if self.side.is_vertical() { (r.top, r.height()) } else { (r.left, r.width()) };
         let at = place_at((pos - from) as f32, len as f32);
         if at == self.cfg.tabs_at {

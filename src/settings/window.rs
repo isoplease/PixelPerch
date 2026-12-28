@@ -1395,7 +1395,7 @@ fn dock_items(cfg: &Config) -> Vec<StatusItem> {
     cfg.taskbar.order().into_iter().filter(|s| cfg.taskbar.has(*s, battery)).collect()
 }
 
-/// How many fit side by side in a row this wide.
+/// What the button of a key does: takes it away, or takes it in.
 fn key_button(of: Service) -> &'static str {
     if keyed::key_number(of).is_some() { tr("Remove") } else { tr("Paste key") }
 }
@@ -1414,6 +1414,7 @@ fn key_words(of: Service) -> (&'static str, Rgba) {
     }
 }
 
+/// How many fit side by side in a row this wide.
 fn themes_in_row(w: f32) -> usize {
     ((w - 2.0 * INSET + SWATCH_GAP) / (SWATCH_W + SWATCH_GAP)).max(1.0) as usize
 }
@@ -1785,7 +1786,7 @@ mod tests {
 
     #[test]
     fn an_opened_picker_is_all_in_view() {
-        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Taskbar", "taskbar", "start_color")] {
+        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Appearance", "taskbar", "clock_color"), ("Appearance", "taskbar", "clock_date_color"), ("Taskbar", "taskbar", "start_color")] {
             let mut v = view(title, Pointer::default());
             v.picker = Some(Picker::new(table, key, Some(Rgba(0xFB, 0x2A, 0x57, 0xFF))));
             v.show_picker();
@@ -1861,6 +1862,11 @@ mod tests {
         glass.cfg.glass.rim = config::glass::Rim::Halo;
         glass.cfg.glass.rim_color = Some(Rgba(0xFB, 0x2A, 0x57, 0xFF));
         drawn("settings-glass", &glass);
+        glass.cfg.taskbar.clock_color = Some(Rgba(0x3D, 0xDC, 0xFF, 0xFF));
+        glass.cfg.taskbar.clock_date_color = Some(Rgba(0xFF, 0x9F, 0x43, 0xFF));
+        glass.cfg.taskbar.clock_size = 125.0;
+        glass.scroll += 200.0;
+        drawn("settings-dock-clock", &glass);
         glass.picker = Some(Picker::new("glass", "rim_color", glass.cfg.glass.rim_color));
         drawn("settings-colour", &glass);
         drawn("settings-dock-widgets", &view("Dock widgets", Pointer::default()));

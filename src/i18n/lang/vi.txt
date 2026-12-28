@@ -369,6 +369,13 @@ Gradient rim	Viền chuyển màu
 Soft halo	Quầng sáng dịu
 For see-through themes	Cho chủ đề trong suốt
 Rim colour	Màu viền
+Dock clock box colour	Màu khung đồng hồ trên dock
+A soft light in from the box's edge	Ánh sáng dịu từ viền khung hắt vào trong
+Dock clock time colour	Màu giờ trên dock
+Dock clock date colour	Màu ngày trên dock
+Without one, the theme's text colour	Nếu không chọn, dùng màu chữ của chủ đề
+Dock clock size	Kích thước đồng hồ trên dock
+As large as the dock has room for	Lớn đến mức dock còn chỗ
 For every glass rim; white without one	Cho mọi viền kính; không chọn thì màu trắng
 Glass edge light	Ánh sáng viền kính
 How bright the rim is	Viền sáng đến mức nào
@@ -858,6 +865,8 @@ Codex limits on the dock	Giới hạn Codex trên dock
 How much of its limits is used, as Codex notes it on this PC; a click opens its page	Đã dùng bao nhiêu giới hạn, theo ghi chép của Codex trên PC này; nhấp để mở trang của nó
 Claude limits on the dock	Giới hạn Claude trên dock
 How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page	Đã dùng bao nhiêu giới hạn, hỏi Claude Code mỗi năm phút; cần cài đặt và đăng nhập sẵn. Nhấp để mở trang của nó
+Claude Code isn't installed on this PC (the Claude app alone isn't enough)	Claude Code chưa được cài trên PC này (chỉ có ứng dụng Claude là chưa đủ)
+Claude Code didn't tell its limits. Is it up to date and signed in?	Claude Code không cho biết giới hạn. Nó đã được cập nhật và đăng nhập chưa?
 Gemini limits on the dock	Giới hạn Gemini trên dock
 Told by Antigravity's agy while it runs, through a status line added to its settings	agy của Antigravity báo khi đang chạy, qua một dòng trạng thái thêm vào cài đặt của nó
 OpenCode Go limits on the dock	Giới hạn OpenCode Go trên dock

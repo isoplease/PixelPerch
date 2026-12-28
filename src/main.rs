@@ -25,6 +25,7 @@ mod net;
 mod panels;
 mod settings;
 mod shelf;
+mod signin;
 mod setup;
 mod store;
 mod support;
@@ -97,6 +98,10 @@ fn run() -> Result<()> {
     if let Some(job) = setup::job(&exe, args) {
         std::process::exit(setup::run(job));
     }
+    let at_sign_in = args.iter().any(|a| a == launch::SIGN_IN);
+    if at_sign_in && !store::STORE && signin::is_switched_off() {
+        return Ok(());
+    }
     unsafe {
         let mutex = CreateMutexW(None, true, w!("Local\\PixelPerch.Personal.SingleInstance"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
@@ -107,6 +112,11 @@ fn run() -> Result<()> {
                 let _ = PostMessageW(Some(existing), events::WM_APP_SHOW, WPARAM(1), LPARAM(0));
             }
             return Ok(());
+        }
+
+        // With the mutex: the copy Windows starts later ends meanwhile.
+        if at_sign_in {
+            signin::wait_for_windows();
         }
 
         // Before anything reads the files it brings; its language may be another.

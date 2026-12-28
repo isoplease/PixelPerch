@@ -18,6 +18,7 @@ use super::asked::Asked;
 use super::codex::{self, Limit};
 use crate::calendar::dates::Day;
 use crate::events::{AppEvent, EventSender};
+use crate::i18n::tr;
 
 /// A click opens Claude's own page about it.
 pub const PAGE: &str = "https://claude.ai/settings/usage";
@@ -29,42 +30,87 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// no session is kept of it.
 const ASK: [&str; 7] = ["-p", "/usage", "--safe-mode", "--no-session-persistence", "--output-format", "stream-json", "--verbose"];
 
-/// The limits, or `None` when there was no answer.
-pub type News = Option<Vec<Limit>>;
+/// Why there are no limits. The dock says so: a switch that is on and shows
+/// nothing looks broken.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Trouble {
+    /// Claude Code isn't on this PC. Claude's desktop app doesn't count.
+    Missing,
+    /// It told none: signed out, too old, or not online.
+    Silent,
+}
+
+impl Trouble {
+    fn words(self) -> &'static str {
+        tr(match self {
+            Trouble::Missing => k!("Claude Code isn't installed on this PC (the Claude app alone isn't enough)"),
+            Trouble::Silent => k!("Claude Code didn't tell its limits. Is it up to date and signed in?"),
+        })
+    }
+}
+
+pub type News = Result<Vec<Limit>, Trouble>;
 
 #[derive(Default)]
-pub struct Claude(Asked<Vec<Limit>>);
+pub struct Claude {
+    limits: Asked<Vec<Limit>>,
+    /// What the last asking met, if it brought no limits.
+    trouble: Option<Trouble>,
+}
 
 impl Claude {
     pub fn follow(&mut self, on: bool) {
-        self.0.follow(on.then_some(0));
+        self.limits.follow(on.then_some(0));
+        if !on {
+            self.trouble = None;
+        }
     }
 
     /// Asks in the background; `AppEvent::Claude` brings the answer.
     pub fn ask_if_due(&mut self, tx: &EventSender) {
-        if !self.0.ask_now() {
+        if !self.limits.ask_now() {
             return;
         }
         let tx = tx.clone();
         crate::net::spawn("claude", move || {
-            tx.send(AppEvent::Claude(program().and_then(|p| ask(&p)).and_then(|said| limits_in(&said))));
+            tx.send(AppEvent::Claude(news()));
         });
+    }
+
+    pub fn try_again(&mut self) {
+        self.limits.try_again();
     }
 
     /// Takes an answer; true when the dock is to draw it.
     pub fn take(&mut self, news: News) -> bool {
-        self.0.take(news)
+        if !self.limits.is_on() {
+            return false;
+        }
+        let trouble = news.as_ref().err().copied();
+        let other = std::mem::replace(&mut self.trouble, trouble) != trouble;
+        self.limits.take(news.ok()) || other
     }
 
-    /// `None` when it is off, or nothing is known.
+    /// `None` when it is off or not answered yet; without any limits when it
+    /// brought none.
     pub fn now(&self) -> Option<Vec<Limit>> {
-        self.0.now().map(|l| codex::as_of_now(l))
+        let limits = self.limits.now().map(|l| codex::as_of_now(l));
+        limits.or_else(|| self.trouble.map(|_| Vec::new()))
     }
 
-    /// "Claude  5h: 31% used, resets 24 Dec 21:30"
+    /// "Claude  5h: 31% used, resets 24 Dec 21:30", or why there are none.
     pub fn tip(&self) -> String {
-        codex::tip("Claude", &self.now().unwrap_or_default())
+        let limits = self.now().unwrap_or_default();
+        match self.trouble {
+            Some(t) if limits.is_empty() => t.words().into(),
+            _ => codex::tip("Claude", &limits),
+        }
     }
+}
+
+fn news() -> News {
+    let program = program().ok_or(Trouble::Missing)?;
+    ask(&program).and_then(|said| limits_in(&said)).ok_or(Trouble::Silent)
 }
 
 /// Claude Code's program: where its installer puts it, else on the PATH, where
@@ -214,6 +260,22 @@ mod tests {
         std::fs::write(own.join("claude.exe"), "").unwrap();
         assert_eq!(find(dirs()), Some(own.join("claude.exe")));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn without_limits_the_dock_says_why_until_there_are_some() {
+        let mut c = Claude::default();
+        assert!(!c.take(Err(Trouble::Missing)) && c.now().is_none(), "off");
+        c.follow(true);
+        assert!(c.now().is_none() && c.tip().is_empty(), "not answered yet");
+        assert!(c.take(Err(Trouble::Missing)) && !c.take(Err(Trouble::Missing)), "drawn once");
+        assert_eq!((c.now(), c.tip().as_str()), (Some(vec![]), Trouble::Missing.words()));
+        assert!(c.take(Ok(sample())) && c.now() == Some(sample()));
+        // One that fails now and then keeps the last limits.
+        c.take(Err(Trouble::Silent));
+        assert!(c.now() == Some(sample()) && c.tip().starts_with("Claude"));
+        c.follow(false);
+        assert!(c.now().is_none() && c.tip().is_empty());
     }
 
     /// Asks this PC's Claude Code: cargo test live_claude -- --ignored --nocapture
