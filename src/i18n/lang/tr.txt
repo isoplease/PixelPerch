@@ -394,6 +394,8 @@ For see-through themes	Saydam temalar için
 Rim colour	Kenar rengi
 Dock clock box colour	Dock saat baloncuğunun rengi
 A soft light in from the box's edge	Çerçevesinden içeri doğru yumuşak bir ışık
+Dock clock box strength	Dock saat baloncuğunun şiddeti
+How strong its colour is	Renginin ne kadar güçlü olduğu
 Dock clock time colour	Dock saatinin yazı rengi
 Dock clock date colour	Dock tarihinin yazı rengi
 Without one, the theme's text colour	Seçilmezse temanın yazı rengi

@@ -375,6 +375,8 @@ For see-through themes	适用于透明主题
 Rim colour	边缘颜色
 Dock clock box colour	程序坞时钟边框颜色
 A soft light in from the box's edge	从边框向内的柔和光晕
+Dock clock box strength	程序坞时钟边框强度
+How strong its colour is	颜色的强弱
 Dock clock time colour	程序坞时间颜色
 Dock clock date colour	程序坞日期颜色
 Without one, the theme's text colour	未选择时使用主题的文字颜色

@@ -375,6 +375,8 @@ For see-through themes	पारदर्शी थीम के लिए
 Rim colour	किनारे का रंग
 Dock clock box colour	डॉक घड़ी के बॉक्स का रंग
 A soft light in from the box's edge	बॉक्स के किनारे से अंदर आती हल्की रोशनी
+Dock clock box strength	डॉक घड़ी के बॉक्स की तीव्रता
+How strong its colour is	उसका रंग कितना गहरा है
 Dock clock time colour	डॉक घड़ी के समय का रंग
 Dock clock date colour	डॉक घड़ी की तारीख का रंग
 Without one, the theme's text colour	न चुनने पर थीम के टेक्स्ट का रंग

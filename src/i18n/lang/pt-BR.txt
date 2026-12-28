@@ -375,6 +375,8 @@ For see-through themes	Para temas translúcidos
 Rim colour	Cor da borda
 Dock clock box colour	Cor da caixa do relógio do dock
 A soft light in from the box's edge	Uma luz suave a partir da borda da caixa
+Dock clock box strength	Intensidade da caixa do relógio do dock
+How strong its colour is	O quão forte é a cor dela
 Dock clock time colour	Cor da hora no dock
 Dock clock date colour	Cor da data no dock
 Without one, the theme's text colour	Sem escolher, a cor do texto do tema

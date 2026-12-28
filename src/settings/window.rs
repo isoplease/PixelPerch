@@ -1865,6 +1865,7 @@ mod tests {
         glass.cfg.taskbar.clock_color = Some(Rgba(0x3D, 0xDC, 0xFF, 0xFF));
         glass.cfg.taskbar.clock_date_color = Some(Rgba(0xFF, 0x9F, 0x43, 0xFF));
         glass.cfg.taskbar.clock_size = 125.0;
+        glass.cfg.taskbar.clock_strength = 40.0;
         glass.scroll += 200.0;
         drawn("settings-dock-clock", &glass);
         glass.picker = Some(Picker::new("glass", "rim_color", glass.cfg.glass.rim_color));

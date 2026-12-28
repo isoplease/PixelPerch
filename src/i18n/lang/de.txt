@@ -375,6 +375,8 @@ For see-through themes	Für durchsichtige Designs
 Rim colour	Randfarbe
 Dock clock box colour	Feldfarbe der Dock-Uhr
 A soft light in from the box's edge	Ein sanftes Licht vom Rand des Felds nach innen
+Dock clock box strength	Feldstärke der Dock-Uhr
+How strong its colour is	Wie kräftig seine Farbe ist
 Dock clock time colour	Uhrzeitfarbe der Dock-Uhr
 Dock clock date colour	Datumsfarbe der Dock-Uhr
 Without one, the theme's text colour	Ohne eigene Farbe die Textfarbe des Designs

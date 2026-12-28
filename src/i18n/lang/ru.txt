@@ -375,6 +375,8 @@ For see-through themes	Для прозрачных тем
 Rim colour	Цвет кромки
 Dock clock box colour	Цвет рамки часов в доке
 A soft light in from the box's edge	Мягкий свет от края рамки внутрь
+Dock clock box strength	Яркость рамки часов в доке
+How strong its colour is	Насколько силён её цвет
 Dock clock time colour	Цвет времени в доке
 Dock clock date colour	Цвет даты в доке
 Without one, the theme's text colour	Если не выбран — цвет текста темы

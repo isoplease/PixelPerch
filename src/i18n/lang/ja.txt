@@ -375,6 +375,8 @@ For see-through themes	透けるテーマ用
 Rim colour	縁の色
 Dock clock box colour	ドックの時計の枠の色
 A soft light in from the box's edge	枠の縁から内側へのやわらかな光
+Dock clock box strength	ドックの時計の枠の強さ
+How strong its colour is	色の濃さ
 Dock clock time colour	ドックの時刻の色
 Dock clock date colour	ドックの日付の色
 Without one, the theme's text colour	選ばなければテーマの文字色

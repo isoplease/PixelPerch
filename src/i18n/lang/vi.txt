@@ -377,6 +377,8 @@ For see-through themes	Cho chủ đề trong suốt
 Rim colour	Màu viền
 Dock clock box colour	Màu khung đồng hồ trên dock
 A soft light in from the box's edge	Ánh sáng dịu từ viền khung hắt vào trong
+Dock clock box strength	Độ mạnh khung đồng hồ trên dock
+How strong its colour is	Màu của khung đậm đến mức nào
 Dock clock time colour	Màu giờ trên dock
 Dock clock date colour	Màu ngày trên dock
 Without one, the theme's text colour	Nếu không chọn, dùng màu chữ của chủ đề

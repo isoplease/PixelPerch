@@ -385,7 +385,7 @@ behind each item beside the dock's clock. The Windows logo and the search icon c
 have colours of their own, in **Settings, Taskbar**.
 
 **The dock's clock** can have three colours of its own, for the time, the date and a
-soft light in from the edge of its box, and text up to 150% bigger, as far as the dock
+soft light in from the edge of its box (as strong as you like), and text up to 150% bigger, as far as the dock
 is thick enough (**Settings, Appearance**).
 
 When the dock gets too short for all of it, the apps come first: the weather, the
