@@ -245,7 +245,7 @@ pub struct IslandCfg {
     pub clock_size: f32,
 }
 
-/// Bounds for `[island] clock_size` (percent).
+/// Bounds for `clock_size` of `[island]` and `[taskbar]` (percent).
 pub const CLOCK_SIZE_MIN: f32 = 100.0;
 pub const CLOCK_SIZE_MAX: f32 = 150.0;
 
@@ -913,6 +913,17 @@ pub struct TaskbarCfg {
     pub width: BarWidth,
     /// The time and date on the dock too (the notch shows them when idle).
     pub clock: bool,
+    /// The light in the box of the dock's clock; `None` is no light (the
+    /// fork's own, as are the next three).
+    #[serde(deserialize_with = "colour_or_none")]
+    pub clock_color: Option<Rgba>,
+    /// The time and the date in it; `None` is the theme's text.
+    #[serde(deserialize_with = "colour_or_none")]
+    pub clock_time_color: Option<Rgba>,
+    #[serde(deserialize_with = "colour_or_none")]
+    pub clock_date_color: Option<Rgba>,
+    /// The size of its text in percent (100..=150), as far as the dock has room.
+    pub clock_size: f32,
     /// The batteries of a wireless mouse, keyboard and headset (see
     /// `taskbar/devices.rs`).
     pub devices: bool,
@@ -1005,6 +1016,10 @@ impl Default for TaskbarCfg {
             start: true,
             width: BarWidth::Fit,
             clock: false,
+            clock_color: None,
+            clock_time_color: None,
+            clock_date_color: None,
+            clock_size: CLOCK_SIZE_MIN,
             devices: false,
             codex: false,
             claude: false,
@@ -1139,6 +1154,11 @@ impl TaskbarCfg {
     /// How much larger than usual the app icons are drawn (1..=1.5).
     pub fn icon_scale(&self) -> f32 {
         self.icons.clamp(100.0, 150.0) / 100.0
+    }
+
+    /// How much larger the clock's text is (1.0..=1.5).
+    pub fn clock_scale(&self) -> f32 {
+        self.clock_size.clamp(CLOCK_SIZE_MIN, CLOCK_SIZE_MAX) / 100.0
     }
 
     /// The space between the dock and its edge: none for a notch.
@@ -1501,6 +1521,19 @@ mod tests {
         let t = parse("[taskbar]\nstart_color = '#FB2A57'\nsearch_color = ''").unwrap().taskbar;
         assert_eq!((t.start_color, t.search_color), (Some(Rgba(0xFB, 0x2A, 0x57, 0xFF)), None));
         assert!(parse("[taskbar]\nsearch_color = 'blue'").is_err());
+    }
+
+    #[test]
+    fn the_docks_clock_has_a_colour_and_a_size_of_its_own() {
+        let none = parse("").unwrap().taskbar;
+        assert_eq!((none.clock_color, none.clock_scale()), (None, 1.0));
+        let t = |size| parse(&format!("[taskbar]\nclock_color = '#3DDC97'\nclock_size = {size}")).unwrap();
+        assert_eq!(t(125).taskbar.clock_color, Some(Rgba(0x3D, 0xDC, 0x97, 0xFF)));
+        assert_eq!([50, 125, 900].map(|s| t(s).taskbar.clock_scale()), [1.0, 1.25, 1.5]);
+        assert_eq!(t(125).island.clock_scale(), 1.0, "the island's clock keeps its own");
+        assert_eq!((t(125).taskbar.clock_time_color, t(125).taskbar.clock_date_color), (None, None), "the box's colour is only the box's");
+        let own = parse("[taskbar]\nclock_time_color = '#FFFFFF'\nclock_date_color = '#FF9F43'").unwrap().taskbar;
+        assert_eq!((own.clock_color, own.clock_time_color, own.clock_date_color), (None, Some(Rgba(0xFF, 0xFF, 0xFF, 0xFF)), Some(Rgba(0xFF, 0x9F, 0x43, 0xFF))));
     }
 
     #[test]

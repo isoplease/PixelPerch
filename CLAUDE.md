@@ -375,7 +375,12 @@ copies ask the newest release for `update-arm64.json`.
 - **Bubbles** (`DockParts::bubbles`, `[taskbar] bubbles`, off at first): a box
   behind each item after the divider; plain icons in a row share one, tray icons
   have none.
-- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`): `""`
+- **The dock's clock** (`[taskbar] clock_color`, `clock_time_color`, `clock_date_color`,
+  `clock_size`, the fork's own; its rows are on the Appearance page, as the owner asked).
+  `clock_color` is only the box, lit from its edge (`lit_box`), also without `bubbles`;
+  the time and the date have the theme's text until they get their own. `clock_fit` keeps the text inside the dock.
+  `[island] clock_size` is the island's clock, not this one.
+- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`, `clock_*color`): `""`
   is none. In Settings they are `Control::Colour`, with the picker in
   `settings/colour.rs`; the window's one text field is the picker's code.
 - **The hide tab** (`handle.rs`, `[taskbar] handle`): a small window of its

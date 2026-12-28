@@ -367,6 +367,13 @@ Gradient rim	渐变边缘
 Soft halo	柔和光晕
 For see-through themes	适用于透明主题
 Rim colour	边缘颜色
+Dock clock box colour	程序坞时钟边框颜色
+A soft light in from the box's edge	从边框向内的柔和光晕
+Dock clock time colour	程序坞时间颜色
+Dock clock date colour	程序坞日期颜色
+Without one, the theme's text colour	未选择时使用主题的文字颜色
+Dock clock size	程序坞时钟大小
+As large as the dock has room for	最大到程序坞能容纳的程度
 For every glass rim; white without one	用于所有玻璃边缘；不选则为白色
 Glass edge light	玻璃边缘亮度
 How bright the rim is	边缘有多亮

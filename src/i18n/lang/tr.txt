@@ -386,6 +386,13 @@ Gradient rim	Gradyan kenar
 Soft halo	Yumuşak hale
 For see-through themes	Saydam temalar için
 Rim colour	Kenar rengi
+Dock clock box colour	Dock saat baloncuğunun rengi
+A soft light in from the box's edge	Çerçevesinden içeri doğru yumuşak bir ışık
+Dock clock time colour	Dock saatinin yazı rengi
+Dock clock date colour	Dock tarihinin yazı rengi
+Without one, the theme's text colour	Seçilmezse temanın yazı rengi
+Dock clock size	Dock saati boyutu
+As large as the dock has room for	Dock'ta yer olduğu kadar büyür
 For every glass rim; white without one	Bütün cam kenarları için; renk yoksa beyaz
 Glass edge light	Cam kenar ışığı
 How bright the rim is	Kenarın ne kadar parlak olduğu
