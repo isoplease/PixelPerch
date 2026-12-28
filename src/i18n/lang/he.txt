@@ -406,6 +406,10 @@ Gradient rim	שפה מדורגת
 Soft halo	הילה רכה
 For see-through themes	לערכות נושא שקופות
 Rim colour	צבע השפה
+Dock clock colour	צבע השעון בתחנת העגינה
+The time and date, and a soft light in from their box's edge	השעה והתאריך, ואור רך מקצה המסגרת פנימה
+Dock clock size	גודל השעון בתחנת העגינה
+As large as the dock has room for	גדול ככל שיש מקום בתחנת העגינה
 For every glass rim; white without one	לכל שפות הזכוכית; לבן בלי צבע
 Glass edge light	אור בשפת הזכוכית
 How bright the rim is	כמה השפה בהירה

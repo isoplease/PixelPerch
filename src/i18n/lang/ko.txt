@@ -367,6 +367,10 @@ Gradient rim	그라데이션 가장자리
 Soft halo	부드러운 후광
 For see-through themes	비치는 테마용
 Rim colour	가장자리 색
+Dock clock colour	독 시계 색
+The time and date, and a soft light in from their box's edge	시간과 날짜, 그리고 상자 가장자리에서 안쪽으로 번지는 은은한 빛
+Dock clock size	독 시계 크기
+As large as the dock has room for	독에 들어가는 만큼 커집니다
 For every glass rim; white without one	모든 유리 가장자리에 적용, 색이 없으면 흰색
 Glass edge light	유리 가장자리 빛
 How bright the rim is	가장자리의 밝기

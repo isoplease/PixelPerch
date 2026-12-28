@@ -1785,7 +1785,7 @@ mod tests {
 
     #[test]
     fn an_opened_picker_is_all_in_view() {
-        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Taskbar", "taskbar", "start_color")] {
+        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Appearance", "taskbar", "clock_color"), ("Taskbar", "taskbar", "start_color")] {
             let mut v = view(title, Pointer::default());
             v.picker = Some(Picker::new(table, key, Some(Rgba(0xFB, 0x2A, 0x57, 0xFF))));
             v.show_picker();
@@ -1861,6 +1861,10 @@ mod tests {
         glass.cfg.glass.rim = config::glass::Rim::Halo;
         glass.cfg.glass.rim_color = Some(Rgba(0xFB, 0x2A, 0x57, 0xFF));
         drawn("settings-glass", &glass);
+        glass.cfg.taskbar.clock_color = Some(Rgba(0x3D, 0xDC, 0xFF, 0xFF));
+        glass.cfg.taskbar.clock_size = 125.0;
+        glass.scroll += 200.0;
+        drawn("settings-dock-clock", &glass);
         glass.picker = Some(Picker::new("glass", "rim_color", glass.cfg.glass.rim_color));
         drawn("settings-colour", &glass);
         drawn("settings-dock-widgets", &view("Dock widgets", Pointer::default()));

@@ -367,6 +367,10 @@ Gradient rim	グラデーションの縁
 Soft halo	やわらかな光
 For see-through themes	透けるテーマ用
 Rim colour	縁の色
+Dock clock colour	ドックの時計の色
+The time and date, and a soft light in from their box's edge	時刻と日付、枠の縁から内側へのやわらかな光
+Dock clock size	ドックの時計のサイズ
+As large as the dock has room for	ドックに収まる大きさまで
 For every glass rim; white without one	すべてのガラスの縁に。指定なしは白
 Glass edge light	ガラスの縁の光
 How bright the rim is	縁の明るさ

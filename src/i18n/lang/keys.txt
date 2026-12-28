@@ -42,6 +42,7 @@ Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
 Arrange your icons, then save them here
+As large as the dock has room for
 Assistants
 At the end
 At the start
@@ -162,6 +163,8 @@ Disconnect
 Disconnected
 Disk Management
 Display
+Dock clock colour
+Dock clock size
 Dock widgets
 Down and up beside the icon, every second
 Drag all
@@ -675,6 +678,7 @@ The one playing
 The picture service didn't answer
 The rim lights up near the pointer
 The shelf is full
+The time and date, and a soft light in from their box's edge
 The town typed in the Widgets tab, asked every half hour; a click opens that tab
 The update couldn't be put in place. Nothing has changed.
 The update is being fetched again

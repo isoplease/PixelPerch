@@ -367,6 +367,10 @@ Gradient rim	Borda em gradiente
 Soft halo	Halo suave
 For see-through themes	Para temas translúcidos
 Rim colour	Cor da borda
+Dock clock colour	Cor do relógio do dock
+The time and date, and a soft light in from their box's edge	A hora e a data, e uma luz suave a partir da borda da caixa
+Dock clock size	Tamanho do relógio do dock
+As large as the dock has room for	Tão grande quanto couber no dock
 For every glass rim; white without one	Para todas as bordas do vidro; branca sem uma cor
 Glass edge light	Luz da borda do vidro
 How bright the rim is	O quanto a borda brilha

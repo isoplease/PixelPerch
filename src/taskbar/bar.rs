@@ -82,6 +82,13 @@ const RIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x1A);
 const BUBBLE_RADIUS: f32 = 9.0;
 const BUBBLE_ALPHA: u8 = 0x10;
 const BUBBLE_EDGE: u8 = 0x20;
+/// The light in the clock's box: how far in from the edge it reaches (DIP; any
+/// deeper than the corners are round, and rays show in them), how strong it
+/// is there, the edge itself, and the date next to the time.
+const CLOCK_LIGHT: f32 = BUBBLE_RADIUS;
+const CLOCK_LIGHT_ALPHA: f32 = 165.0;
+const CLOCK_EDGE: u8 = 0xB8;
+const CLOCK_DATE: u8 = 0xD0;
 const LINE_H: f32 = 16.0;
 const TEXT_SIZE: f32 = 12.0;
 /// The network's speed, always showing: two short lines.
@@ -252,6 +259,9 @@ pub struct BarScene {
     pub search_color: Option<Rgba>,
     /// A box behind each item beside the clock.
     pub bubbles: bool,
+    /// The clock's own colour and how much larger its text is to be.
+    pub clock_color: Option<Rgba>,
+    pub clock_scale: f32,
     /// With the Start button (#40).
     pub start: bool,
     /// Search and the apps not open behind a ">" button (see `fold`).
@@ -914,6 +924,7 @@ impl Bar {
             opencode: scene.opencode.is_some(),
             deepseek: scene.deepseek.is_some(),
             clock: scene.clock.is_some(),
+            clock_scale: clock_fit(scene.clock_scale, self.thick, vertical),
             // Their bars are rows: they fit only a dock that lies along them.
             horus: if vertical { 0.0 } else { scene.horus },
             hub: if vertical { 0.0 } else { scene.hub },
@@ -980,7 +991,7 @@ impl Bar {
             w: dock.width() as f32 / s - 2.0 * dx,
             h: dock.height() as f32 / s - 2.0 * dy,
         };
-        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip(), open: if self.parts.fold.is_some() { self.fold.shown() } else { 1.0 } };
+        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip(), clock: clock_fit(scene.clock_scale, self.thick, self.side.is_vertical()), open: if self.parts.fold.is_some() { self.fold.shown() } else { 1.0 } };
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, s, |p| paint(p, &self.parts, body, scene, &look));
         if let Err(e) = res {
             log::debug(&format!("taskbar draw failed: {e}"));
@@ -1264,6 +1275,8 @@ struct Look<'a> {
     icons: f32,
     /// Its corners (DIP): square while it lies flat.
     radius: f32,
+    /// How much larger the clock's text is (see `clock_fit`).
+    clock: f32,
     /// How far what folds away is open (1 on a dock that folds nothing).
     open: f32,
 }
@@ -1284,7 +1297,8 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, rim_colour(theme), lit, dark);
     if scene.bubbles {
         let c = theme.text;
-        for r in parts.bubbles(side.is_vertical()) {
+        // A clock with a colour of its own brings its own box.
+        for r in parts.bubbles(side.is_vertical()).into_iter().filter(|r| scene.clock_color.is_none() || Some(*r) != parts.clock) {
             let r = bubble_rect(r, side);
             p.round_rect(r, BUBBLE_RADIUS, Rgba(c.0, c.1, c.2, BUBBLE_ALPHA));
             p.round_rect_stroke(r, BUBBLE_RADIUS, hair, Rgba(c.0, c.1, c.2, BUBBLE_EDGE));
@@ -1390,7 +1404,11 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         super::media::draw(p, keys, shown, theme);
     }
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
-        clock(p, cell, theme, now);
+        let r = bubble_rect(cell, side);
+        if let Some(c) = scene.clock_color {
+            lit_box(p, r, hair, c);
+        }
+        clock(p, cell, r.h, theme, now, scene.clock_color, look.clock);
     }
     if let Some(cell) = parts.desktop.filter(|_| scene.desktop_line) {
         p.round_rect(desktop_mark(cell, side), 1.0, faint);
@@ -1631,7 +1649,6 @@ fn weather(p: &mut Painter, cell: RectF, now: &super::weather::Now, theme: &Them
     }
 }
 
-/// Time over date, centred in its cell.
 /// The language over its region, like the clock; just the language down a side.
 fn language(p: &mut Painter, cell: RectF, theme: &Theme, l: &super::lang::LangLabel, vertical: bool) {
     let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Center, ..TextStyle::default() };
@@ -1668,12 +1685,50 @@ fn net_speed(p: &mut Painter, cell: RectF, icon: Option<(char, Rgba)>, rates: (f
     p.text(&up, RectF { y: mid, h: line, ..rest }, &TextStyle { color: theme.subtext, ..st.clone() });
 }
 
-fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String)) {
-    let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Center, ..TextStyle::default() };
-    let sub = TextStyle { color: theme.subtext, ..st.clone() };
+/// Time over date, centred in its cell, in a box `room` high.
+fn clock(p: &mut Painter, cell: RectF, room: f32, theme: &Theme, (time, date): &(String, String), own: Option<Rgba>, scale: f32) {
+    let (first, second) = own.map_or((theme.text, theme.subtext), |c| (c, Rgba(c.0, c.1, c.2, CLOCK_DATE)));
+    let st = TextStyle { size: TEXT_SIZE * scale, color: first, align: Align::Center, ..TextStyle::default() };
+    let sub = TextStyle { color: second, ..st.clone() };
     let mid = cell.y + cell.h / 2.0;
-    p.text(time, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, &st);
-    p.text(date, RectF { y: mid, h: LINE_H, ..cell }, &sub);
+    let (h, step) = clock_lines(room, scale);
+    p.text(time, RectF { y: mid - (step + h) / 2.0, h, ..cell }, &st);
+    p.text(date, RectF { y: mid + (step - h) / 2.0, h, ..cell }, &sub);
+}
+
+/// How high a line of the clock is, and how far apart the two are: large ones
+/// move together, as digits leave room above and below them.
+fn clock_lines(room: f32, scale: f32) -> (f32, f32) {
+    let h = LINE_H * scale;
+    (h, h.min((room / 2.0).max(LINE_H)))
+}
+
+/// How much larger the clock's text can be of what was `chosen`, on a dock
+/// `thick` DIPs thick: two lines have to fit across it, or down a side the date.
+fn clock_fit(chosen: f32, thick: f32, vertical: bool) -> f32 {
+    /// A line of digits, and "28/12" as wide as it gets, next to the text's size.
+    const LINE: f32 = 1.1;
+    const DATE: f32 = 2.6;
+    let across = thick - 2.0 * HIGHLIGHT_EDGE;
+    let most = if vertical { across / DATE } else { across.max(2.0 * LINE_H) / 2.0 / LINE };
+    chosen.min(most / TEXT_SIZE).max(1.0)
+}
+
+/// A box whose edge shines inwards in `c`. Lines of growing width lie over each
+/// other from the edge in, so the light dies away without a step or a seam.
+fn lit_box(p: &mut Painter, r: RectF, hair: f32, c: Rgba) {
+    let n = (CLOCK_LIGHT / hair).round().max(1.0);
+    for (width, alpha) in edge_light(n as u32) {
+        p.round_rect_stroke(r, BUBBLE_RADIUS, width as f32 * hair, Rgba(c.0, c.1, c.2, alpha));
+    }
+    p.round_rect_stroke(r, BUBBLE_RADIUS, hair, Rgba(c.0, c.1, c.2, CLOCK_EDGE));
+}
+
+/// The widths (in pixels) and strengths of the lines that make a light `n`
+/// pixels deep: together strong at the edge, then ever weaker.
+fn edge_light(n: u32) -> Vec<(u32, u8)> {
+    let left = |d: u32| (CLOCK_LIGHT_ALPHA * (1.0 - d as f32 / n as f32).powf(1.7)).round();
+    (1..=n).map(|d| (d, (left(d - 1) - left(d)) as u8)).filter(|(_, a)| *a > 0).collect()
 }
 
 #[cfg(test)]
@@ -1829,7 +1884,7 @@ mod tests {
     fn a_secondary_dock_without_a_tray_keeps_only_the_clock_after_apps() {
         let make = || BarScene {
             clock: Some(("16:00".into(), "17/12/2026".into())),
-            accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false,
+            accent: Theme::default().accent, hover: None, search: true, start: true, fold: false, start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_scale: 1.0,
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
             battery: Some((80, true)), weather: Some(super::super::weather::sample()), desk_icons: true, media: Some(super::super::media::Shown::default()), tabs: None, devices: super::super::devices::sample(), codex: Some(super::super::codex::sample()), claude: Some(super::super::claude::sample()),
@@ -1853,6 +1908,32 @@ mod tests {
         let picked = make().only(|s| matches!(s, StatusItem::Network | StatusItem::Claude), false);
         assert!(picked.net.is_some() && picked.net_rates.is_some() && picked.claude.is_some());
         assert!(picked.codex.is_none() && picked.clock.is_none() && picked.chevron.is_none());
+    }
+
+    #[test]
+    fn a_larger_clock_stays_inside_its_dock() {
+        assert_eq!(clock_fit(1.5, 48.0, false), 1.5, "the usual dock has room for the largest");
+        for thick in [32.0, 40.0, 48.0, 56.0, 72.0] {
+            for vertical in [false, true] {
+                let fits = |c| clock_fit(c, thick, vertical);
+                assert_eq!(fits(1.0), 1.0, "{thick}: as it always was");
+                assert!(fits(1.25) >= 1.0 && fits(1.5) >= fits(1.25) && fits(1.5) <= 1.5);
+            }
+            let (_, step) = clock_lines(bubble_rect(RectF { x: 0.0, y: 0.0, w: 74.0, h: thick }, Side::Bottom).h, 1.5);
+            // Digits are 0.7 of the text's size high.
+            assert!(step + 0.7 * TEXT_SIZE * clock_fit(1.5, thick, false) < thick, "{thick}");
+        }
+        assert_eq!(clock_lines(40.0, 1.0), (LINE_H, LINE_H));
+        assert_eq!(clock_lines(32.0, 1.0), (LINE_H, LINE_H));
+    }
+
+    #[test]
+    fn the_clocks_light_is_strongest_at_the_edge() {
+        for n in [13, 20, 26] {
+            let lines = edge_light(n);
+            assert_eq!(lines.iter().map(|(_, a)| f32::from(*a)).sum::<f32>(), CLOCK_LIGHT_ALPHA);
+            assert!(lines.iter().all(|(w, _)| *w <= n) && lines[0].1 > lines[lines.len() - 1].1);
+        }
     }
 
     #[test]
@@ -2019,7 +2100,7 @@ mod tests {
             let task = |i| TaskCell { running: i == 4, ..TaskCell::default() };
             let scene = BarScene {
                 clock: Some(("16:00".into(), "17/12/2026".into())), accent: theme.accent, hover: None, search: true, start: true, fold: true,
-                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, mic: None, lang: None, battery: None, weather: None, desk_icons: false, media: None, tabs: None,
+                start_logo: StartLogo::Accent, start_color: None, search_color: None, bubbles: false, clock_color: None, clock_scale: 1.0, mic: None, lang: None, battery: None, weather: None, desk_icons: false, media: None, tabs: None,
                 devices: Vec::new(), codex: None, claude: None, gemini: None, opencode: None, deepseek: None, net: Some(Net::Wired), net_rates: None,
                 sound: None, quick: false, tray: Vec::new(), chevron: None, desktop: false, desktop_line: false, horus: 0.0, hub: 0.0,
                 tasks: (0..6).map(|i| if i == 2 { TaskCell { spacer: Some(48.0), ..TaskCell::default() } } else { task(i) }).collect(),
@@ -2076,6 +2157,11 @@ mod tests {
 
     const THICK: f32 = 48.0;
 
+    /// "clock-125": its text that much larger.
+    fn clock_scale(name: &str) -> f32 {
+        name.split_once("clock-").and_then(|(_, n)| n.get(..3)?.parse::<f32>().ok()).map_or(1.0, |n| clock_fit(n / 100.0, THICK, false))
+    }
+
     /// The dock with made-up apps, at the bottom of `h` DIP.
     fn picture(name: &str, h: f32, lens: impl Fn(f32) -> Lens) {
         use crate::ui::painter::shot;
@@ -2094,7 +2180,7 @@ mod tests {
         let running: &[usize] = if spacers.is_empty() { &[0, 1, 2, 3, 6] } else { &[0, 1, 3, 4, 8] };
         let contents = Contents {
             fold: open, running, search: true, tasks: 8 + spacers.len(), spacers, chevron: true, mic: true, lang: true, net: true,
-            net_speed: true, battery: true, weather: name.contains("weather"), desk_icons: name.contains("icons"), media: name.contains("media"), codex: name.contains("codex"), claude: name.contains("claude"),
+            net_speed: true, battery: true, weather: name.contains("weather"), desk_icons: name.contains("icons"), clock_scale: clock_scale(name), media: name.contains("media"), codex: name.contains("codex"), claude: name.contains("claude"),
             gemini: name.contains("gemini"), opencode: name.contains("opencode"), deepseek: name.contains("deepseek"), devices: if name.contains("batteries") { 2 } else { 0 }, clock: true, desktop: true, ..Contents::default()
         };
         let shown = name.split_once("tabs-").and_then(|(_, at)| TabsAt::ALL.into_iter().find(|t| at.starts_with(t.name()))).map(|at| {
@@ -2140,6 +2226,8 @@ mod tests {
                 start_color: name.contains("bubbles").then_some(Rgba(0xFB, 0x2A, 0x57, 0xFF)),
                 search_color: name.contains("bubbles").then_some(Rgba(0x5B, 0x4B, 0xF0, 0xFF)),
                 bubbles: name.contains("bubbles"),
+                clock_color: name.contains("clock").then_some(if name.contains("orange") { Rgba(0xFF, 0x9F, 0x43, 0xFF) } else { Rgba(0x3D, 0xDC, 0xFF, 0xFF) }),
+                clock_scale: clock_scale(name),
                 start: true,
                 fold: open.is_some(),
                 battery: Some((84, false)),
@@ -2169,7 +2257,7 @@ mod tests {
                 horus: 0.0,
                 hub: 0.0,
             };
-            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS, open: open.unwrap_or(1.0) };
+            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS, clock: clock_scale(name), open: open.unwrap_or(1.0) };
             paint(p, &parts, RectF { x: 0.0, y: h - thick, w, h: thick }, &scene, &look);
         });
     }
@@ -2212,6 +2300,14 @@ mod tests {
     #[ignore = "a picture to check the fork's widgets with"]
     fn picture_dock_limits() {
         picture("dock-bubbles-claude-gemini-opencode-deepseek", THICK, |_| Lens::default());
+    }
+
+    #[test]
+    #[ignore = "a picture to check the clock's own colour and size with"]
+    fn picture_dock_clock() {
+        for name in ["dock-bubbles-clock-100", "dock-bubbles-clock-125-orange", "dock-bubbles-clock-150", "dock-clock-150-orange"] {
+            picture(name, THICK, |_| Lens::default());
+        }
     }
 
     #[test]

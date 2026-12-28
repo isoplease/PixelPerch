@@ -327,6 +327,8 @@ pub fn pages() -> Vec<Page> {
                     slider("glass", "readability", 0.0, 100.0, 5.0, "%", |c| c.glass.readability),
                 ),
                 row(k!("Glass as it came"), k!("Puts these glass settings back"), Control::RestoreGlass),
+                row(k!("Dock clock colour"), k!("The time and date, and a soft light in from their box's edge"), colour("taskbar", "clock_color", |c| c.taskbar.clock_color)).apart(),
+                row(k!("Dock clock size"), k!("As large as the dock has room for"), slider("taskbar", "clock_size", crate::config::CLOCK_SIZE_MIN, crate::config::CLOCK_SIZE_MAX, 5.0, "%", |c| c.taskbar.clock_size)),
                 row(k!("Closed width"), "", slider("island", "collapsed_w", 140.0, 320.0, 2.0, "", |c| c.island.collapsed_w)).apart(),
                 row(k!("Closed height"), "", slider("island", "collapsed_h", 26.0, 44.0, 1.0, "", |c| c.island.collapsed_h)),
                 row(k!("Clock size"), "", slider("island", "clock_size", crate::config::CLOCK_SIZE_MIN, crate::config::CLOCK_SIZE_MAX, 5.0, "%", |c| c.island.clock_size)),
@@ -990,8 +992,8 @@ mod tests {
     #[test]
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..15, 15..16]);
-        // The theme cards stand alone; the glass, sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..18, 18..21]);
+        // The theme cards stand alone; the glass, the dock's clock, sizes and corners each have their own card.
+        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..15, 15..20, 20..23]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

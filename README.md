@@ -373,6 +373,10 @@ button can be switched off in **Settings, Dock widgets**.
 behind each item beside the dock's clock. The Windows logo and the search icon can
 have colours of their own, in **Settings, Taskbar**.
 
+**The dock's clock** can have a colour too, and text up to 150% bigger, as far as the
+dock is thick enough (**Settings, Appearance**). The colour also lights its box softly
+from the edge inwards.
+
 When the dock gets too short for all of it, the apps come first: the weather, the
 batteries, the limits, the desktop icons and the media keys go until four apps fit, and the island's
 tabs last of all.
