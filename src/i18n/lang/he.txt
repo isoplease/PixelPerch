@@ -873,6 +873,8 @@ Bubble corners	פינות הבועות
 From sharp to fully round	מחדות ועד עגולות לגמרי
 Media keys	מקשי מדיה
 Media keys on the dock	מקשי מדיה בתחנת העגינה
+Media keys light strength	עוצמת האור של מקשי המדיה
+How strong the colours behind them are while something plays	כמה חזקים הצבעים שמאחוריהם בזמן שמשהו מתנגן
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	הקודם, הפעלה והבא לפני סמלי המגש; כשיישום במסך מלא תופס את המסך שלהם, הם בתחנת העגינה של המסך השני
 Previous track	הרצועה הקודמת
 Next track	הרצועה הבאה

@@ -358,7 +358,8 @@ previous, play and next just before the tray icons, for the player the Music tab
 shows; point at play to see the track. The icon before them is the app that plays,
 and a click on it opens its window (in a browser, not the tab). While something
 plays, a soft light in the colour of its cover, and hues next to it, breathes
-behind them. They stay there when nothing plays. With several screens they are on
+behind them; a slider under the switch makes it stronger or weaker, down to
+none. They stay there when nothing plays. With several screens they are on
 the main one's dock only; while a game or a fullscreen video has that screen, they
 are on the other one's, and go back afterwards.
 

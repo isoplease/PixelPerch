@@ -872,6 +872,8 @@ Bubble corners	말풍선 모서리
 From sharp to fully round	각진 모양부터 완전히 둥근 모양까지
 Media keys	미디어 키
 Media keys on the dock	독에 미디어 키 표시
+Media keys light strength	미디어 키 빛 세기
+How strong the colours behind them are while something plays	재생 중에 키 뒤에 비치는 색의 세기
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	트레이 아이콘 앞에 이전, 재생, 다음 버튼 표시. 해당 화면을 전체 화면 앱이 차지하는 동안에는 다른 화면의 독으로 옮겨집니다
 Previous track	이전 곡
 Next track	다음 곡

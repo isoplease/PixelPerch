@@ -872,6 +872,8 @@ Bubble corners	Углы пузырьков
 From sharp to fully round	От острых до полностью круглых
 Media keys	Кнопки мультимедиа
 Media keys on the dock	Кнопки мультимедиа в доке
+Media keys light strength	Яркость подсветки кнопок мультимедиа
+How strong the colours behind them are while something plays	Насколько яркие цвета за ними, пока что-то играет
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Назад, воспроизведение и вперёд перед значками в трее; пока их экран занят полноэкранным приложением, они в доке другого экрана
 Previous track	Предыдущий трек
 Next track	Следующий трек

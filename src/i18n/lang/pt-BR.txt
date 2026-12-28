@@ -872,6 +872,8 @@ Bubble corners	Cantos das bolhas
 From sharp to fully round	De retos a totalmente redondos
 Media keys	Teclas de mídia
 Media keys on the dock	Teclas de mídia no dock
+Media keys light strength	Intensidade da luz das teclas de mídia
+How strong the colours behind them are while something plays	O quanto as cores atrás delas são fortes enquanto algo toca
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Anterior, reproduzir e próxima antes dos ícones da bandeja; enquanto um app em tela cheia ocupa a tela delas, ficam no dock da outra
 Previous track	Faixa anterior
 Next track	Próxima faixa

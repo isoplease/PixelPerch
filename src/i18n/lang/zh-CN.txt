@@ -872,6 +872,8 @@ Bubble corners	气泡圆角
 From sharp to fully round	从直角到全圆
 Media keys	媒体键
 Media keys on the dock	程序坞上的媒体键
+Media keys light strength	媒体键光效强度
+How strong the colours behind them are while something plays	播放时按键背后颜色的强弱
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	在托盘图标前显示上一首、播放和下一首；当全屏应用占用其屏幕时，会移到另一屏幕的程序坞
 Previous track	上一首
 Next track	下一首

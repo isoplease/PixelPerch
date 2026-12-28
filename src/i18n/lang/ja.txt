@@ -872,6 +872,8 @@ Bubble corners	バブルの角
 From sharp to fully round	直角から完全な丸まで
 Media keys	メディアキー
 Media keys on the dock	ドックにメディアキー
+Media keys light strength	メディアキーの光の強さ
+How strong the colours behind them are while something plays	再生中にキーの後ろに出る色の強さ
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	トレイアイコンの前に「前へ」「再生」「次へ」を表示。その画面が全画面アプリで隠れている間は、もう一方の画面のドックに移ります
 Previous track	前の曲
 Next track	次の曲

@@ -872,6 +872,8 @@ Bubble corners	Esquinas de las burbujas
 From sharp to fully round	De rectas a totalmente redondas
 Media keys	Teclas multimedia
 Media keys on the dock	Teclas multimedia en el dock
+Media keys light strength	Intensidad de la luz de las teclas multimedia
+How strong the colours behind them are while something plays	Lo intensos que son los colores de detrás mientras suena algo
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Anterior, reproducir y siguiente antes de los iconos de la bandeja; mientras una app a pantalla completa ocupa su pantalla, están en el dock de la otra
 Previous track	Pista anterior
 Next track	Pista siguiente

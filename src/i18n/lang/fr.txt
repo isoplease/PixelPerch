@@ -872,6 +872,8 @@ Bubble corners	Coins des bulles
 From sharp to fully round	De droits à tout ronds
 Media keys	Touches multimédias
 Media keys on the dock	Touches multimédias dans le dock
+Media keys light strength	Intensité de la lumière des touches multimédias
+How strong the colours behind them are while something plays	L'intensité des couleurs derrière elles pendant la lecture
 Previous, play and next before the tray icons; while a fullscreen app has their screen, they are on the other screen's dock	Précédent, lecture et suivant avant les icônes de la zone de notification ; tant qu'une app en plein écran occupe leur écran, elles sont dans le dock de l'autre
 Previous track	Piste précédente
 Next track	Piste suivante

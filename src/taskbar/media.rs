@@ -82,6 +82,8 @@ pub struct Shown {
     pub icon: Option<ID2D1Bitmap1>,
     /// The light behind them; none while nothing plays.
     pub glow: Option<Rgba>,
+    /// How strong it is (0 to 1).
+    pub strength: f32,
 }
 
 /// The player's track, as far as the dock shows it.
@@ -208,9 +210,10 @@ impl Host {
             None => (String::new(), Vec::new()),
         };
         let px = icons::native_icon_px(APP_ICON, self.bars[i].monitor.scale);
-        let glow = (player == Player::Playing).then(|| cover.or_else(|| self.media.icon_color(&key, &sources)).unwrap_or(self.theme.accent));
+        let strength = self.cfg.media_light();
+        let glow = (player == Player::Playing && strength > 0.0).then(|| cover.or_else(|| self.media.icon_color(&key, &sources)).unwrap_or(self.theme.accent));
         let icon = if sources.is_empty() { None } else { self.icons.get(&self.dev, &key, &sources, px) };
-        Shown { player, icon, glow }
+        Shown { player, icon, glow, strength }
     }
 
     /// A click on one of the parts.

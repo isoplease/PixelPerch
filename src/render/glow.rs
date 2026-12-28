@@ -18,8 +18,8 @@ use crate::render::image::{hsv_to_rgb, rgb_to_hsv};
 struct Lamp {
     /// Where its middle is along the box (0 to 1).
     along: f32,
-    /// How strong its middle is at its brightest: the keys before it have to
-    /// stay easy to see.
+    /// How strong its middle is at its brightest and at full `strength`: the
+    /// keys before it have to stay easy to see.
     alpha: f32,
     /// One breath, in and out. Each has its own, so the light never repeats
     /// itself as a lamp switched on and off would.
@@ -28,12 +28,13 @@ struct Lamp {
     hues: &'static [f32],
 }
 
-/// Quiet on purpose: with stronger sides and hues further off, the owner found
-/// it as distracting as RGB lighting.
+/// Hues near the colour on purpose: with others further off, the owner found it
+/// as distracting as RGB lighting. At half its strength it is as quiet as they
+/// wanted it; the rest is there for who turns it up (`media_strength`).
 const LAMPS: [Lamp; 3] = [
-    Lamp { along: 0.08, alpha: 0.2, breath_ms: 6700, hues: &[-15.0, -30.0, -45.0] },
-    Lamp { along: 0.92, alpha: 0.2, breath_ms: 7900, hues: &[15.0, 30.0, 45.0] },
-    Lamp { along: 0.5, alpha: 0.24, breath_ms: 5200, hues: &[0.0] },
+    Lamp { along: 0.08, alpha: 0.4, breath_ms: 6700, hues: &[-15.0, -30.0, -45.0] },
+    Lamp { along: 0.92, alpha: 0.4, breath_ms: 7900, hues: &[15.0, 30.0, 45.0] },
+    Lamp { along: 0.5, alpha: 0.48, breath_ms: 5200, hues: &[0.0] },
 ];
 /// How far a light reaches, next to the box: along it, and across it. Past the
 /// box on every side, so no edge of it shows.
@@ -58,6 +59,8 @@ pub struct Glow {
     pub at: RectF,
     pub radius: f32,
     pub color: Rgba,
+    /// Next to the strongest it can be (0 to 1).
+    pub strength: f32,
     pub breathes: bool,
 }
 
@@ -73,6 +76,9 @@ struct Lights {
     room: ContainerVisual,
     clip: CompositionRoundedRectangleGeometry,
     lamps: Vec<SpriteVisual>,
+    /// Around each lamp, turned down as `strength` says: the lamp's own opacity
+    /// is its breath, which goes on while a slider is dragged.
+    dimmers: Vec<ContainerVisual>,
 }
 
 fn span(ms: i64) -> TimeSpan {
@@ -146,16 +152,24 @@ impl Lights {
         let clip = c.CreateRoundedRectangleGeometry()?;
         room.SetClip(&c.CreateGeometricClipWithGeometry(&clip)?)?;
         let lamps = LAMPS.iter().map(|l| lamp(c, l, g)).collect::<Result<Vec<_>>>()?;
+        let mut dimmers = Vec::new();
         for l in &lamps {
-            room.Children()?.InsertAtTop(l)?;
+            let d = c.CreateContainerVisual()?;
+            d.SetRelativeSizeAdjustment(Vector2 { x: 1.0, y: 1.0 })?;
+            d.Children()?.InsertAtTop(l)?;
+            room.Children()?.InsertAtTop(&d)?;
+            dimmers.push(d);
         }
-        Ok(Self { room, clip, lamps })
+        Ok(Self { room, clip, lamps, dimmers })
     }
 
     fn put(&self, g: &Glow) -> Result<()> {
         let size = Vector2 { x: g.at.w, y: g.at.h };
         self.room.SetOffset(Vector3 { x: g.at.x, y: g.at.y, z: 0.0 })?;
         self.room.SetSize(size)?;
+        for d in &self.dimmers {
+            d.SetOpacity(g.strength)?;
+        }
         self.clip.SetSize(size)?;
         self.clip.SetCornerRadius(Vector2 { x: g.radius, y: g.radius })
     }

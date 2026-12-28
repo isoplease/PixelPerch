@@ -245,6 +245,9 @@ pub struct IslandCfg {
     pub clock_size: f32,
 }
 
+/// How strong the light behind the dock's media keys is at first (percent).
+const MEDIA_STRENGTH: f32 = 50.0;
+
 /// How round the boxes beside the dock's clock are at first (percent).
 pub const BUBBLE_CORNERS: f32 = 45.0;
 
@@ -1008,6 +1011,9 @@ pub struct TaskbarCfg {
     /// The media keys before the tray; while a fullscreen app has their screen,
     /// on another screen's dock (see `taskbar/media.rs`).
     pub media: bool,
+    /// How strong the light behind them is while something plays, in percent: 0
+    /// is none.
+    pub media_strength: f32,
     /// The island's tabs that are on the dock instead of on the island, by
     /// their names in `panels` (see `taskbar/islandtabs.rs`).
     pub tabs: Vec<String>,
@@ -1097,6 +1103,7 @@ impl Default for TaskbarCfg {
             weather: false,
             desktop_icons: true,
             media: false,
+            media_strength: MEDIA_STRENGTH,
             tabs: Vec::new(),
             tabs_at: TabsAt::Start,
             bubbles: false,
@@ -1246,6 +1253,11 @@ impl TaskbarCfg {
     /// How round the corners of the boxes beside the clock are (0..=1).
     pub fn bubble_round(&self) -> f32 {
         self.bubble_corners.clamp(0.0, 100.0) / 100.0
+    }
+
+    /// How strong the light behind the media keys is (0..=1).
+    pub fn media_light(&self) -> f32 {
+        self.media_strength.clamp(0.0, 100.0) / 100.0
     }
 
     /// The light in the clock's box: its colour, and how strong it is (0..=1).
@@ -1635,6 +1647,13 @@ mod tests {
         let t = parse("[taskbar]\nstart_color = '#FB2A57'\nsearch_color = ''").unwrap().taskbar;
         assert_eq!((t.start_color, t.search_color), (Some(Rgba(0xFB, 0x2A, 0x57, 0xFF)), None));
         assert!(parse("[taskbar]\nsearch_color = 'blue'").is_err());
+    }
+
+    #[test]
+    fn the_light_behind_the_media_keys_can_be_turned_up_and_down() {
+        let light = |s: &str| parse(s).unwrap().taskbar.media_light();
+        assert_eq!(light(""), 0.5);
+        assert_eq!([-5, 0, 80, 900].map(|n| light(&format!("[taskbar]\nmedia_strength = {n}"))), [0.0, 0.0, 0.8, 1.0]);
     }
 
     #[test]
