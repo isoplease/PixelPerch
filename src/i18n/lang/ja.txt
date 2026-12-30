@@ -914,5 +914,5 @@ Paste its key in Settings first	先に設定でキーを貼り付けてくださ
 Dock widgets	ドックのウィジェット
 More beside the dock's clock; drag them into the order you like	ドックの時計の横に表示します。ドラッグで並べ替えられます
 Mouse and headset batteries	マウスとヘッドセットのバッテリー
-Logitech and SteelSeries devices with their own USB receiver	専用 USB レシーバーを使う Logitech と SteelSeries の機器
+Logitech and SteelSeries devices with their own USB receiver, and Bluetooth headsets	専用 USB レシーバーを使う Logitech と SteelSeries の機器、および Bluetooth ヘッドセット
 {}, charging	{}、充電中

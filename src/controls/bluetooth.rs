@@ -151,19 +151,41 @@ const BATTERY_KEY: &str = "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2";
 /// often do, through hands-free); None when it doesn't. A device search:
 /// slow, so not on the controls' own thread.
 pub fn battery_of(address: &str) -> Option<u8> {
+    batteries().into_iter().find(|(id, _)| address_in_path(address, id)).map(|(_, n)| n)
+}
+
+/// Every battery Windows knows from Bluetooth, with the id of the entry that
+/// has it. It keeps the last one of a device that is gone.
+fn batteries() -> Vec<(String, u8)> {
     let props = windows::Foundation::Collections::IIterable::<HSTRING>::from(vec![HSTRING::from(BATTERY_KEY)]);
     let found = DeviceInformation::FindAllAsyncWithKindAqsFilterAndAdditionalProperties(
         &HSTRING::from("System.Devices.DeviceInstanceId:~<\"BTH\""),
         &props,
         DeviceInformationKind::Device,
     )
-    .and_then(|op| op.join())
-    .ok()?;
-    found.into_iter().filter(|d| d.Id().is_ok_and(|id| address_in_path(address, &id.to_string_lossy()))).find_map(|d| {
+    .and_then(|op| op.join());
+    let Ok(found) = found else { return Vec::new() };
+    let one = |d: DeviceInformation| {
         let v = d.Properties().ok()?.Lookup(&HSTRING::from(BATTERY_KEY)).ok()?;
         let n = windows::core::Interface::cast::<windows::Foundation::IPropertyValue>(&v).ok()?.GetUInt8().ok()?;
-        (n <= 100).then_some(n)
-    })
+        (n <= 100).then_some((d.Id().ok()?.to_string_lossy(), n))
+    };
+    found.into_iter().filter_map(one).collect()
+}
+
+/// (address, name, battery) of the connected earbuds and headsets that tell
+/// Windows their battery. Nothing is searched while none is connected.
+pub fn headsets() -> Vec<(String, String, u8)> {
+    let connected: Vec<_> = paired().into_iter().filter(|(_, _, on)| *on).map(|(address, name, _)| (address, name)).collect();
+    if connected.is_empty() { Vec::new() } else { headsets_among(connected, &batteries()) }
+}
+
+/// The hands-free service of a headset; a phone's is another.
+const HANDS_FREE: &str = "{0000111e-";
+
+fn headsets_among(connected: Vec<(String, String)>, batteries: &[(String, u8)]) -> Vec<(String, String, u8)> {
+    let level = |address: &str| batteries.iter().find(|(id, _)| address_in_path(address, id) && id.to_ascii_lowercase().contains(HANDS_FREE)).map(|(_, n)| *n);
+    connected.into_iter().filter_map(|(address, name)| level(&address).map(|n| (address, name, n))).collect()
 }
 
 /// What the Bluetooth tile says: the connected device and its battery, or
@@ -239,6 +261,20 @@ mod tests {
         // Yes/no only: names are the user's.
         let battery = dev.as_ref().and_then(|(a, _)| battery_of(a));
         println!("connected: {}, battery known: {}, {} ms", dev.is_some(), battery.is_some(), at.elapsed().as_millis());
+    }
+
+    #[test]
+    fn a_connected_headset_has_the_battery_of_its_hands_free_entry() {
+        let id = |service: &str, address: &str| format!(r"BTHENUM\{{{service}-0000-1000-8000-00805F9B34FB}}_VID&00010075_PID&A013\7&2A1B&0&{address}_C00000000");
+        let batteries = [
+            (id("0000111F", "0A0B0C0D0E0F"), 50),
+            (id("0000111E", "112233445566"), 30),
+            (id("0000111E", "A1B2C3D4E5F6"), 96),
+        ];
+        let dev = |address: &str, name: &str| (address.to_string(), name.to_string());
+        let connected = vec![dev("a1:b2:c3:d4:e5:f6", "Buds"), dev("0a:0b:0c:0d:0e:0f", "Phone"), dev("00:00:00:00:00:01", "Mouse")];
+        let buds = ("a1:b2:c3:d4:e5:f6".to_string(), "Buds".to_string(), 96);
+        assert_eq!(headsets_among(connected, &batteries), [buds], "not the phone, nor a headset that is gone");
     }
 
     #[test]

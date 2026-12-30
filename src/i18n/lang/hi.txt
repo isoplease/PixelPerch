@@ -914,5 +914,5 @@ Paste its key in Settings first	पहले सेटिंग्स में 
 Dock widgets	डॉक विजेट
 More beside the dock's clock; drag them into the order you like	डॉक की घड़ी के पास और चीज़ें; खींचकर मनचाहे क्रम में रखें
 Mouse and headset batteries	माउस और हेडसेट की बैटरी
-Logitech and SteelSeries devices with their own USB receiver	अपने USB रिसीवर वाले Logitech और SteelSeries डिवाइस
+Logitech and SteelSeries devices with their own USB receiver, and Bluetooth headsets	अपने USB रिसीवर वाले Logitech और SteelSeries डिवाइस, और Bluetooth हेडसेट
 {}, charging	{}, चार्ज हो रहा है

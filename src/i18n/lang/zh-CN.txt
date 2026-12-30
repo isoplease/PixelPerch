@@ -914,5 +914,5 @@ Paste its key in Settings first	请先在设置中粘贴密钥
 Dock widgets	程序坞小组件
 More beside the dock's clock; drag them into the order you like	在程序坞时钟旁显示更多内容；拖动可调整顺序
 Mouse and headset batteries	鼠标和耳机电量
-Logitech and SteelSeries devices with their own USB receiver	使用自带 USB 接收器的 Logitech 和 SteelSeries 设备
+Logitech and SteelSeries devices with their own USB receiver, and Bluetooth headsets	使用自带 USB 接收器的 Logitech 和 SteelSeries 设备，以及蓝牙耳机
 {}, charging	{}，正在充电

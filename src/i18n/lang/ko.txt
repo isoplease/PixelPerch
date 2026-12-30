@@ -914,5 +914,5 @@ Paste its key in Settings first	먼저 설정에서 키를 붙여넣으세요
 Dock widgets	독 위젯
 More beside the dock's clock; drag them into the order you like	독의 시계 옆에 더 표시합니다. 끌어서 순서를 바꿀 수 있습니다
 Mouse and headset batteries	마우스와 헤드셋 배터리
-Logitech and SteelSeries devices with their own USB receiver	전용 USB 수신기를 쓰는 Logitech 및 SteelSeries 장치
+Logitech and SteelSeries devices with their own USB receiver, and Bluetooth headsets	전용 USB 수신기를 쓰는 Logitech 및 SteelSeries 장치 및 Bluetooth 헤드셋
 {}, charging	{}, 충전 중

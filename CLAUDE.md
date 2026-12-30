@@ -321,6 +321,9 @@ copies ask the newest release for `update-arm64.json`.
   other minute on a thread. Only devices of these two makers are ever opened, only
   questions are sent, and never to Logitech's webcams, which can hang. The
   protocols were learned from OpenTaskbar (MIT): keep its notice in `hid.rs`.
+  Bluetooth headsets (`headsets` in `controls/bluetooth.rs`) aren't asked: Windows keeps
+  what their hands-free service says, and keeps it after they have gone, so only
+  connected ones count. When the sound's device changes they are looked for at once.
   `cargo test live_batteries -- --ignored --nocapture` asks the real ones.
 - **The AIs' limits are one item** (`quotas.rs`, `StatusItem::Quotas`, the fork's own;
   the owner's dock was too full with one for each). The switches `codex`, `claude`
