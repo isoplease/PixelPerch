@@ -420,9 +420,17 @@ copies ask the newest release for `update-arm64.json`.
   the weaker `clock_strength` makes it, the more of the usual bubble shows instead;
   the time and the date have the theme's text until they get their own. `clock_fit` keeps the text inside the dock.
   `[island] clock_size` is the island's clock, not this one.
-- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`, `media_color`, `clock_*color`): `""`
-  is none. In Settings they are `Control::Colour`, with the picker in
-  `settings/colour.rs`; the window's one text field is the picker's code.
+- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`, `media_color`, `clock_*color`,
+  `color*`): `""` is none. In Settings they are `Control::Colour`, with the picker in
+  `settings/colour.rs`; the window's one text field is the picker's code. It also offers ready
+  colours, and the ones already in use anywhere (`used_colours` finds each `Control::Colour` by itself).
+- **The dock's own colours** (`render/wash.rs`, `[taskbar] color`, `color_start`, `color_end`,
+  `color_reach`, `color_strength`, the fork's own): one for all of it and one at each end that
+  runs softly into it, as the owner wanted. They only take the place of the theme's tint and are as
+  see-through, so `glass::body` and Opacity go on working; menus keep the theme's. The gradient
+  is one brush over the body (`IslandVisual::set_wash`, before `set_theme`); shoulders have
+  their end's plain colour, and so has the hide tab. The ready ones are in
+  `settings/dock_colours.rs`: dark enough for white words, which a test checks.
 - **The hide tab** (`handle.rs`, `[taskbar] handle`): a small window of its
   own above the dock's end, over theHUB's room. A click writes `autohide` and
   `hide`, as Settings does, and the next one puts back what they were

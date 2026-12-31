@@ -892,6 +892,7 @@ impl Host {
         for m in mons {
             match Bar::new(&self.dev, &m, &self.cfg, self.side) {
                 Ok(mut b) => {
+                    b.visual.set_wash(Some(self.cfg.wash()), b.side.is_vertical());
                     if let Err(e) = b.visual.set_theme(&self.theme) {
                         log::debug(&format!("taskbar theme failed: {e}"));
                     }
@@ -1005,7 +1006,9 @@ impl Host {
     fn set_theme(&mut self, t: &Theme) {
         let changed = self.theme != *t;
         self.theme = t.clone();
+        let wash = self.cfg.wash();
         for b in &mut self.bars {
+            let changed = b.visual.set_wash(Some(wash), b.side.is_vertical()) || changed;
             if let Err(e) = b.visual.set_theme(t) {
                 log::debug(&format!("taskbar theme failed: {e}"));
             }

@@ -162,8 +162,9 @@ impl Shoulders {
         [&self.pieces[0].root, &self.pieces[1].root]
     }
 
-    pub fn set_brushes(&self, backdrop: &CompositionBrush, tint: Option<&CompositionBrush>) -> Result<()> {
-        for p in &self.pieces {
+    /// What fills the first piece and the last: (backdrop, tint).
+    pub fn set_brushes(&self, each: [(&CompositionBrush, Option<&CompositionBrush>); 2]) -> Result<()> {
+        for (p, (backdrop, tint)) in self.pieces.iter().zip(each) {
             p.backdrop.SetBrush(backdrop)?;
             p.tint.SetBrush(tint)?;
         }

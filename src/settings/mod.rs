@@ -3,6 +3,7 @@
 pub mod apps;
 pub mod calendars;
 pub mod colour;
+mod dock_colours;
 pub mod edit;
 pub mod model;
 pub mod widgets;

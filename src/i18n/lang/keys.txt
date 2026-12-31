@@ -49,6 +49,7 @@ Arrange your icons, then save them here
 As large as the dock has room for
 Assistants
 At the end
+At the most they meet in the middle
 At the start
 Auto
 Auto-hide
@@ -122,7 +123,10 @@ Cloudy
 Codex limits on the dock
 Color filters
 Colors
+Colour at the dock's end
+Colour at the dock's start
 Colours of the island
+Colours you use
 Connect
 Connected
 Connected, secured
@@ -173,6 +177,8 @@ Dock clock box strength
 Dock clock date colour
 Dock clock size
 Dock clock time colour
+Dock colour
+Dock colours
 Dock widgets
 Down and up beside the icon, every second
 Drag all
@@ -212,6 +218,7 @@ Folder with 10,000 items or more
 Folder with {} items
 Follow mouse
 Fonts
+For all of the dock; without one, the theme's
 For every glass rim; white without one
 For see-through themes
 For the clocks on the island and the dock
@@ -327,6 +334,7 @@ Last: {}
 Last: {} · {}
 Left
 Length
+Less is a softer change of colour
 Less shines through, so bright windows behind don't disturb
 LibreOffice couldn't convert that file
 LibreOffice isn't there any more
@@ -478,7 +486,9 @@ On the closed island, between the cover and the bars
 On the dock
 On the island
 On the island, 10 minutes before each one starts
+On the left, or at the top; it runs softly into the middle
 On the left, under “Settings for my calendars”, pick a calendar.
+On the right, or at the bottom
 On the second screen
 One moment
 Only icons on the buttons
@@ -563,6 +573,9 @@ Quick settings button
 Quit
 RAM
 Rain
+Reach of the end colours
+Ready colours
+Ready ones to start from; each colour can be changed below
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
 Recovery
@@ -656,6 +669,7 @@ Sticky keys
 Sticky keys aren't available
 Stopped; the rest wasn't converted
 Storage
+Strength of the end colours
 Sunset
 Support PixelPerch
 Synced lyrics

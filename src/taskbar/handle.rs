@@ -278,6 +278,9 @@ impl Host {
         let tucked = place == Place::Tucked;
         let r = tab_rect(dock, near, b.monitor.rect, side, tucked, Size::at(scale));
         if b.handle.is_none() {
+            // It is at the dock's end, so it has the colour there.
+            let wash = self.cfg.wash();
+            let theme = &Theme { tint: wash.end(theme.tint, true), ..theme.clone() };
             match Handle::new(dev, theme) {
                 Ok(h) => b.handle = Some(h),
                 Err(e) => return log::debug(&format!("taskbar: hide tab failed: {e}")),

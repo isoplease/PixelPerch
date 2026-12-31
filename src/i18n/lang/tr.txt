@@ -397,6 +397,20 @@ Gradient rim	Gradyan kenar
 Soft halo	Yumuşak hale
 For see-through themes	Saydam temalar için
 Rim colour	Kenar rengi
+Dock colours	Dock renkleri
+Ready ones to start from; each colour can be changed below	Başlangıç için hazır olanlar; her rengi aşağıdan değiştirebilirsin
+Dock colour	Dock rengi
+For all of the dock; without one, the theme's	Dock'un tamamı için; seçmezsen temanın rengi
+Colour at the dock's start	Dock'un başındaki renk
+On the left, or at the top; it runs softly into the middle	Solda ya da üstte; ortaya doğru yumuşakça karışır
+Colour at the dock's end	Dock'un sonundaki renk
+On the right, or at the bottom	Sağda ya da altta
+Reach of the end colours	Uç renklerin uzandığı yer
+At the most they meet in the middle	En fazla ortada buluşurlar
+Strength of the end colours	Uç renklerin şiddeti
+Less is a softer change of colour	Azaldıkça renk geçişi yumuşar
+Ready colours	Hazır renkler
+Colours you use	Kullandığın renkler
 Dock clock box colour	Dock saat baloncuğunun rengi
 A soft light in from the box's edge	Çerçevesinden içeri doğru yumuşak bir ışık
 Dock clock box strength	Dock saat baloncuğunun şiddeti

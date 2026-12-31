@@ -378,6 +378,20 @@ Gradient rim	Градиентная кромка
 Soft halo	Мягкий ореол
 For see-through themes	Для прозрачных тем
 Rim colour	Цвет кромки
+Dock colours	Цвета дока
+Ready ones to start from; each colour can be changed below	Готовые для начала; каждый цвет можно изменить ниже
+Dock colour	Цвет дока
+For all of the dock; without one, the theme's	Для всего дока; без него — цвет темы
+Colour at the dock's start	Цвет в начале дока
+On the left, or at the top; it runs softly into the middle	Слева или сверху; мягко переходит в середину
+Colour at the dock's end	Цвет в конце дока
+On the right, or at the bottom	Справа или снизу
+Reach of the end colours	Протяжённость цветов по краям
+At the most they meet in the middle	Самое большее — они встречаются в середине
+Strength of the end colours	Сила цветов по краям
+Less is a softer change of colour	Чем меньше, тем мягче переход
+Ready colours	Готовые цвета
+Colours you use	Ваши цвета
 Dock clock box colour	Цвет рамки часов в доке
 A soft light in from the box's edge	Мягкий свет от края рамки внутрь
 Dock clock box strength	Яркость рамки часов в доке

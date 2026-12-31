@@ -286,6 +286,14 @@ impl Painter<'_> {
         }
     }
 
+    /// A rounded rectangle with these colours from left to right, each at its
+    /// place from 0 to 1.
+    pub fn colours_across(&mut self, r: RectF, radius: f32, colours: &[(f32, Rgba)]) {
+        let Some(brush) = self.along(colours, Vector2 { x: r.x, y: r.y }, Vector2 { x: r.x + r.w, y: r.y }) else { return };
+        let rr = D2D1_ROUNDED_RECT { rect: d2d_rect(r), radiusX: radius, radiusY: radius };
+        unsafe { self.ctx.FillRoundedRectangle(&rr, &brush) }
+    }
+
     /// Clips drawing to `r` until `pop_clip`.
     pub fn push_clip(&mut self, r: RectF) {
         unsafe { self.ctx.PushAxisAlignedClip(&d2d_rect(r), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE) }
@@ -493,12 +501,16 @@ impl Painter<'_> {
 
     /// `a` by `from`, `b` by `to`.
     fn two_colours(&self, a: Rgba, b: Rgba, from: Vector2, to: Vector2) -> Option<ID2D1LinearGradientBrush> {
-        let stop = |position: f32, c: Rgba| D2D1_GRADIENT_STOP { position, color: d2d_color(c) };
+        self.along(&[(0.0, a), (1.0, b)], from, to)
+    }
+
+    fn along(&self, colours: &[(f32, Rgba)], from: Vector2, to: Vector2) -> Option<ID2D1LinearGradientBrush> {
+        let stops: Vec<D2D1_GRADIENT_STOP> = colours.iter().map(|&(position, c)| D2D1_GRADIENT_STOP { position, color: d2d_color(c) }).collect();
         // The render-target overload (the device context's has more knobs).
         let rt: &ID2D1RenderTarget = &self.ctx;
         unsafe {
             let stops = rt
-                .CreateGradientStopCollection(&[stop(0.0, a), stop(1.0, b)], D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
+                .CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
                 .ok()?;
             let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES { startPoint: from, endPoint: to };
             self.ctx.CreateLinearGradientBrush(&props, None, &stops).ok()

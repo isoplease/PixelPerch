@@ -16,12 +16,27 @@ const CROSS_GAP: f32 = 4.0;
 /// All of the row's control.
 pub const CONTROL_W: f32 = BOX_W + CROSS_GAP + CROSS_W;
 /// The picker: strong to pale across and bright to dark down, over the hues.
-const PICK_W: f32 = 260.0;
-const SHADES_H: f32 = 120.0;
+pub const PICK_W: f32 = 344.0;
+const SHADES_H: f32 = 150.0;
 const HUES_GAP: f32 = 12.0;
 const HUES_H: f32 = 14.0;
-/// How much taller the row is while its picker is open.
-pub const PICKER_H: f32 = SHADES_H + HUES_GAP + HUES_H + 18.0;
+/// Under them, ready colours, then the ones in use: this many side by side.
+pub const IN_ROW: usize = 12;
+const SWATCH: f32 = 22.0;
+const SWATCH_GAP: f32 = (PICK_W - IN_ROW as f32 * SWATCH) / (IN_ROW - 1) as f32;
+const NAME_H: f32 = 24.0;
+/// Clear ones, and dark ones that suit a dock with white words on it.
+const READY: [[u32; IN_ROW]; 2] = [
+    [0xEF4444, 0xF97316, 0xF59E0B, 0xEAB308, 0x84CC16, 0x22C55E, 0x14B8A6, 0x06B6D4, 0x3B82F6, 0x8B5CF6, 0xD946EF, 0xEC4899],
+    [0x0C0C0F, 0x1F2937, 0x450A0A, 0x4A0F2B, 0x3B0764, 0x1E1B4B, 0x0C132C, 0x0C4A6E, 0x134E4A, 0x14532D, 0x422006, 0xFFFFFF],
+];
+/// How much taller the row is while its picker is open, with `used` colours in
+/// use.
+pub fn picker_h(used: usize) -> f32 {
+    let own = if used > 0 { NAME_H + SWATCH } else { 0.0 };
+    SHADES_H + HUES_GAP + HUES_H + NAME_H + 2.0 * SWATCH + SWATCH_GAP + own + 18.0
+}
+
 /// "#" and six digits.
 const CODE_LEN: usize = 7;
 /// Where an unset colour's picker starts: a clear blue.
@@ -128,6 +143,12 @@ impl Picker {
         self.at.rgb()
     }
 
+    /// A ready colour was pressed.
+    pub fn take(&mut self, c: Rgba) {
+        self.at = Hsv::of(c);
+        self.code.text = code(c);
+    }
+
     /// The code after it was typed into or pasted over: its colour, once whole.
     pub fn read_code(&mut self) -> Option<Rgba> {
         let c = from_code(&self.code.text)?;
@@ -174,8 +195,12 @@ pub fn draw_box(p: &mut Painter, ptr: &Pointer, right: f32, cy: f32, now: Option
     (b, off)
 }
 
-/// The open picker, with its top at `y`; returns the parts that can be held.
-pub fn draw_picker(p: &mut Painter, right: f32, y: f32, o: &Picker) -> [(RectF, Part); 2] {
+/// Where the two parts that can be held are.
+type Parts = [(RectF, Part); 2];
+
+/// The open picker, with its top at `y`; returns the parts that can be held,
+/// and the ready colours that can be pressed. `used` are the ones in use.
+pub fn draw_picker(p: &mut Painter, ptr: &Pointer, right: f32, y: f32, o: &Picker, used: &[Rgba]) -> (Parts, Vec<(RectF, Rgba)>) {
     let shades = RectF { x: right - PICK_W, y, w: PICK_W, h: SHADES_H };
     let pure = Hsv { s: 1.0, v: 1.0, ..o.at }.rgb();
     p.blend(shades, WHITE, pure, true);
@@ -199,7 +224,38 @@ pub fn draw_picker(p: &mut Painter, right: f32, y: f32, o: &Picker) -> [(RectF, 
     ring(hues.x + o.at.h / 359.0 * hues.w, hues.y + hues.h / 2.0, pure);
     // A little more to hold than is drawn.
     let around = |r: RectF, by: f32| RectF { x: r.x - by, y: r.y - by, w: r.w + 2.0 * by, h: r.h + 2.0 * by };
-    [(around(shades, 4.0), Part::Shades(shades)), (around(hues, 5.0), Part::Hues(hues))]
+    let parts = [(around(shades, 4.0), Part::Shades(shades)), (around(hues, 5.0), Part::Hues(hues))];
+
+    let mut swatches = Vec::new();
+    let mut line = |p: &mut Painter, y: f32, colours: &[Rgba]| {
+        for (i, &c) in colours.iter().take(IN_ROW).enumerate() {
+            let r = RectF { x: shades.x + i as f32 * (SWATCH + SWATCH_GAP), y, w: SWATCH, h: SWATCH };
+            p.round_rect(r, R_CONTROL, c);
+            let (edge, w) = match ptr.look(r) {
+                _ if c == o.colour() => (WHITE, 2.0),
+                Look::Idle => (faint(0x28), 1.0),
+                _ => (faint(0xA0), 1.5),
+            };
+            p.round_rect_stroke(r, R_CONTROL, w, edge);
+            swatches.push((r, c));
+        }
+    };
+    let name = |p: &mut Painter, y: f32, words: &str| {
+        p.text(words, RectF { x: shades.x, y: y + 4.0, w: PICK_W, h: 16.0 }, &TextStyle { size: 11.5, color: faint(0xA8), ..TextStyle::default() });
+    };
+    let mut y = hues.y + hues.h;
+    name(p, y, tr("Ready colours"));
+    y += NAME_H;
+    for ready in READY {
+        line(p, y, &ready.map(|v| Rgba((v >> 16) as u8, (v >> 8) as u8, v as u8, 0xFF)));
+        y += SWATCH + SWATCH_GAP;
+    }
+    if !used.is_empty() {
+        y -= SWATCH_GAP;
+        name(p, y, tr("Colours you use"));
+        line(p, y + NAME_H, used);
+    }
+    (parts, swatches)
 }
 
 #[cfg(test)]

@@ -378,6 +378,20 @@ Gradient rim	グラデーションの縁
 Soft halo	やわらかな光
 For see-through themes	透けるテーマ用
 Rim colour	縁の色
+Dock colours	ドックの色
+Ready ones to start from; each colour can be changed below	まずは用意された配色から。それぞれの色は下で変えられます
+Dock colour	ドックの色（全体）
+For all of the dock; without one, the theme's	ドック全体の色。なければテーマの色
+Colour at the dock's start	ドックの始まりの色
+On the left, or at the top; it runs softly into the middle	左または上。中央へやわらかく溶け込みます
+Colour at the dock's end	ドックの終わりの色
+On the right, or at the bottom	右または下
+Reach of the end colours	両端の色の広がり
+At the most they meet in the middle	最大で中央で出会います
+Strength of the end colours	両端の色の強さ
+Less is a softer change of colour	弱いほど色の変化がやわらかくなります
+Ready colours	用意された色
+Colours you use	使っている色
 Dock clock box colour	ドックの時計の枠の色
 A soft light in from the box's edge	枠の縁から内側へのやわらかな光
 Dock clock box strength	ドックの時計の枠の強さ

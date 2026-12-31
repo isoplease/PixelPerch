@@ -378,6 +378,20 @@ Gradient rim	ग्रेडिएंट किनारा
 Soft halo	हल्की आभा
 For see-through themes	पारदर्शी थीम के लिए
 Rim colour	किनारे का रंग
+Dock colours	डॉक के रंग
+Ready ones to start from; each colour can be changed below	शुरुआत के लिए तैयार रंग; हर रंग नीचे बदला जा सकता है
+Dock colour	डॉक का रंग
+For all of the dock; without one, the theme's	पूरे डॉक के लिए; न हो तो थीम का रंग
+Colour at the dock's start	डॉक की शुरुआत का रंग
+On the left, or at the top; it runs softly into the middle	बाईं ओर या ऊपर; यह धीरे-धीरे बीच में घुल जाता है
+Colour at the dock's end	डॉक के अंत का रंग
+On the right, or at the bottom	दाईं ओर या नीचे
+Reach of the end colours	किनारों के रंगों की पहुँच
+At the most they meet in the middle	ज़्यादा से ज़्यादा वे बीच में मिलते हैं
+Strength of the end colours	किनारों के रंगों की तीव्रता
+Less is a softer change of colour	कम होने पर रंग का बदलाव हल्का होता है
+Ready colours	तैयार रंग
+Colours you use	आपके रंग
 Dock clock box colour	डॉक घड़ी के बॉक्स का रंग
 A soft light in from the box's edge	बॉक्स के किनारे से अंदर आती हल्की रोशनी
 Dock clock box strength	डॉक घड़ी के बॉक्स की तीव्रता
