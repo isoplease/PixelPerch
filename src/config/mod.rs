@@ -987,7 +987,7 @@ pub struct TaskbarCfg {
     pub clock_date_color: Option<Rgba>,
     /// The size of its text in percent (100..=150), as far as the dock has room.
     pub clock_size: f32,
-    /// The batteries of a wireless mouse, keyboard and headset (see
+    /// The batteries of a wireless mouse, keyboard and headset or earbuds (see
     /// `taskbar/devices.rs`).
     pub devices: bool,
     /// How much of its limits Codex has used (see `taskbar/codex.rs`).

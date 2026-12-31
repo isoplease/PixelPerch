@@ -319,8 +319,9 @@ number beside Windows' own battery icon instead.
 
 **Mouse and headset batteries** (off at first) shows the battery of wireless
 Logitech mice and keyboards and SteelSeries Arctis Nova 7 headsets that use their
-own USB receiver. What is switched off doesn't show; a mouse that sleeps keeps its
-last level for an hour.
+own USB receiver, and of connected Bluetooth earbuds and headsets, such as Galaxy
+Buds, that tell Windows theirs (one number for both sides, without the case). What is
+switched off doesn't show; a mouse that sleeps keeps its last level for an hour.
 
 **The AIs' limits** share one place beside the dock's clock. Rest the pointer on it
 and a list opens with every AI you switched on in **Settings, Dock widgets**: how much

@@ -207,6 +207,8 @@ enum Deferred {
     /// The volume changed (level, muted), or the speaker may be another
     /// one (`None`: read it again).
     Sound(Option<(f32, bool)>),
+    /// The sound goes elsewhere: a headset may have come or gone.
+    Headset,
     /// Windows' own taskbar pins changed.
     Pins,
     /// The network connection changed.
@@ -465,6 +467,7 @@ fn run(job: Deferred) {
         Deferred::AnimDone(key) => slot.iter_mut().for_each(|h| h.on_anim_done(key)),
         Deferred::Battery => slot.iter_mut().for_each(Host::refresh_battery),
         Deferred::Mic => slot.iter_mut().for_each(Host::refresh_mic),
+        Deferred::Headset => slot.iter_mut().for_each(|h| h.devices.on_audio_device(&h.tx)),
         Deferred::Sound(now) => slot.iter_mut().for_each(|h| h.refresh_sound(now)),
         Deferred::Shell(code, lp) => slot.iter_mut().for_each(|h| h.on_shell(code, lp)),
         Deferred::Window(w) => slot.iter_mut().for_each(|h| h.on_window(w)),
@@ -493,6 +496,8 @@ fn run(job: Deferred) {
         Deferred::Devices(found) => {
             if let Some(h) = slot {
                 h.redraw_if(|h| h.devices.take(found));
+                // Due at once when a headset came or went meanwhile.
+                h.devices.look(&h.tx);
             }
         }
         Deferred::Codex(news) => {
@@ -590,6 +595,7 @@ pub fn on_event(e: &AppEvent) {
         AppEvent::AudioDeviceChanged => {
             run(Deferred::Mic);
             run(Deferred::Sound(None));
+            run(Deferred::Headset);
         }
         AppEvent::Volume { level, muted, .. } => run(Deferred::Sound(Some((*level, *muted)))),
         AppEvent::Notifications(all) => {

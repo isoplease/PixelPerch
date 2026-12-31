@@ -1,9 +1,11 @@
 //! The batteries of a wireless mouse, keyboard and headset on the dock
 //! (`[taskbar] devices`). They are asked every other minute while this is on
-//! (`hid.rs`); what is off, or not there, doesn't show.
+//! (`hid.rs`); what is off, or not there, doesn't show. Bluetooth earbuds and
+//! headsets tell Windows theirs, which is only read.
 
 use super::hid::{self, Device, Found, Kind};
 use crate::config::{Rgba, Theme};
+use crate::controls::bluetooth::headsets;
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::trf;
 use crate::layout::RectF;
@@ -53,7 +55,18 @@ impl Devices {
         }
         (self.asked, self.asking) = (Some(now), true);
         let (tx, known) = (tx.clone(), self.now());
-        crate::net::spawn("batteries", move || tx.send(AppEvent::Devices(hid::look(&known))));
+        crate::net::spawn("batteries", move || {
+            let mut found = hid::look(&known);
+            found.devices.extend(headsets().into_iter().map(by_bluetooth));
+            tx.send(AppEvent::Devices(found));
+        });
+    }
+
+    /// The sound goes elsewhere: a headset may have come or gone, so they are
+    /// asked now, or once the answers under way are here.
+    pub fn on_audio_device(&mut self, tx: &EventSender) {
+        self.asked = None;
+        self.look(tx);
     }
 
     fn is_due(&self, now: u64) -> bool {
@@ -93,6 +106,12 @@ impl Devices {
         };
         self.now().iter().map(one).collect::<Vec<_>>().join(" \u{00B7} ")
     }
+}
+
+/// A headset Windows knows the battery of. It has no receiver, so it goes as
+/// soon as it isn't connected.
+fn by_bluetooth((address, name, level): (String, String, u8)) -> Device {
+    Device { receiver: address, slot: 0, kind: Kind::Headset, name, level, charging: false }
 }
 
 fn glyph(kind: Kind) -> char {
@@ -172,6 +191,27 @@ mod tests {
         assert_eq!(d.now(), [mouse("cable", 80)]);
         d.take_at(found(vec![], &[]), 2);
         assert!(d.now().is_empty());
+    }
+
+    #[test]
+    fn bluetooth_earbuds_go_when_they_are_not_connected() {
+        let mut d = on();
+        let buds = |level| by_bluetooth(("a1:b2:c3:d4:e5:f6".into(), "Buds".into(), level));
+        d.take_at(found(vec![mouse("m", 79), buds(96)], &["m"]), 0);
+        assert_eq!(d.now(), [buds(96), mouse("m", 79)]);
+        assert!(d.take_at(found(vec![mouse("m", 79), buds(95)], &["m"]), 1));
+        assert_eq!(d.now(), [buds(95), mouse("m", 79)]);
+        assert!(d.take_at(found(vec![mouse("m", 79)], &["m"]), 2));
+        assert_eq!(d.now(), [mouse("m", 79)]);
+    }
+
+    #[test]
+    fn a_headset_that_comes_meanwhile_is_asked_for_right_after() {
+        let mut d = on();
+        (d.asked, d.asking) = (None, true);
+        assert!(!d.is_due(1), "one look at a time");
+        d.take_at(found(vec![], &[]), 2);
+        assert!(d.is_due(2));
     }
 
     #[test]

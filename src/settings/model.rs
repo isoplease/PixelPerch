@@ -632,7 +632,7 @@ pub fn pages() -> Vec<Page> {
                         get: |c| if c.taskbar.battery_look == BatteryLook::Beside { "beside" } else { "inside" },
                     },
                 ),
-                row(k!("Mouse and headset batteries"), k!("Logitech and SteelSeries devices with their own USB receiver"), toggle("taskbar", "devices", |c| c.taskbar.devices)),
+                row(k!("Mouse and headset batteries"), k!("Logitech and SteelSeries devices with their own USB receiver, and Bluetooth headsets"), toggle("taskbar", "devices", |c| c.taskbar.devices)),
                 row(k!("Codex limits on the dock"), k!("How much of its limits is used, as Codex notes it on this PC; a click opens its page"), toggle("taskbar", "codex", |c| c.taskbar.codex)),
                 row(k!("Claude limits on the dock"), k!("How much of its limits is used, asked of Claude Code every five minutes; it has to be installed and signed in. A click opens its page"), toggle("taskbar", "claude", |c| c.taskbar.claude)),
                 row(k!("Gemini limits on the dock"), k!("Told by Antigravity's agy while it runs, through a status line added to its settings"), toggle("taskbar", "gemini", |c| c.taskbar.gemini)),
