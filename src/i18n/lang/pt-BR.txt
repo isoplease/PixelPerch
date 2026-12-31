@@ -378,6 +378,20 @@ Gradient rim	Borda em gradiente
 Soft halo	Halo suave
 For see-through themes	Para temas translúcidos
 Rim colour	Cor da borda
+Dock colours	Cores do dock
+Ready ones to start from; each colour can be changed below	Prontas para começar; cada cor pode ser mudada abaixo
+Dock colour	Cor do dock
+For all of the dock; without one, the theme's	Para todo o dock; sem uma, a do tema
+Colour at the dock's start	Cor no início do dock
+On the left, or at the top; it runs softly into the middle	À esquerda, ou no topo; ela se funde suavemente com o meio
+Colour at the dock's end	Cor no fim do dock
+On the right, or at the bottom	À direita, ou embaixo
+Reach of the end colours	Alcance das cores das pontas
+At the most they meet in the middle	No máximo, elas se encontram no meio
+Strength of the end colours	Força das cores das pontas
+Less is a softer change of colour	Menos é uma mudança de cor mais suave
+Ready colours	Cores prontas
+Colours you use	Cores que você usa
 Dock clock box colour	Cor da caixa do relógio do dock
 A soft light in from the box's edge	Uma luz suave a partir da borda da caixa
 Dock clock box strength	Intensidade da caixa do relógio do dock

@@ -417,6 +417,20 @@ Gradient rim	שפה מדורגת
 Soft halo	הילה רכה
 For see-through themes	לערכות נושא שקופות
 Rim colour	צבע השפה
+Dock colours	צבעי תחנת העגינה
+Ready ones to start from; each colour can be changed below	צבעים מוכנים להתחלה; אפשר לשנות כל צבע למטה
+Dock colour	צבע תחנת העגינה
+For all of the dock; without one, the theme's	לכל תחנת העגינה; בלעדיו, הצבע של ערכת הנושא
+Colour at the dock's start	הצבע בתחילת תחנת העגינה
+On the left, or at the top; it runs softly into the middle	משמאל, או למעלה; הוא נמוג ברכות אל האמצע
+Colour at the dock's end	הצבע בסוף תחנת העגינה
+On the right, or at the bottom	מימין, או למטה
+Reach of the end colours	טווח צבעי הקצוות
+At the most they meet in the middle	לכל היותר הם נפגשים באמצע
+Strength of the end colours	עוצמת צבעי הקצוות
+Less is a softer change of colour	פחות הוא מעבר צבע רך יותר
+Ready colours	צבעים מוכנים
+Colours you use	הצבעים שלך
 Dock clock box colour	צבע מסגרת השעון בתחנת העגינה
 A soft light in from the box's edge	אור רך מקצה המסגרת פנימה
 Dock clock box strength	עוצמת מסגרת השעון בתחנת העגינה

@@ -378,6 +378,20 @@ Gradient rim	Verlaufsrand
 Soft halo	Sanfter Schein
 For see-through themes	Für durchsichtige Designs
 Rim colour	Randfarbe
+Dock colours	Dock-Farben
+Ready ones to start from; each colour can be changed below	Fertige für den Anfang; jede Farbe lässt sich darunter ändern
+Dock colour	Dock-Farbe
+For all of the dock; without one, the theme's	Für das ganze Dock; ohne eine die des Designs
+Colour at the dock's start	Farbe am Anfang des Docks
+On the left, or at the top; it runs softly into the middle	Links oder oben; sie geht sanft in die Mitte über
+Colour at the dock's end	Farbe am Ende des Docks
+On the right, or at the bottom	Rechts oder unten
+Reach of the end colours	Reichweite der Endfarben
+At the most they meet in the middle	Höchstens treffen sie sich in der Mitte
+Strength of the end colours	Stärke der Endfarben
+Less is a softer change of colour	Weniger ergibt einen sanfteren Übergang
+Ready colours	Fertige Farben
+Colours you use	Deine Farben
 Dock clock box colour	Feldfarbe der Dock-Uhr
 A soft light in from the box's edge	Ein sanftes Licht vom Rand des Felds nach innen
 Dock clock box strength	Feldstärke der Dock-Uhr

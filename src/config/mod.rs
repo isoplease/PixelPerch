@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Deserializer};
 
 use crate::panels::{PanelId, panel_order};
+use crate::render::wash::Wash;
 use crate::wallpaper::sources::Section;
 use crate::window::hotkeys::Hotkey;
 
@@ -254,6 +255,9 @@ pub const BUBBLE_CORNERS: f32 = 45.0;
 /// Bounds for `clock_size` of `[island]` and `[taskbar]` (percent).
 pub const CLOCK_SIZE_MIN: f32 = 100.0;
 pub const CLOCK_SIZE_MAX: f32 = 150.0;
+/// Bounds for `[taskbar] color_reach` (percent): at the most the two ends meet.
+pub const COLOR_REACH_MIN: f32 = 5.0;
+pub const COLOR_REACH_MAX: f32 = 50.0;
 
 impl IslandCfg {
     /// Scale factor for the closed idle clock pill (`1.0..=1.5`).
@@ -960,6 +964,19 @@ pub struct TaskbarCfg {
     /// What a Chinese, Japanese or Korean keyboard types now: its own
     /// letters or English (#274).
     pub ime: bool,
+    /// The dock's own colour in place of the theme's, and one for each of its
+    /// ends (left and right, or top and bottom) that runs into it (the fork's
+    /// own, see `render/wash.rs`).
+    #[serde(deserialize_with = "colour_or_none")]
+    pub color: Option<Rgba>,
+    #[serde(deserialize_with = "colour_or_none")]
+    pub color_start: Option<Rgba>,
+    #[serde(deserialize_with = "colour_or_none")]
+    pub color_end: Option<Rgba>,
+    /// How far an end's colour goes, in percent of the dock (5..=50).
+    pub color_reach: f32,
+    /// How strong it is there, in percent (0..=100).
+    pub color_strength: f32,
     /// The Start button's colours.
     pub start_logo: StartLogo,
     /// The Windows logo in this colour instead.
@@ -1085,6 +1102,11 @@ impl Default for TaskbarCfg {
             battery_look: BatteryLook::Inside,
             language: true,
             ime: false,
+            color: None,
+            color_start: None,
+            color_end: None,
+            color_reach: 35.0,
+            color_strength: 70.0,
             start_logo: StartLogo::Accent,
             start_color: None,
             search_color: None,
@@ -1262,6 +1284,16 @@ impl TaskbarCfg {
     /// How strong the light behind the media keys is (0..=1).
     pub fn media_light(&self) -> f32 {
         self.media_strength.clamp(0.0, 100.0) / 100.0
+    }
+
+    /// The dock's own colours; plain without any.
+    pub fn wash(&self) -> Wash {
+        Wash {
+            middle: self.color,
+            ends: [self.color_start, self.color_end],
+            reach: self.color_reach.clamp(COLOR_REACH_MIN, COLOR_REACH_MAX) / 100.0,
+            strength: self.color_strength.clamp(0.0, 100.0) / 100.0,
+        }
     }
 
     /// The light in the clock's box: its colour, and how strong it is (0..=1).
@@ -1661,6 +1693,15 @@ mod tests {
         let color = |s: &str| parse(s).unwrap().taskbar.media_color;
         assert_eq!((color(""), color("[taskbar]\nmedia_color = ''")), (None, None), "the cover's colours");
         assert_eq!(color("[taskbar]\nmedia_color = '#3DDC97'"), Some(Rgba(0x3D, 0xDC, 0x97, 0xFF)));
+    }
+
+    #[test]
+    fn the_dock_has_a_colour_of_its_own_and_one_at_each_end() {
+        assert!(parse("").unwrap().taskbar.wash().is_plain());
+        let w = parse("[taskbar]\ncolor = '#0C132C'\ncolor_start = '#3A0D22'\ncolor_end = ''\ncolor_reach = 900\ncolor_strength = -5").unwrap().taskbar.wash();
+        assert_eq!((w.middle, w.ends), (Some(Rgba(0x0C, 0x13, 0x2C, 0xFF)), [Some(Rgba(0x3A, 0x0D, 0x22, 0xFF)), None]));
+        assert_eq!((w.reach, w.strength), (0.5, 0.0));
+        assert!(parse("[taskbar]\ncolor = 'blue'").is_err());
     }
 
     #[test]

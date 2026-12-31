@@ -36,6 +36,7 @@ use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
 use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::colour::{self, Part, Picker};
+use super::dock_colours::{self, Ready};
 use super::edit::{SaveError, toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
 use crate::taskbar::keyed::{self, Service};
@@ -48,6 +49,7 @@ use crate::i18n::{tr, trf};
 use crate::layout::RectF;
 use crate::log;
 use crate::render::device::RenderDevice;
+use crate::render::wash::Wash;
 use crate::update::Status;
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::touch;
@@ -111,6 +113,10 @@ enum Hit {
     Colour(&'static str, &'static str, Option<Rgba>),
     ColourOff(&'static str, &'static str),
     Pick(Part),
+    /// A ready colour in the open picker.
+    Swatch(Rgba),
+    /// Ready colours for the dock.
+    DockColours(Ready),
     Panel(&'static str, bool),
     /// Move this tab to the dock, or back.
     DockTab(&'static str, bool),
@@ -701,6 +707,17 @@ impl Win {
                 self.on_pick((x, y));
                 return;
             }
+            Hit::Swatch(c) => {
+                let Some(o) = &mut self.view.picker else { return };
+                o.take(c);
+                let (t, k) = (o.table, o.key);
+                self.write(t, k, &toml_string(&colour::code(c)));
+            }
+            Hit::DockColours(r) => {
+                self.view.picker = None;
+                let keys = dock_colours::keys(r);
+                self.write_all("taskbar", &keys.each_ref().map(|(k, v)| (*k, v.as_str())));
+            }
             Hit::Project => shell_open(crate::update::PAGE),
             Hit::Support => shell_open(crate::update::SPONSOR),
             Hit::Channel => shell_open(crate::update::CHANNEL),
@@ -937,7 +954,7 @@ impl View {
 
     fn row_height(&self, r: &Row) -> f32 {
         let picker = match r.control {
-            Control::Colour { table, key, .. } if self.picker_for(table, key).is_some() => colour::PICKER_H,
+            Control::Colour { table, key, .. } if self.picker_for(table, key).is_some() => colour::picker_h(used_colours(&self.cfg).len()),
             _ => 0.0,
         };
         row_height(r, self.content_w(), &self.cfg) + picker
@@ -1122,10 +1139,18 @@ impl View {
                 hits.push((b, Hit::Colour(table, key, now)));
                 hits.extend(off.map(|r| (r, Hit::ColourOff(table, key))));
                 if let Some(o) = open {
-                    hits.extend(colour::draw_picker(p, right, r.y + ROW_DESC_H, o).map(|(r, part)| (r, Hit::Pick(part))));
+                    if dock_colours::is_one(table, key) {
+                        dock_colours::draw_beside(p, r, ROW_DESC_H, colour::PICK_W, &self.cfg, &self.dock_shown());
+                    }
+                    let (parts, swatches) = colour::draw_picker(p, &self.ptr, right, r.y + ROW_DESC_H, o, &used_colours(&self.cfg));
+                    hits.extend(parts.map(|(r, part)| (r, Hit::Pick(part))));
+                    hits.extend(swatches.into_iter().map(|(r, c)| (r, Hit::Swatch(c))));
                 }
             }
             Control::Themes => self.draw_themes(p, r, hits),
+            Control::DockColours => {
+                hits.extend(dock_colours::draw(p, &self.ptr, r, &self.cfg, &self.dock_shown()).into_iter().map(|(r, one)| (r, Hit::DockColours(one))));
+            }
             Control::RestoreGlass => {
                 let label = tr("Restore");
                 let b = widgets::button(p, &self.ptr, right - widgets::button_width(p, label), cy - widgets::BUTTON_H / 2.0, label);
@@ -1164,6 +1189,13 @@ impl View {
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Apps(h))));
             }
         }
+    }
+
+    /// The dock's colours, with what the pointer is changing right now.
+    fn dock_shown(&self) -> Wash {
+        let colour = self.picker.as_ref().filter(|o| o.held.is_some() && dock_colours::is_one(o.table, o.key)).map(|o| (o.key, o.colour()));
+        let slider = self.drag.and_then(|(i, _, v)| self.slider_of(i).filter(|s| s.0 == "taskbar").map(|s| (s.1, v)));
+        dock_colours::shown(&self.cfg, colour, slider)
     }
 
     /// The row's name, and what it does under it; a block's sit at its top.
@@ -1422,6 +1454,7 @@ fn themes_in_row(w: f32) -> usize {
 fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
     match r.control {
         Control::Themes => 66.0 + cfg.themes.len().div_ceil(themes_in_row(w)) as f32 * SWATCH_STEP,
+        Control::DockColours => dock_colours::height(w),
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
@@ -1439,6 +1472,21 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         _ if r.desc.is_empty() => ROW_H,
         _ => ROW_DESC_H,
     }
+}
+
+/// The colours the user has chosen anywhere, each once, to take one again.
+fn used_colours(cfg: &Config) -> Vec<Rgba> {
+    let mut all = Vec::new();
+    for r in pages().iter().flat_map(|p| &p.rows) {
+        if let Control::Colour { get, .. } = r.control
+            && let Some(c) = get(cfg)
+            && !all.contains(&c)
+        {
+            all.push(c);
+        }
+    }
+    all.truncate(colour::IN_ROW);
+    all
 }
 
 /// The words of a choice's options, in the current language.
@@ -1786,7 +1834,7 @@ mod tests {
 
     #[test]
     fn an_opened_picker_is_all_in_view() {
-        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Appearance", "taskbar", "clock_color"), ("Appearance", "taskbar", "clock_date_color"), ("Taskbar", "taskbar", "start_color"), ("Music", "music", "progress_color")] {
+        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Appearance", "taskbar", "clock_color"), ("Appearance", "taskbar", "clock_date_color"), ("Appearance", "taskbar", "color_end"), ("Taskbar", "taskbar", "start_color"), ("Music", "music", "progress_color")] {
             let mut v = view(title, Pointer::default());
             v.picker = Some(Picker::new(table, key, Some(Rgba(0xFB, 0x2A, 0x57, 0xFF))));
             v.show_picker();
@@ -1795,6 +1843,8 @@ mod tests {
             let parts: Vec<RectF> = hits.iter().filter(|(_, h)| matches!(h, Hit::Pick(_))).map(|(r, _)| *r).collect();
             assert_eq!(parts.len(), 2, "{title}");
             assert!(parts.iter().all(|r| r.y >= TOP && r.y + r.h <= H), "{title}: {parts:?}");
+            let swatches: Vec<RectF> = hits.iter().filter(|(_, h)| matches!(h, Hit::Swatch(_))).map(|(r, _)| *r).collect();
+            assert!(swatches.len() >= 2 * colour::IN_ROW && swatches.iter().all(|r| r.y >= TOP && r.y + r.h <= H), "{title}: {swatches:?}");
             assert!(hits.iter().any(|(_, h)| matches!(h, Hit::Colour(t, k, _) if (*t, *k) == (table, key))), "{title}: its box");
         }
     }
@@ -1870,6 +1920,16 @@ mod tests {
         drawn("settings-dock-clock", &glass);
         glass.picker = Some(Picker::new("glass", "rim_color", glass.cfg.glass.rim_color));
         drawn("settings-colour", &glass);
+        let mut dock = view("Appearance", Pointer::default());
+        let t = &mut dock.cfg.taskbar;
+        t.color = Some(Rgba(0x0C, 0x13, 0x2C, 0xFF));
+        (t.color_start, t.color_end) = (Some(Rgba(0x4A, 0x0F, 0x2B, 0xFF)), Some(Rgba(0x4A, 0x0F, 0x2B, 0xFF)));
+        t.start_color = Some(Rgba(0xFB, 0x2A, 0x57, 0xFF));
+        dock.scroll = 1010.0;
+        drawn("settings-dock-colours", &dock);
+        dock.picker = Some(Picker::new("taskbar", "color_start", dock.cfg.taskbar.color_start));
+        dock.show_picker();
+        drawn("settings-dock-picker", &dock);
         let mut widgets = view("Dock widgets", Pointer::default());
         drawn("settings-dock-widgets", &widgets);
         widgets.cfg.taskbar.bubbles = true;

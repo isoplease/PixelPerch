@@ -378,6 +378,20 @@ Gradient rim	그라데이션 가장자리
 Soft halo	부드러운 후광
 For see-through themes	비치는 테마용
 Rim colour	가장자리 색
+Dock colours	독 색상
+Ready ones to start from; each colour can be changed below	바로 쓸 수 있는 색 조합이며, 각 색은 아래에서 바꿀 수 있습니다
+Dock colour	독 전체 색
+For all of the dock; without one, the theme's	독 전체의 색이며, 없으면 테마 색을 씁니다
+Colour at the dock's start	독 시작 부분 색
+On the left, or at the top; it runs softly into the middle	왼쪽 또는 위쪽이며, 가운데로 부드럽게 이어집니다
+Colour at the dock's end	독 끝부분 색
+On the right, or at the bottom	오른쪽 또는 아래쪽
+Reach of the end colours	양 끝 색의 범위
+At the most they meet in the middle	최대로 하면 가운데에서 만납니다
+Strength of the end colours	양 끝 색의 세기
+Less is a softer change of colour	낮을수록 색이 더 부드럽게 바뀝니다
+Ready colours	준비된 색
+Colours you use	사용 중인 색
 Dock clock box colour	독 시계 상자 색
 A soft light in from the box's edge	상자 가장자리에서 안쪽으로 번지는 은은한 빛
 Dock clock box strength	독 시계 상자 세기

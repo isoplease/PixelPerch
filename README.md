@@ -388,6 +388,10 @@ behind each item beside the dock's clock, with corners from sharp to fully round
 (**Bubble corners**). The Windows logo and the search icon can
 have colours of their own, in **Settings, Taskbar**.
 
+**The dock's colours** (**Settings, Appearance**): one of your own for all of it, and one at
+each end that runs softly into the middle, as far and as strong as you like. Start from one of the
+ready ones, or pick each colour yourself; the dock is shown there as it will look.
+
 **The dock's clock** can have three colours of its own, for the time, the date and a
 soft light in from the edge of its box (as strong as you like), and text up to 150% bigger, as far as the dock
 is thick enough (**Settings, Appearance**).

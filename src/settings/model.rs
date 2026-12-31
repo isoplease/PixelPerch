@@ -68,6 +68,8 @@ pub enum Control {
     Key(Service),
     /// A button that puts `[glass]` back as it comes.
     RestoreGlass,
+    /// The dock in its own colours, and ready ones to choose from.
+    DockColours,
 }
 
 pub struct Row {
@@ -107,6 +109,7 @@ impl Control {
                 | Control::AiAdd
                 | Control::Player
                 | Control::SecondScreen
+                | Control::DockColours
         )
     }
 }
@@ -327,6 +330,12 @@ pub fn pages() -> Vec<Page> {
                     slider("glass", "readability", 0.0, 100.0, 5.0, "%", |c| c.glass.readability),
                 ),
                 row(k!("Glass as it came"), k!("Puts these glass settings back"), Control::RestoreGlass),
+                row(k!("Dock colours"), k!("Ready ones to start from; each colour can be changed below"), Control::DockColours),
+                row(k!("Dock colour"), k!("For all of the dock; without one, the theme's"), colour("taskbar", "color", |c| c.taskbar.color)),
+                row(k!("Colour at the dock's start"), k!("On the left, or at the top; it runs softly into the middle"), colour("taskbar", "color_start", |c| c.taskbar.color_start)),
+                row(k!("Colour at the dock's end"), k!("On the right, or at the bottom"), colour("taskbar", "color_end", |c| c.taskbar.color_end)),
+                row(k!("Reach of the end colours"), k!("At the most they meet in the middle"), slider("taskbar", "color_reach", crate::config::COLOR_REACH_MIN, crate::config::COLOR_REACH_MAX, 5.0, "%", |c| c.taskbar.color_reach)),
+                row(k!("Strength of the end colours"), k!("Less is a softer change of colour"), slider("taskbar", "color_strength", 0.0, 100.0, 5.0, "%", |c| c.taskbar.color_strength)),
                 row(k!("Dock clock box colour"), k!("A soft light in from the box's edge"), colour("taskbar", "clock_color", |c| c.taskbar.clock_color)).apart(),
                 row(k!("Dock clock box strength"), k!("How strong its colour is"), slider("taskbar", "clock_strength", 0.0, 100.0, 5.0, "%", |c| c.taskbar.clock_strength)),
                 row(k!("Dock clock time colour"), k!("Without one, the theme's text colour"), colour("taskbar", "clock_time_color", |c| c.taskbar.clock_time_color)),
@@ -1011,8 +1020,8 @@ mod tests {
     #[test]
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..15, 15..16]);
-        // The theme cards stand alone; the glass, the dock's clock, sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..18, 18..23, 23..26]);
+        // The theme cards stand alone; the glass, the dock's colours, its clock, sizes and corners each have their own card.
+        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..14, 14..19, 19..24, 24..29, 29..32]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

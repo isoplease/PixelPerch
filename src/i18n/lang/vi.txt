@@ -380,6 +380,20 @@ Gradient rim	Viền chuyển màu
 Soft halo	Quầng sáng dịu
 For see-through themes	Cho chủ đề trong suốt
 Rim colour	Màu viền
+Dock colours	Màu của dock
+Ready ones to start from; each colour can be changed below	Các bộ màu có sẵn để bắt đầu; có thể đổi từng màu bên dưới
+Dock colour	Màu dock
+For all of the dock; without one, the theme's	Cho toàn bộ dock; nếu không có thì theo chủ đề
+Colour at the dock's start	Màu ở đầu dock
+On the left, or at the top; it runs softly into the middle	Bên trái hoặc phía trên; hòa dịu dần vào giữa
+Colour at the dock's end	Màu ở cuối dock
+On the right, or at the bottom	Bên phải hoặc phía dưới
+Reach of the end colours	Độ lan của màu hai đầu
+At the most they meet in the middle	Nhiều nhất là gặp nhau ở giữa
+Strength of the end colours	Độ đậm của màu hai đầu
+Less is a softer change of colour	Càng ít thì màu chuyển càng dịu
+Ready colours	Màu có sẵn
+Colours you use	Màu bạn đang dùng
 Dock clock box colour	Màu khung đồng hồ trên dock
 A soft light in from the box's edge	Ánh sáng dịu từ viền khung hắt vào trong
 Dock clock box strength	Độ mạnh khung đồng hồ trên dock

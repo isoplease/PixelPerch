@@ -378,6 +378,20 @@ Gradient rim	渐变边缘
 Soft halo	柔和光晕
 For see-through themes	适用于透明主题
 Rim colour	边缘颜色
+Dock colours	程序坞颜色
+Ready ones to start from; each colour can be changed below	可从现成的配色开始；每种颜色都能在下方更改
+Dock colour	程序坞主色
+For all of the dock; without one, the theme's	用于整个程序坞；不设置则使用主题颜色
+Colour at the dock's start	程序坞起始端颜色
+On the left, or at the top; it runs softly into the middle	在左侧或顶部；柔和地融入中间
+Colour at the dock's end	程序坞末端颜色
+On the right, or at the bottom	在右侧或底部
+Reach of the end colours	两端颜色的延伸范围
+At the most they meet in the middle	最多在中间相接
+Strength of the end colours	两端颜色的强度
+Less is a softer change of colour	越低，颜色过渡越柔和
+Ready colours	现成颜色
+Colours you use	你使用的颜色
 Dock clock box colour	程序坞时钟边框颜色
 A soft light in from the box's edge	从边框向内的柔和光晕
 Dock clock box strength	程序坞时钟边框强度

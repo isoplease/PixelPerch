@@ -39,6 +39,7 @@ use crate::render::glass::{self, Light, Look};
 use crate::render::glow::{Glow, GlowVisual};
 use crate::render::progress::{Bar, Played, ProgressVisual};
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
+use crate::render::wash::{self, Wash};
 
 /// Spring feel: slightly under-damped, quick.
 const SPRING_DAMPING: f32 = 0.82;
@@ -78,6 +79,9 @@ pub struct IslandVisual {
     /// tint alone changes with the music.
     behind: Option<(Look, CompositionBrush)>,
     light: Option<Light>,
+    /// Colours along it in place of the theme's, and whether they run down it
+    /// instead of across (see wash.rs).
+    wash: Option<(Wash, bool)>,
     /// Made when it is first asked for.
     glow: Option<GlowVisual>,
     /// Likewise.
@@ -279,6 +283,7 @@ impl IslandVisual {
             d2d_factory: dev.d2d_factory.clone(),
             behind: None,
             light: None,
+            wash: None,
             glow: None,
             progress: None,
             place: None,
@@ -390,6 +395,26 @@ impl IslandVisual {
         }
     }
 
+    /// The dock's own colours, from the next `set_theme` on; they run down the
+    /// glass if that is `vertical`. Returns whether they are others than before.
+    pub fn set_wash(&mut self, wash: Option<Wash>, vertical: bool) -> bool {
+        let new = wash.filter(|w| !w.is_plain()).map(|w| (w, vertical));
+        std::mem::replace(&mut self.wash, new) != new
+    }
+
+    /// The theme's colour as brushes: over the body, and over the shoulder at
+    /// each of its ends. `glass` makes a colour what the glass needs.
+    fn paint(&self, tint: Rgba, glass: impl Fn(Rgba) -> Rgba) -> Result<(CompositionBrush, [CompositionBrush; 2])> {
+        let c = &self.dev_compositor;
+        let plain = |k: Rgba| -> Result<CompositionBrush> { c.CreateColorBrushWithColor(color(glass(k)))?.cast() };
+        let Some((w, vertical)) = self.wash else {
+            let b = plain(tint)?;
+            return Ok((b.clone(), [b.clone(), b]));
+        };
+        let stops: Vec<(f32, Rgba)> = w.stops(tint).into_iter().map(|(at, k)| (at, glass(k))).collect();
+        Ok((wash::brush(c, &stops, vertical)?, [plain(w.end(tint, false))?, plain(w.end(tint, true))?]))
+    }
+
     pub fn set_theme(&mut self, t: &Theme) -> Result<()> {
         let look = Look::of(t);
         self.set_light(look);
@@ -400,28 +425,26 @@ impl IslandVisual {
                 None
             }
         };
-        let c = &self.dev_compositor;
         match (t.backdrop, behind) {
             // Transparency effects off: Windows would paint the blur as a flat
             // colour, so show the desktop through a denser tint instead.
             (Backdrop::Glass, None) => {
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t.tint, t.chosen)))?.cast()?;
+                let (tint, [first, last]) = self.paint(t.tint, |k| super::glass_tint(k, t.chosen))?;
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
                 self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&tint, None)?;
+                self.shoulders.set_brushes([(&first, None), (&last, None)])?;
             }
             (Backdrop::Glass, Some(back)) => {
-                let over = look.map_or(t.tint, |l| glass::body(t.tint, &l));
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(over))?.cast()?;
+                let (tint, [first, last]) = self.paint(t.tint, |k| look.map_or(k, |l| glass::body(k, &l)))?;
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&back, Some(&tint))?;
+                self.shoulders.set_brushes([(&back, Some(&first)), (&back, Some(&last))])?;
             }
             (Backdrop::Solid, _) => {
-                let back: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
+                let (back, [first, last]) = self.paint(t.tint, |k| k)?;
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(None::<&CompositionBrush>)?;
-                self.shoulders.set_brushes(&back, None)?;
+                self.shoulders.set_brushes([(&first, None), (&last, None)])?;
             }
         }
         Ok(())
@@ -916,6 +939,37 @@ mod tests {
             show(None, 150);
         }
         assert!(wrong.is_empty(), "(rested, gap, seen): {wrong:?}");
+    }
+
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_a_washs_ends_run_into_its_middle() {
+        let (stage, mut v) = Stage::new();
+        let blue = Rgba(0, 0, 200, 255);
+        let wash = Wash { middle: Some(blue), ends: [Some(RED), None], reach: 0.3, strength: 1.0 };
+        assert!(v.set_wash(Some(wash), false) && !v.set_wash(Some(wash), false));
+        let size = Vector2 { x: W as f32, y: H as f32 };
+        let at = |x: i32| {
+            let k = ((H / 2 * W + x) * 4) as usize;
+            let px = crate::tools::capture::grab(stage.at).unwrap().px;
+            (px[k + 2], px[k])
+        };
+        // On its own, and between shoulders, which have an end's colour each.
+        for (hang, shoulder) in [(None, 0.0), (Some(Edge::Bottom), 10.0)] {
+            v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
+            v.set_shape(size, Vector2 { x: 0.0, y: 0.0 }, 0.0, hang, shoulder, false).unwrap();
+            wait(400);
+            let seen = [12, W * 15 / 100, W / 2, W - 13].map(at);
+            println!("{seen:?}");
+            assert!(seen[0].0 > 235 && seen[0].1 < 20, "red at the start: {seen:?}");
+            assert!((90..165).contains(&seen[1].0) && (60..140).contains(&seen[1].1), "half way: {seen:?}");
+            assert!(seen[2..].iter().all(|s| s.0 < 8 && s.1 > 190), "blue from there on: {seen:?}");
+        }
+        // Taken off, it is the theme's colour again.
+        v.set_wash(None, false);
+        v.set_theme(&solid(RED)).unwrap();
+        wait(400);
+        assert_eq!(at(W / 2), (255, 0));
     }
 
     #[test]
