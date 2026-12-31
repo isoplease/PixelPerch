@@ -310,6 +310,14 @@ impl Host {
         self.cfg.quotas().into_iter().map(row).collect()
     }
 
+    /// The pointer came to the item on dock `i`. Where Claude has no limits it
+    /// is asked again: the user may just have signed in.
+    pub(super) fn look_at_quotas(&mut self, i: usize) {
+        self.claude.looked_at();
+        self.claude.ask_if_due(&self.tx);
+        self.show_quotas(i);
+    }
+
     /// Opens the list beside the item on dock `i`.
     pub(super) fn show_quotas(&mut self, i: usize) {
         let Some(anchor) = self.bars[i].part_on_screen(BarHit::Quotas) else { return };

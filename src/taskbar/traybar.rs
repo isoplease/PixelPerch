@@ -477,7 +477,7 @@ impl Host {
             BarHit::Media(k) => self.media.tip(k),
             BarHit::Devices => self.devices.tip(),
             // Their list says more than a tip could.
-            BarHit::Quotas => return self.show_quotas(i),
+            BarHit::Quotas => return self.look_at_quotas(i),
             // While its speed shows, that is the tip.
             BarHit::Net if self.speed.is_some() => return,
             BarHit::Net => self.speed_tip(None),

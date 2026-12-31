@@ -348,7 +348,8 @@ copies ask the newest release for `update-arm64.json`.
   or use Claude Code's sign-in token ourselves**: other programs may not. The
   status line's `rate_limits` was passed over: it needs a script in the user's
   settings and runs in the terminal only. It draws with `codex.rs`. When there are
-  no limits the dock shows "?" and the list says why (`Trouble`).
+  no limits the dock shows "?" and the list says why (`Trouble`), and the pointer on it asks
+  again (`looked_at`): after signing in nobody waits out the pause between askings.
   `cargo test live_claude -- --ignored --nocapture` asks the real one.
 - **OpenCode Go's limits and DeepSeek's balance** (`keyed.rs`, `[taskbar] opencode`,
   `deepseek`, off at first): each service's own documented address, asked with a key
