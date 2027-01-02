@@ -7,6 +7,8 @@ use crate::widgets::timer::now_ms;
 /// where nothing can answer, it isn't asked all day long.
 const AGAIN_MS: u64 = 5 * 60_000;
 const LATEST_MS: u64 = 40 * 60_000;
+/// Looking at it asks again at most this often.
+const LOOK_MS: u64 = 15_000;
 /// Without a newer answer the last one goes after this long.
 const OLD_MS: u64 = 60 * 60_000;
 
@@ -56,6 +58,18 @@ impl<T: PartialEq> Asked<T> {
     pub fn try_again(&mut self) {
         if self.failed > 0 || self.last.is_none() {
             (self.asked, self.failed) = (None, 0);
+        }
+    }
+
+    /// Somebody looks and there is no answer: it is due now, unless it was
+    /// asked a moment ago. What failed may work since, as after signing in.
+    pub fn looked_at(&mut self) {
+        self.looked_at_time(now_ms());
+    }
+
+    fn looked_at_time(&mut self, now: u64) {
+        if self.at(now).is_none() && self.asked.is_some_and(|t| now.saturating_sub(t) >= LOOK_MS) {
+            self.asked = None;
         }
     }
 
@@ -109,6 +123,24 @@ mod tests {
         assert!(!a.is_due(LATEST_MS - 1) && a.is_due(LATEST_MS));
         a.take_at(Some(1), 0);
         assert!(a.is_due(AGAIN_MS));
+    }
+
+    #[test]
+    fn a_look_asks_again_only_where_there_is_no_answer() {
+        let mut a = Asked::default();
+        a.follow(Some(0));
+        for _ in 0..9 {
+            a.take_at(None, 0);
+        }
+        a.asked = Some(0);
+        a.looked_at_time(LOOK_MS - 1);
+        assert!(!a.is_due(LOOK_MS - 1), "just asked");
+        a.looked_at_time(LOOK_MS);
+        assert!(a.is_due(LOOK_MS));
+        a.asked = Some(LOOK_MS);
+        a.take_at(Some(1), LOOK_MS);
+        a.looked_at_time(3 * LOOK_MS);
+        assert!(!a.is_due(3 * LOOK_MS), "there is an answer");
     }
 
     #[test]

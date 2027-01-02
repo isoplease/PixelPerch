@@ -81,6 +81,10 @@ impl Claude {
         self.limits.try_again();
     }
 
+    pub fn looked_at(&mut self) {
+        self.limits.looked_at();
+    }
+
     /// Takes an answer; true when the dock is to draw it.
     pub fn take(&mut self, news: News) -> bool {
         if !self.limits.is_on() {
