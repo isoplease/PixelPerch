@@ -15,7 +15,7 @@ use super::tray::click::{TrayClick, post_click};
 use super::tray::host::Icon;
 use super::tray::parse::TrayId;
 use super::tray::settings::{self, IconSetting};
-use super::tray::{in_order, is_mic_sign, order_key, sign_page, split_icons};
+use super::tray::{can_choose, choose, in_order, is_mic_sign, order_key, sign_page, split_icons, stays};
 use super::tuck::{menu_against, rect_of};
 use super::hide::Place;
 use super::{Host, TIMER_TRAY_MENU, clock, icons, media};
@@ -47,6 +47,11 @@ fn guid_of(id: TrayId) -> Option<u128> {
         TrayId::Guid(g) => Some(g),
         TrayId::Window(..) => None,
     }
+}
+
+/// Whether Windows' own settings keep `icon` on the taskbar.
+fn on_windows_bar(s: &[IconSetting], icon: &Icon) -> bool {
+    settings::is_promoted(s, guid_of(icon.id), icon.uid, &icon.exe)
 }
 
 fn cursor() -> (i32, i32) {
@@ -113,7 +118,8 @@ impl Host {
             view.ids = ids;
         }
         let s = &view.settings;
-        let (shown, more) = split_icons(&all, |i| settings::is_promoted(s, guid_of(i.id), i.uid, &i.exe));
+        let cfg = &self.cfg;
+        let (shown, more) = split_icons(&all, |i| stays(&order_key(i), on_windows_bar(s, i), &cfg.tray_shown, &cfg.tray_hidden));
         let shown = in_order(shown, &self.cfg.tray_order);
         let more = in_order(more, &self.cfg.tray_order);
         view.mic_use = shown.iter().find(|i| is_mic_sign(i.id)).map(|i| i.tip.clone());
@@ -240,6 +246,53 @@ impl Host {
         }
     }
 
+    /// Shift and the right button on dock `i`'s tray icon `k`.
+    pub(super) fn place_menu_at(&mut self, i: usize, k: usize) {
+        if let Some(icon) = self.tray_view.shown.get(k).cloned() {
+            self.place_menu(i, &icon);
+        }
+    }
+
+    /// The menu that keeps an icon on the dock or under "^". A plain right
+    /// click is the app's own, whose menu can't be added to.
+    fn place_menu(&mut self, i: usize, icon: &Icon) {
+        if i >= self.bars.len() || !can_choose(icon) {
+            return;
+        }
+        let anchor = self.icon_anchor(i, icon);
+        if self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow) {
+            self.close_flyout();
+        }
+        self.tray_icon_menu(i, icon, anchor, false);
+    }
+
+    /// Where a menu of `icon` opens on dock `i`: at the icon, or at "^".
+    fn icon_anchor(&self, i: usize, icon: &Icon) -> Option<RectI> {
+        let on_dock = self.tray_view.shown.iter().position(|s| s.id == icon.id);
+        self.bars[i].part_on_screen(on_dock.map_or(BarHit::Chevron, BarHit::Tray))
+    }
+
+    /// Whether `icon` is on the dock now; `None` when that can't be chosen.
+    pub(super) fn icon_stays(&self, icon: &Icon) -> Option<bool> {
+        can_choose(icon).then(|| self.tray_view.shown.iter().any(|s| s.id == icon.id))
+    }
+
+    /// Keeps the tray icon `id` on the dock (`on`) or under "^".
+    pub(super) fn keep_icon(&mut self, id: TrayId, on: bool) {
+        let view = &self.tray_view;
+        // Its app may have gone while the menu was up.
+        let Some(icon) = view.shown.iter().chain(&view.more).find(|i| i.id == id) else { return };
+        let windows = on_windows_bar(&view.settings, icon);
+        let (shown, hidden) = choose(&order_key(icon), on, windows, &self.cfg.tray_shown, &self.cfg.tray_hidden);
+        for (key, now, before) in [("tray_shown", &shown, &self.cfg.tray_shown), ("tray_hidden", &hidden, &self.cfg.tray_hidden)] {
+            if now != before {
+                self.save(key, &crate::settings::edit::toml_array(now));
+            }
+        }
+        (self.cfg.tray_shown, self.cfg.tray_hidden) = (shown, hidden);
+        self.on_tray_changed();
+    }
+
     /// Passes a button message on an icon on dock `i` to its app as Windows does.
     fn tray_click(&mut self, i: usize, icon: &Icon, msg: u32) {
         let click = match msg {
@@ -280,9 +333,8 @@ impl Host {
         }
         let Some(i) = (bar < self.bars.len()).then_some(bar).or_else(|| self.main_bar()) else { return };
         if click == TrayClick::Right {
-            let on_dock = self.tray_view.shown.iter().position(|s| s.id == icon.id);
-            let anchor = self.bars[i].part_on_screen(on_dock.map_or(BarHit::Chevron, BarHit::Tray));
-            self.silent_menu(i, icon, anchor);
+            let anchor = self.icon_anchor(i, icon);
+            self.tray_icon_menu(i, icon, anchor, true);
         } else if click == TrayClick::Left {
             crate::controls::system::open(&icon.exe);
         }
@@ -394,14 +446,17 @@ impl Host {
         waits_for_menu(super::buttons::now_ms().saturating_sub(at), || menu_against(r, b.monitor.rect))
     }
 
-    /// A button message in the "^" flyout (client px).
-    pub(super) fn overflow_click(&mut self, msg: u32, lp: windows::Win32::Foundation::LPARAM) {
+    /// A button message in the "^" flyout (client px), with Shift held or not.
+    pub(super) fn overflow_click(&mut self, msg: u32, shift: bool, lp: windows::Win32::Foundation::LPARAM) {
         let Some(f) = self.flyout.as_ref() else { return };
         let bar = f.bar;
         let (px, py) = point(lp);
         let (x, y) = f.flyout.to_dip(px, py);
         let cells = flyout::overflow_cells(f.tray.len());
         if let Some(icon) = flyout::menu_hit(&cells, x, y).and_then(|k| f.tray.get(k).cloned()) {
+            if shift && msg == WM_RBUTTONUP {
+                return self.place_menu(bar, &icon);
+            }
             self.tray_menu = (msg == WM_RBUTTONUP).then(super::buttons::now_ms);
             self.tray_click(bar, &icon, msg);
         }

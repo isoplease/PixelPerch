@@ -518,6 +518,8 @@ Show Windows taskbar	Mostrar barra de tareas de Windows
 Show Windows' taskbar	Mostrar la barra de tareas de Windows
 Show desktop	Mostrar escritorio
 Show hidden icons	Mostrar iconos ocultos
+Always show on the dock	Mostrar siempre en el dock
+Hide under ^	Ocultar bajo ^
 Show it	Mostrar
 Show notch	Mostrar muesca
 Show notifications	Mostrar notificaciones

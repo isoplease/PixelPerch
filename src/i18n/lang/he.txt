@@ -573,6 +573,8 @@ Show Windows taskbar	הצג את שורת המשימות של Windows
 Show Windows' taskbar	הצג את שורת המשימות של Windows
 Show desktop	הצג את שולחן העבודה
 Show hidden icons	הצג סמלים מוסתרים
+Always show on the dock	הצג תמיד בתחנת העגינה
+Hide under ^	הסתר תחת ^
 Show it	הצג
 Show notch	הצג את האי
 Show notifications	הצג הודעות

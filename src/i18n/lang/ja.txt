@@ -518,6 +518,8 @@ Show Windows taskbar	Windows タスクバーを表示
 Show Windows' taskbar	Windows のタスクバーを表示
 Show desktop	デスクトップの表示
 Show hidden icons	隠れているインジケーターを表示
+Always show on the dock	ドックに常に表示
+Hide under ^	^ の中に隠す
 Show it	ファイルを表示
 Show notch	ノッチを表示
 Show notifications	通知を表示

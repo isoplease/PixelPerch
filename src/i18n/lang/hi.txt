@@ -518,6 +518,8 @@ Show Windows taskbar	Windows टास्कबार दिखाएँ
 Show Windows' taskbar	Windows का टास्कबार दिखाएँ
 Show desktop	डेस्कटॉप दिखाएँ
 Show hidden icons	छिपे हुए आइकन दिखाएँ
+Always show on the dock	डॉक पर हमेशा दिखाएँ
+Hide under ^	^ के नीचे छिपाएँ
 Show it	फ़ोल्डर में दिखाएँ
 Show notch	नॉच दिखाएँ
 Show notifications	सूचनाएँ दिखाएँ

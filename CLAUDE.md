@@ -257,6 +257,12 @@ copies ask the newest release for `update-arm64.json`.
   An app that ends or starts again without removing its icon leaves a dead one:
   `apply_among_living` clears those away when an icon is added, `sweep` every
   five seconds.
+- **Which tray icons stay on the dock** (`stays` and `choose` in `tray/mod.rs`, the
+  fork's own): Windows' own choice, read from its registry, unless the icon is in
+  `[taskbar] tray_shown` or `tray_hidden`, by `order_key`. Nothing is written to
+  Windows' settings. What agrees with Windows is in neither list. The menu for it
+  opens with Shift and the right button (`place_menu`): a plain right click is the
+  app's own menu, which can't be added to. An app that can't be reached gets ours at once.
 - **Space previews** (`preview/handler.rs`): pictures and text are drawn by
   us; any other file goes to the preview handler Windows has for its kind
   (the one Explorer's Alt+P pane uses), nothing named. Out of process only

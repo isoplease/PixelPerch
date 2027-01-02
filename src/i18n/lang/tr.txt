@@ -539,6 +539,8 @@ Show Windows taskbar	Windows görev çubuğunu göster
 Show Windows' taskbar	Windows görev çubuğunu göster
 Show desktop	Masaüstünü göster
 Show hidden icons	Gizli simgeleri göster
+Always show on the dock	Dock'ta sürekli göster
+Hide under ^	^ altına gizle
 Show it	Göster
 Show notch	Çentiği göster
 Show notifications	Bildirimleri göster
