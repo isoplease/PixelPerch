@@ -76,7 +76,8 @@ pub enum MenuOf {
     More,
     /// Right click on the dock itself.
     Dock,
-    /// Right click on a tray icon whose app can't be reached.
+    /// Shift and right click on a tray icon, or a right click on one whose app
+    /// can't be reached.
     Tray(TrayId),
     /// The keyboard languages.
     Lang,

@@ -518,6 +518,8 @@ Show Windows taskbar	Windows 작업 표시줄 표시
 Show Windows' taskbar	Windows 작업 표시줄 표시
 Show desktop	바탕 화면 보기
 Show hidden icons	숨겨진 아이콘 표시
+Always show on the dock	독에 항상 표시
+Hide under ^	^ 아래에 숨기기
 Show it	폴더에서 보기
 Show notch	노치 표시
 Show notifications	알림 표시

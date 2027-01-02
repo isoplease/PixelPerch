@@ -3,7 +3,7 @@
 //! window animates to.
 
 use windows::Win32::Foundation::{LPARAM, LRESULT, RECT, WPARAM};
-use windows::Win32::System::SystemServices::MK_LBUTTON;
+use windows::Win32::System::SystemServices::{MK_LBUTTON, MK_SHIFT};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_HOVER, TME_LEAVE};
@@ -19,6 +19,7 @@ use super::jumplist::{self, JumpAction};
 use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
+use super::tray::parse::TrayId;
 use super::{Host, LANG_MS, TIMER_FADE, TIMER_LANG, TIMER_SPACER, TIMER_TRAY_MENU, WM_MOUSEHOVER, WM_MOUSELEAVE, badges, icons, lang, point, quotas, relaunch, track_leave, winwatch};
 use crate::config::{BarApps, BarHide, Rgba, TabsAt};
 use crate::events::AppEvent;
@@ -305,6 +306,8 @@ pub(super) enum MenuCmd {
     SetAutohide(bool),
     /// Start this program (one already running then shows itself).
     Start(String),
+    /// Keeps this tray icon on the dock, or under "^".
+    KeepIcon(TrayId, bool),
     /// Type with this keyboard layout.
     Language(isize),
     /// Moves one of the island's tabs to the dock, or back.
@@ -818,10 +821,22 @@ impl Host {
         self.toggle_menu(i, MenuOf::Dock, items, Some(anchor), flyout::MENU_W);
     }
 
-    /// Right click on a tray icon whose app can't be reached for its own menu.
-    pub(super) fn silent_menu(&mut self, i: usize, icon: &Icon, anchor: Option<RectI>) {
-        let open = MenuItem::item(tr("Open").into(), Some(GLYPH_OPEN), None, false, MenuCmd::Start(icon.exe.clone()));
-        self.toggle_menu(i, MenuOf::Tray(icon.id), vec![open], anchor, flyout::MENU_W);
+    /// Our own menu of a tray icon: where it stays, and with `open` (its app
+    /// can't be reached for its own menu) its program too.
+    pub(super) fn tray_icon_menu(&mut self, i: usize, icon: &Icon, anchor: Option<RectI>, open: bool) {
+        let mut items = Vec::new();
+        // Under "^" the icons are gone once this opens: it says whose it is.
+        if let Some(name) = icon.tip.lines().next().filter(|n| !n.trim().is_empty()) {
+            items.push(MenuItem::header(name.into()));
+        }
+        if open {
+            items.push(MenuItem::item(tr("Open").into(), Some(GLYPH_OPEN), None, false, MenuCmd::Start(icon.exe.clone())));
+        }
+        if let Some(stays) = self.icon_stays(icon) {
+            let (label, glyph) = if stays { (tr("Hide under ^"), GLYPH_UNPIN) } else { (tr("Always show on the dock"), GLYPH_PIN) };
+            items.push(MenuItem::item(label.into(), Some(glyph), None, false, MenuCmd::KeepIcon(icon.id, !stays)));
+        }
+        self.toggle_menu(i, MenuOf::Tray(icon.id), items, anchor, flyout::MENU_TASK_W);
     }
 
     /// Opens a glass menu beside `anchor`, or closes it when it's already
@@ -946,6 +961,7 @@ impl Host {
                 }
             }
             MenuCmd::Run(c) => self.tx.send(AppEvent::Run(c)),
+            MenuCmd::KeepIcon(id, on) => self.keep_icon(id, on),
             MenuCmd::Start(exe) => crate::controls::system::open(&exe),
             MenuCmd::SetAutohide(on) => {
                 if on && self.cfg.room_stops_hiding() {
@@ -1229,7 +1245,7 @@ impl Host {
                 }
             }
             WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_RBUTTONUP if self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow) => {
-                self.overflow_click(msg, lp);
+                self.overflow_click(msg, wp.0 & MK_SHIFT.0 as usize != 0, lp);
             }
             WM_LBUTTONUP if self.flyout.as_ref().is_some_and(|f| f.icons.is_some()) => self.icon_panel_click(lp),
             WM_LBUTTONUP if self.flyout.as_ref().is_some_and(|f| f.quotas.is_some()) => self.quotas_click(lp),

@@ -66,6 +66,31 @@ pub fn order_key<I>(icon: &store::TrayIcon<I>) -> String {
     }
 }
 
+/// Whether the person can say where an icon goes: not for Windows' own signs,
+/// nor for one that can't be told from others after its app starts again.
+pub fn can_choose<I>(icon: &store::TrayIcon<I>) -> bool {
+    windows_sign(icon.id).is_none() && (matches!(icon.id, parse::TrayId::Guid(_)) || !icon.exe.is_empty())
+}
+
+/// Whether the icon known by `key` stays on the dock: as chosen there, else as
+/// Windows has it (`windows`).
+pub fn stays(key: &str, windows: bool, shown: &[String], hidden: &[String]) -> bool {
+    let has = |list: &[String]| list.iter().any(|k| k == key);
+    has(shown) || (windows && !has(hidden))
+}
+
+/// The lists of icons shown and hidden against Windows' choice, once `key` is
+/// to be on the dock (`on`) or not. What Windows says too is in neither, so a
+/// change made there counts again.
+pub fn choose(key: &str, on: bool, windows: bool, shown: &[String], hidden: &[String]) -> (Vec<String>, Vec<String>) {
+    let without = |list: &[String]| list.iter().filter(|k| *k != key).cloned().collect::<Vec<_>>();
+    let (mut shown, mut hidden) = (without(shown), without(hidden));
+    if on != windows {
+        if on { &mut shown } else { &mut hidden }.push(key.to_string());
+    }
+    (shown, hidden)
+}
+
 /// `icons` in the dragged `order`; icons not in it follow, as they came.
 pub fn in_order<I>(icons: Vec<store::TrayIcon<I>>, order: &[String]) -> Vec<store::TrayIcon<I>> {
     let mut keyed: Vec<(usize, store::TrayIcon<I>)> = icons.into_iter().map(|i| (order.iter().position(|k| *k == order_key(&i)).unwrap_or(usize::MAX), i)).collect();
@@ -99,6 +124,32 @@ mod tests {
         assert_eq!(order_key(&TrayIcon { id: TrayId::Window(99, 7), ..by_app.clone() }), order_key(&by_app));
         let by_guid = TrayIcon { id: TrayId::Guid(0xAB), ..by_app };
         assert_eq!(order_key(&by_guid), "{000000000000000000000000000000ab}");
+    }
+
+    #[test]
+    fn an_icon_goes_where_it_was_put_and_else_where_windows_has_it() {
+        let none: Vec<String> = Vec::new();
+        assert!(stays("a", true, &none, &none) && !stays("a", false, &none, &none));
+        for windows in [true, false] {
+            for on in [true, false] {
+                let (shown, hidden) = choose("a", on, windows, &none, &none);
+                assert_eq!(stays("a", windows, &shown, &hidden), on);
+                // Put back, nothing is kept and Windows decides again.
+                assert_eq!(choose("a", windows, windows, &shown, &hidden), (none.clone(), none.clone()));
+            }
+        }
+        // The others stay as they are.
+        let (shown, hidden) = choose("a", true, false, &["b".to_string()], &["a".to_string(), "c".into()]);
+        assert_eq!((shown, hidden), (vec!["b".to_string(), "a".into()], vec!["c".to_string()]));
+    }
+
+    #[test]
+    fn windows_signs_and_icons_without_a_program_cant_be_put_anywhere() {
+        let chat = TrayIcon { exe: "chat.exe".into(), ..icon(1, false) };
+        assert!(can_choose(&chat));
+        assert!(!can_choose(&icon(1, false)));
+        assert!(can_choose(&TrayIcon { id: TrayId::Guid(0xAB), ..icon(1, false) }));
+        assert!(!can_choose(&TrayIcon { id: TrayId::Guid(FAMILY << 32 | u128::from(MIC)), ..chat }));
     }
 
     #[test]

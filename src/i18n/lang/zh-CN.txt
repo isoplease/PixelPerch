@@ -518,6 +518,8 @@ Show Windows taskbar	显示 Windows 任务栏
 Show Windows' taskbar	显示 Windows 任务栏
 Show desktop	显示桌面
 Show hidden icons	显示隐藏的图标
+Always show on the dock	始终显示在程序坞上
+Hide under ^	隐藏到 ^ 下
 Show it	显示文件
 Show notch	显示刘海
 Show notifications	显示通知

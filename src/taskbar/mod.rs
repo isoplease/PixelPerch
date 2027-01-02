@@ -78,7 +78,7 @@ use std::collections::{HashMap, VecDeque};
 
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Power::{HPOWERNOTIFY, RegisterPowerSettingNotification, UnregisterPowerSettingNotification};
-use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_CONTROL, MK_LBUTTON};
+use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, MK_CONTROL, MK_LBUTTON, MK_SHIFT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_HOVER, TME_LEAVE, TRACKMOUSEEVENT, TRACKMOUSEEVENT_FLAGS, TrackMouseEvent, VK_LWIN};
 
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -1772,6 +1772,7 @@ impl Host {
                 match right_menu(self.bars[i].hit(x, y)) {
                     RightMenu::WinX => send_keys(&WIN_X),
                     RightMenu::Task(g) => self.task_menu(i, g),
+                    RightMenu::Tray(k) if wp.0 & MK_SHIFT.0 as usize != 0 => self.place_menu_at(i, k),
                     RightMenu::Tray(k) => self.click_tray(i, k, msg),
                     RightMenu::Tabs(k) => self.tabs_menu(i, k),
                     RightMenu::Nothing => {}

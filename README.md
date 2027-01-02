@@ -300,6 +300,11 @@ and PixelPerch's dock.
 **Add spacer**. Drag it like an app. Its own right-click menu has four sizes and
 takes it away; Ctrl and the wheel over it make it any size.
 
+**Keep a tray icon in sight**: hold Shift, right-click it under **^** or on the
+dock, and choose **Always show on the dock** or **Hide under ^**. Windows' own
+settings needn't be opened for it. A right click without Shift opens the app's
+own menu, as ever.
+
 Drag apps, tray icons, and the network, sound, battery or clock buttons to
 reorder them; the new order is kept. Drop a file on an app to open it there.
 Right-click the Start button for Windows' quick links menu (as Win+X), and an
