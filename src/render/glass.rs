@@ -72,10 +72,24 @@ impl Look {
     /// The light's colour, and how much stronger it shines for it: a colour is
     /// darker than white and would hardly show.
     fn light(&self) -> (Rgba, f32) {
-        match self.cfg.rim_color {
-            Some(c) => (c, COLOURED),
-            None => (Rgba(0xFF, 0xFF, 0xFF, 0xFF), 1.0),
-        }
+        coloured(self.cfg.rim_color)
+    }
+
+    /// The pointer's light: its colour, else the rim's, and how strong. It has
+    /// a strength of its own, so a faint rim can light up brightly.
+    fn glint(&self) -> Option<(Rgba, f32)> {
+        let on = self.cfg.rim != Rim::None && self.cfg.pointer && self.cfg.pointer_strength > 0.0;
+        on.then(|| {
+            let (colour, more) = coloured(self.cfg.pointer_color.or(self.cfg.rim_color));
+            (colour, self.cfg.pointer_strength / 88.0 * more)
+        })
+    }
+}
+
+fn coloured(c: Option<Rgba>) -> (Rgba, f32) {
+    match c {
+        Some(c) => (c, COLOURED),
+        None => (Rgba(0xFF, 0xFF, 0xFF, 0xFF), 1.0),
     }
 }
 
@@ -475,10 +489,10 @@ impl Piece {
         p.strokes.push(stroke(&line.cast()?, dip, &rim)?);
         p.line = Some(line);
         all.Children()?.InsertAtTop(&rim)?;
-        if look.cfg.pointer {
+        if let Some(light) = look.glint() {
             let glint = lines()?;
             let b = c.CreateRadialGradientBrush()?;
-            fill_stops(c, &b.cast()?, GLINT, line_light)?;
+            fill_stops(c, &b.cast()?, GLINT, light)?;
             b.SetEllipseCenter(FAR)?;
             p.strokes.push(stroke(&b.cast()?, GLINT_LINE, &glint)?);
             all.Children()?.InsertAtTop(&glint)?;
@@ -562,7 +576,7 @@ impl Light {
         outline: &CompositionGeometry,
         shoulders: &Shoulders,
     ) -> Result<Option<Light>> {
-        if look.edge() <= 0.0 {
+        if look.edge() <= 0.0 && look.glint().is_none() {
             return Ok(None);
         }
         let body = Piece::new(c, &look, island, outline, On::Glass)?;
@@ -683,6 +697,24 @@ mod tests {
         assert_eq!(look(GlassCfg { rim: Rim::Sheen, edge_light: 0.0, ..plain }).edge(), 0.0);
         // A colour alone is no rim.
         assert_eq!(look(GlassCfg { rim_color: Some(Rgba(255, 0, 0, 255)), ..plain }).edge(), 0.0);
+    }
+
+    #[test]
+    fn the_pointers_light_has_its_own_colour_and_strength() {
+        let (red, green) = (Rgba(255, 0, 0, 255), Rgba(0, 255, 0, 255));
+        let plain = GlassCfg { rim: Rim::Sheen, ..GlassCfg::default() };
+        let glint = |cfg| Look { cfg, dark: true, solid: 0.75 }.glint();
+        // Without a colour of its own it is the rim's, and white without either.
+        assert_eq!(glint(plain).unwrap().0, Rgba(255, 255, 255, 255));
+        assert_eq!(glint(GlassCfg { rim_color: Some(red), ..plain }).unwrap().0, red);
+        assert_eq!(glint(GlassCfg { rim_color: Some(red), pointer_color: Some(green), ..plain }).unwrap().0, green);
+        // As strong as it says, however faint the rim is.
+        let full = glint(plain).unwrap().1;
+        assert_eq!(glint(GlassCfg { edge_light: 0.0, ..plain }).unwrap().1, full);
+        assert!((glint(GlassCfg { pointer_strength: 50.0, ..plain }).unwrap().1 - full / 2.0).abs() < 1e-6);
+        for none in [GlassCfg { pointer_strength: 0.0, ..plain }, GlassCfg { pointer: false, ..plain }, GlassCfg { rim: Rim::None, ..plain }] {
+            assert_eq!(glint(none), None);
+        }
     }
 
     #[test]

@@ -58,7 +58,9 @@ than the line. A full-width dock's rim has no line across its ends (`run_on`): t
 along it go on past the screen, as the owner asked. Our
 windows end with the glass, so the soft halo falls inwards. Plain themes have none of
 it. `rim_color` colours the whole rim, a little stronger than white (`COLOURED`), and
-the dock's own fine line with it. Grain was tried and taken out: the owner found it
+the dock's own fine line with it. The pointer's light (`Look::glint`) is `pointer_color`,
+else the rim's, and as strong as `pointer_strength` says whatever `edge_light` is, so a
+faint rim can light up brightly. Grain was tried and taken out: the owner found it
 ugly; `noise` in a file is still read, and ignored. As it comes, nothing is added and no effect is made. The looks are OpenTaskbar's
 (MIT): keep its notice in `render/glass.rs`. `cargo test live_glass --
 --ignored --nocapture --test-threads=1` shows them all (they share a place on
@@ -426,7 +428,7 @@ copies ask the newest release for `update-arm64.json`.
   the weaker `clock_strength` makes it, the more of the usual bubble shows instead;
   the time and the date have the theme's text until they get their own. `clock_fit` keeps the text inside the dock.
   `[island] clock_size` is the island's clock, not this one.
-- **Colours of the user's own** (`rim_color`, `start_color`, `search_color`, `media_color`, `clock_*color`,
+- **Colours of the user's own** (`rim_color`, `pointer_color`, `start_color`, `search_color`, `media_color`, `clock_*color`,
   `color*`): `""` is none. In Settings they are `Control::Colour`, with the picker in
   `settings/colour.rs`; the window's one text field is the picker's code. It also offers ready
   colours, and the ones already in use anywhere (`used_colours` finds each `Control::Colour` by itself).

@@ -406,6 +406,10 @@ Glass edge light	Свет на краю стекла
 How bright the rim is	Насколько яркая кромка
 Cursor edge reflection	Отблеск у курсора
 The rim lights up near the pointer	Кромка светится рядом с указателем
+Cursor reflection colour	Цвет отблеска у курсора
+Without one, the rim's colour	Если не выбран, цвет кромки
+Cursor reflection strength	Сила отблеска у курсора
+How bright the rim gets near the pointer	Насколько ярко кромка светится рядом с указателем
 Glass blur	Размытие стекла
 More is milkier, like frosted glass	Чем больше, тем молочнее, как матовое стекло
 Glass vibrancy	Насыщенность стекла

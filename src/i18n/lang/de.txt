@@ -406,6 +406,10 @@ Glass edge light	Licht am Glasrand
 How bright the rim is	Wie hell der Rand ist
 Cursor edge reflection	Randreflexion am Zeiger
 The rim lights up near the pointer	Der Rand leuchtet nahe am Zeiger auf
+Cursor reflection colour	Farbe der Zeigerreflexion
+Without one, the rim's colour	Ohne eigene die Randfarbe
+Cursor reflection strength	Stärke der Zeigerreflexion
+How bright the rim gets near the pointer	Wie hell der Rand nahe am Zeiger wird
 Glass blur	Glas-Unschärfe
 More is milkier, like frosted glass	Mehr wirkt milchiger, wie Milchglas
 Glass vibrancy	Farbkraft des Glases

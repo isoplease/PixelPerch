@@ -408,6 +408,10 @@ Glass edge light	Ánh sáng viền kính
 How bright the rim is	Viền sáng đến mức nào
 Cursor edge reflection	Phản chiếu gần con trỏ
 The rim lights up near the pointer	Viền sáng lên khi con trỏ ở gần
+Cursor reflection colour	Màu phản chiếu của con trỏ
+Without one, the rim's colour	Nếu không chọn, dùng màu viền
+Cursor reflection strength	Độ mạnh phản chiếu của con trỏ
+How bright the rim gets near the pointer	Viền sáng đến mức nào khi con trỏ ở gần
 Glass blur	Độ mờ của kính
 More is milkier, like frosted glass	Càng cao càng trắng đục, như kính mờ
 Glass vibrancy	Độ rực của kính

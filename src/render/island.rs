@@ -1088,6 +1088,7 @@ mod tests {
             ("gradient", lit(Rim::Gradient)),
             ("halo", lit(Rim::Halo)),
             ("pointer", GlassCfg { pointer: true, ..lit(Rim::Sheen) }),
+            ("green pointer", GlassCfg { edge_light: 0.0, pointer: true, pointer_color: Some(Rgba(0x3D, 0xDC, 0x97, 0xFF)), ..lit(Rim::Sheen) }),
             ("red sheen", GlassCfg { rim_color: Some(RED), ..lit(Rim::Sheen) }),
             ("red gradient", GlassCfg { rim_color: Some(RED), ..lit(Rim::Gradient) }),
             ("red halo", GlassCfg { rim_color: Some(RED), ..lit(Rim::Halo) }),

@@ -1834,7 +1834,7 @@ mod tests {
 
     #[test]
     fn an_opened_picker_is_all_in_view() {
-        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Appearance", "taskbar", "clock_color"), ("Appearance", "taskbar", "clock_date_color"), ("Appearance", "taskbar", "color_end"), ("Taskbar", "taskbar", "start_color"), ("Music", "music", "progress_color")] {
+        for (title, table, key) in [("Appearance", "glass", "rim_color"), ("Appearance", "glass", "pointer_color"), ("Appearance", "taskbar", "clock_color"), ("Appearance", "taskbar", "clock_date_color"), ("Appearance", "taskbar", "color_end"), ("Taskbar", "taskbar", "start_color"), ("Music", "music", "progress_color")] {
             let mut v = view(title, Pointer::default());
             v.picker = Some(Picker::new(table, key, Some(Rgba(0xFB, 0x2A, 0x57, 0xFF))));
             v.show_picker();
@@ -1925,7 +1925,7 @@ mod tests {
         t.color = Some(Rgba(0x0C, 0x13, 0x2C, 0xFF));
         (t.color_start, t.color_end) = (Some(Rgba(0x4A, 0x0F, 0x2B, 0xFF)), Some(Rgba(0x4A, 0x0F, 0x2B, 0xFF)));
         t.start_color = Some(Rgba(0xFB, 0x2A, 0x57, 0xFF));
-        dock.scroll = 1010.0;
+        dock.scroll = 1138.0;
         drawn("settings-dock-colours", &dock);
         dock.picker = Some(Picker::new("taskbar", "color_start", dock.cfg.taskbar.color_start));
         dock.show_picker();

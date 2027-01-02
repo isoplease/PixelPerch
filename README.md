@@ -160,7 +160,8 @@ what is behind shows through the island and the dock.
 **Gradient rim** or **Soft halo**) and lights up near the pointer. **Blur** makes the
 glass milky like frosted glass, **vibrancy** takes the colours behind from grey to
 strong, and **readability** lets less shine through so words stay readable. The
-rim can have a colour of its own, picked or typed as a code. All of it is in **Settings, Appearance**; **Restore** puts it back. The
+rim can have a colour of its own, picked or typed as a code, and so can the light near
+the pointer, which has a strength of its own too. All of it is in **Settings, Appearance**; **Restore** puts it back. The
 looks follow [OpenTaskbar](https://github.com/alztrk/opentaskbar)'s glass (MIT).
 
 **When nothing is playing**, the closed island can show a clock, a thin line, an
