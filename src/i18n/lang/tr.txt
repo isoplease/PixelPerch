@@ -425,6 +425,10 @@ Glass edge light	Cam kenar ışığı
 How bright the rim is	Kenarın ne kadar parlak olduğu
 Cursor edge reflection	İmleç kenar yansıması
 The rim lights up near the pointer	Kenar, imlecin yakınında parlar
+Cursor reflection colour	İmleç yansıması rengi
+Without one, the rim's colour	Seçilmezse kenarın rengi
+Cursor reflection strength	İmleç yansıması şiddeti
+How bright the rim gets near the pointer	Kenarın imlecin yakınında ne kadar parladığı
 Glass blur	Cam bulanıklığı
 More is milkier, like frosted glass	Arttıkça buzlu cam gibi sütlü görünür
 Glass vibrancy	Cam canlılığı

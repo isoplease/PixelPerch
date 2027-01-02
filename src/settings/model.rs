@@ -322,6 +322,8 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Rim colour"), k!("For every glass rim; white without one"), colour("glass", "rim_color", |c| c.glass.rim_color)),
                 row(k!("Glass edge light"), k!("How bright the rim is"), slider("glass", "edge_light", 0.0, 100.0, 1.0, "%", |c| c.glass.edge_light)),
                 row(k!("Cursor edge reflection"), k!("The rim lights up near the pointer"), toggle("glass", "pointer", |c| c.glass.pointer)),
+                row(k!("Cursor reflection colour"), k!("Without one, the rim's colour"), colour("glass", "pointer_color", |c| c.glass.pointer_color)),
+                row(k!("Cursor reflection strength"), k!("How bright the rim gets near the pointer"), slider("glass", "pointer_strength", 0.0, glass::POINTER_STRENGTH_MAX, 5.0, "%", |c| c.glass.pointer_strength)),
                 row(k!("Glass blur"), k!("More is milkier, like frosted glass"), slider("glass", "blur", 0.0, glass::BLUR_MAX, 1.0, " px", |c| c.glass.blur)),
                 row(k!("Glass vibrancy"), k!("How strong the colours behind are: 0 is grey, 100 as they are"), slider("glass", "vibrancy", glass::VIBRANCY_MIN, glass::VIBRANCY_MAX, 5.0, "%", |c| c.glass.vibrancy)),
                 row(
@@ -1021,7 +1023,7 @@ mod tests {
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..13, 13..15, 15..16]);
         // The theme cards stand alone; the glass, the dock's colours, its clock, sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..13, 13..14, 14..19, 19..24, 24..29, 29..32]);
+        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..15, 15..16, 16..21, 21..26, 26..31, 31..34]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);

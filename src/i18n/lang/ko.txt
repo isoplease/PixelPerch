@@ -406,6 +406,10 @@ Glass edge light	유리 가장자리 빛
 How bright the rim is	가장자리의 밝기
 Cursor edge reflection	커서 가장자리 반사
 The rim lights up near the pointer	포인터 근처에서 가장자리가 빛납니다
+Cursor reflection colour	커서 반사 색
+Without one, the rim's colour	없으면 가장자리 색
+Cursor reflection strength	커서 반사 세기
+How bright the rim gets near the pointer	포인터 근처에서 가장자리가 얼마나 밝아지는지
 Glass blur	유리 흐림
 More is milkier, like frosted glass	높일수록 간유리처럼 뿌옇게 됩니다
 Glass vibrancy	유리 생동감

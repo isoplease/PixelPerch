@@ -406,6 +406,10 @@ Glass edge light	玻璃边缘亮度
 How bright the rim is	边缘有多亮
 Cursor edge reflection	光标边缘反光
 The rim lights up near the pointer	指针附近的边缘会亮起
+Cursor reflection colour	光标反光颜色
+Without one, the rim's colour	不选则用边缘颜色
+Cursor reflection strength	光标反光强度
+How bright the rim gets near the pointer	指针附近的边缘有多亮
 Glass blur	玻璃模糊
 More is milkier, like frosted glass	数值越大越朦胧，如同磨砂玻璃
 Glass vibrancy	玻璃鲜艳度

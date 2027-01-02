@@ -406,6 +406,10 @@ Glass edge light	Lumière du bord
 How bright the rim is	La luminosité du bord
 Cursor edge reflection	Reflet près du pointeur
 The rim lights up near the pointer	Le bord s'éclaire près du pointeur
+Cursor reflection colour	Couleur du reflet du pointeur
+Without one, the rim's colour	Sans couleur, celle du bord
+Cursor reflection strength	Intensité du reflet du pointeur
+How bright the rim gets near the pointer	La luminosité du bord près du pointeur
 Glass blur	Flou du verre
 More is milkier, like frosted glass	Plus il y en a, plus c'est laiteux, comme du verre dépoli
 Glass vibrancy	Vivacité du verre

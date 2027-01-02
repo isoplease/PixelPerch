@@ -406,6 +406,10 @@ Glass edge light	ガラスの縁の光
 How bright the rim is	縁の明るさ
 Cursor edge reflection	カーソル付近の反射
 The rim lights up near the pointer	ポインターの近くで縁が光ります
+Cursor reflection colour	カーソルの反射の色
+Without one, the rim's colour	選ばなければ縁の色
+Cursor reflection strength	カーソルの反射の強さ
+How bright the rim gets near the pointer	ポインターの近くで縁がどれだけ光るか
 Glass blur	ガラスのぼかし
 More is milkier, like frosted glass	上げるほど、すりガラスのように白く曇ります
 Glass vibrancy	ガラスの鮮やかさ

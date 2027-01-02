@@ -406,6 +406,10 @@ Glass edge light	ग्लास के किनारे की रोशन�
 How bright the rim is	किनारा कितना चमकीला है
 Cursor edge reflection	कर्सर के पास किनारे की चमक
 The rim lights up near the pointer	पॉइंटर के पास किनारा चमकता है
+Cursor reflection colour	कर्सर की चमक का रंग
+Without one, the rim's colour	न चुनने पर किनारे का रंग
+Cursor reflection strength	कर्सर की चमक की तीव्रता
+How bright the rim gets near the pointer	पॉइंटर के पास किनारा कितना चमकता है
 Glass blur	ग्लास ब्लर
 More is milkier, like frosted glass	ज़्यादा करने पर दूधिया, जैसे फ्रॉस्टेड ग्लास
 Glass vibrancy	ग्लास की जीवंतता

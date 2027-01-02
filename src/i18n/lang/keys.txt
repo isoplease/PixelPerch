@@ -152,6 +152,8 @@ Ctrl+Shift+S
 Ctrl+Shift+Space
 Ctrl+Space
 Cursor edge reflection
+Cursor reflection colour
+Cursor reflection strength
 DISK
 Daily
 Data & about
@@ -273,6 +275,7 @@ Hide under ^
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hold it down and drag
 Hover
+How bright the rim gets near the pointer
 How bright the rim is
 How fast the dock moves
 How large the app icons are
@@ -875,6 +878,7 @@ Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Without one, the colours of what plays, always changing
 Without one, the glass rim's or else the accent
+Without one, the rim's colour
 Without one, the theme's text colour
 Working on it…
 Write something down…
